@@ -1,4 +1,4 @@
-﻿__pycache__/
+__pycache__/
 *.pyc
 downloads/
 *.log
@@ -18,3 +18,6 @@ respaldo_seguro_*
 downloads_v2/
 _*.txt
 diagnostico_completo.txt
+cookies.txt
+www.tiktok.com_cookies.txt
+respaldo_*
