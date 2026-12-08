@@ -281,3 +281,30 @@ def bpss_hdy():
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, debug=False)
+
+# --- Envio directo compatible con navegadores moviles ---
+import os
+from flask import Response, stream_with_context
+
+def responder_archivo_movil(ruta_archivo, nombre_descarga, mimetype="application/octet-stream"):
+tamano = os.path.getsize(ruta_archivo)
+
+def generar_trozos():
+    with open(ruta_archivo, "rb") as f:
+        while True:
+            trozo = f.read(65536)
+            if not trozo:
+                break
+            yield trozo
+
+headers = {
+    "Content-Disposition": f'attachment; filename="{nombre_descarga}"',
+    "Content-Length": str(tamano),
+    "Cache-Control": "no-store",
+    "X-Accel-Buffering": "no",
+}
+return Response(
+    stream_with_context(generar_trozos()),
+    mimetype=mimetype,
+    headers=headers,
+)
