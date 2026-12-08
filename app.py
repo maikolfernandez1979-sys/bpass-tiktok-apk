@@ -4,6 +4,23 @@ import time
 from urllib.parse import quote
 from flask import Flask, Response, jsonify, request, send_file
 
+import base64
+import tempfile
+
+def _prepare_cookie_file():
+    b64 = os.environ.get("TIKTOK_COOKIES_B64", "").strip()
+    if not b64:
+        local_cookies = os.path.join(BASE_DIR, "cookies.txt")
+        return local_cookies if os.path.exists(local_cookies) else None
+    try:
+        raw = base64.b64decode(b64)
+        tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".txt", dir="/tmp" if os.path.exists("/tmp") else BASE_DIR)
+        tmp.write(raw)
+        tmp.close()
+        return tmp.name
+    except Exception:
+        return None
+
 app = Flask(__name__)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DOWNLOAD_DIRS = [
@@ -131,7 +148,7 @@ HTML_PAGE = """<!DOCTYPE html>
       </div>
       <img class="tt-thumb" src="https://encrypted-tbn0.gstatic.com/licensed-image?q=tbn:ANd9GcR-dmf876eLYE8kqVyFFNHPBEW__WFKTCSlr0ZsxgZY-F3T2ZTcNMAm5q_Be_EDDDu4gxz3xYYYjfYFBxs" alt="Jovenes Titanes" />
     </div>
-    <p class="sub">Descarga videos de TikTok en maxima resolucion o extrae el audio en MP3.</p>
+    <p class="sub">Enlace y formato.</p>
     <form id="dlForm">
       <label for="url">Enlace de TikTok</label>
       <input id="url" name="url" type="url" placeholder="https://www.tiktok.com/@usuario/video/..." required />
@@ -163,7 +180,7 @@ HTML_PAGE = """<!DOCTYPE html>
         });
         const data = await res.json();
         if (!res.ok || !data.ok) {
-          statusEl.innerHTML = "Error: " + (data.error || "No se pudo completar la descarga.");
+          statusEl.innerHTML = "Error: " + ((data.error || "").includes("10231") ? "TikTok bloqueo la solicitud desde el servidor (codigo 10231). Revisa el enlace o configura TIKTOK_COOKIES_B64." : (data.error || "No se pudo completar la descarga."));
         } else if (data.download_url) {
           statusEl.innerHTML = "Listo: <a class='download-link' href='" + data.download_url + "'>Descargar archivo</a>";
         } else {
