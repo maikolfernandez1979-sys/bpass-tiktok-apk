@@ -1,330 +1,153 @@
-﻿import os
-import re
-import shutil
-from pathlib import Path
+import os
+import tempfile
+import subprocess
 from urllib.parse import quote
-from flask import Flask, jsonify, make_response, render_template_string, request, send_from_directory
-import yt_dlp
-
-BASE_DIR = Path(__file__).resolve().parent
-DL_DIR = BASE_DIR / "downloads"
-DL_DIR.mkdir(parents=True, exist_ok=True)
-
-def find_ffmpeg():
-    candidates = [
-        shutil.which("ffmpeg"),
-        str(BASE_DIR / "ffmpeg_bin" / "ffmpeg.exe"),
-        str(BASE_DIR / "ffmpeg.exe"),
-        r"C:\tiktok_dl_backup_antes_limpiar\ffmpeg_bin\ffmpeg.exe",
-    ]
-    for c in candidates:
-        if c and os.path.isfile(c):
-            return c
-    return None
-
-def clean_filename(name: str) -> str:
-    stem, ext = os.path.splitext(name)
-    stem = re.sub(r"[^\w\s-]", "", stem, flags=re.ASCII)
-    stem = re.sub(r"\s+", "_", stem).strip("_")
-    if not stem:
-        stem = "media_bpss"
-    stem = stem[:45]
-    return f"{stem}{ext.lower()}"
-
-FFMPEG_PATH = find_ffmpeg()
+from flask import Flask, request, jsonify, send_file, Response
 
 app = Flask(__name__)
 
-FAVICON_SVG = (
-    "data:image/svg+xml,"
-    "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E"
-    "%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E"
-    "%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E"
-    "%3Cstop offset='100%25' stop-color='%23c084fc'/%3E"
-    "%3C/linearGradient%3E%3C/defs%3E"
-    "%3Crect width='64' height='64' rx='16' fill='%23070b14'/%3E"
-    "%3Cpath d='M32 14v24m0 0l-10-9m10 9l10-9M18 46h28' "
-    "stroke='url(%23g)' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E"
-    "%3C/svg%3E"
-)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DOWNLOAD_DIRS = [
+    os.path.join(BASE_DIR, "downloads"),
+    os.path.join(BASE_DIR, "tmp"),
+    tempfile.gettempdir(),
+    "/tmp",
+    BASE_DIR,
+]
+
+for _d in (os.path.join(BASE_DIR, "downloads"), os.path.join(BASE_DIR, "tmp")):
+    os.makedirs(_d, exist_ok=True)
 
 HTML_PAGE = """<!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="icon" type="image/svg+xml" href="{{ favicon_url }}" />
-  <title>BPSS-HDY</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bpss TikToks</title>
   <style>
-    :root {
-      --bg: #070b14;
-      --panel: #0f172a;
-      --accent: #38bdf8;
-      --accent2: #c084fc;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --ok: #22c55e;
-      --err: #ef4444;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Segoe UI, system-ui, sans-serif;
-      background: radial-gradient(circle at top right, rgba(192,132,252,.16), transparent 45%),
-                  radial-gradient(circle at bottom left, rgba(56,189,248,.14), transparent 45%),
-                  var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 24px;
-    }
-    .card {
-      width: 100%;
-      max-width: 600px;
-      background: var(--panel);
-      border: 1px solid rgba(255,255,255,.08);
-      border-radius: 18px;
-      padding: 28px;
-      box-shadow: 0 20px 50px rgba(0,0,0,.45);
-    }
-    h1 {
-      margin: 0 0 8px;
-      font-size: 1.55rem;
-      background: linear-gradient(90deg, var(--accent), var(--accent2));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    p.sub { margin: 0 0 20px; color: var(--muted); font-size: .95rem; }
-    label { display: block; margin-bottom: 6px; font-size: .9rem; color: var(--muted); }
-    input[type="text"], select {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 10px;
-      border: 1px solid rgba(255,255,255,.14);
-      background: #070b14;
-      color: var(--text);
-      margin-bottom: 14px;
-      font-size: .95rem;
-    }
-    button {
-      width: 100%;
-      padding: 13px;
-      border: 0;
-      border-radius: 10px;
-      font-weight: 700;
-      font-size: 1rem;
-      cursor: pointer;
-      color: #050811;
-      background: linear-gradient(90deg, var(--accent), var(--accent2));
-    }
-    #out {
-      margin-top: 18px;
-      padding: 14px;
-      border-radius: 10px;
-      background: #050811;
-      font-size: .9rem;
-      white-space: pre-wrap;
-      word-break: break-word;
-      display: none;
-    }
-    .badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: .78rem;
-      background: rgba(56,189,248,.12);
-      color: var(--accent);
-      margin-bottom: 14px;
-    }
-    a.dl-link { color: var(--ok); font-weight: 700; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0e0e14; color: #f3f4f6; margin: 0; padding: 24px; }
+    .box { max-width: 640px; margin: 40px auto; background: #181824; border: 1px solid #2d2d42; border-radius: 14px; padding: 24px; }
+    h1 { margin-top: 0; font-size: 1.5rem; color: #c084fc; }
+    input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 10px; border: 1px solid #3a3a54; background: #0f0f17; color: #fff; margin-bottom: 12px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    button { padding: 11px 16px; border-radius: 10px; border: 0; background: #9333ea; color: #fff; font-weight: 600; cursor: pointer; }
+    button:hover { background: #7e22ce; }
+    #estado { margin-top: 16px; padding: 12px; border-radius: 10px; background: #11111a; white-space: pre-wrap; font-size: 0.92rem; }
+    a.dl { display: inline-block; margin-top: 10px; padding: 10px 14px; background: #16a34a; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="badge">FFmpeg: {{ "LISTO" if ffmpeg_ok else "NO DETECTADO" }} · MAX RES</div>
-    <h1>Descargador BPSS-HDY</h1>
-    <p class="sub">Máxima resolución con audio o MP3 directo.</p>
-    <form id="dlForm">
-      <label for="url">Enlace</label>
-      <input id="url" name="url" type="text" placeholder="https://..." required />
-      <label for="mode">Formato</label>
-      <select id="mode" name="mode">
-        <option value="video">Máxima resolución MP4 con audio</option>
-        <option value="audio">Solo audio MP3 (320k)</option>
-      </select>
-      <button type="submit">Descargar</button>
-    </form>
-    <div id="out"></div>
+  <div class="box">
+    <h1>Bpss TikToks</h1>
+    <input id="url" type="url" placeholder="Pega aqui el enlace de TikTok...">
+    <div class="row">
+      <button onclick="procesar('video')">Descargar Video</button>
+      <button onclick="procesar('audio')">Descargar Audio (MP3)</button>
+    </div>
+    <div id="estado">Listo para procesar.</div>
   </div>
   <script>
-    const form = document.getElementById("dlForm");
-    const out = document.getElementById("out");
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      out.style.display = "block";
-      out.style.color = "#38bdf8";
-      out.textContent = "Descargando en máxima calidad y uniendo audio...";
-      const fd = new FormData(form);
-      const res = await fetch("/bpss-hdy", { method: "POST", body: fd });
-      const data = await res.json();
-      if (data.ok && data.download_url) {
-        out.style.color = "#22c55e";
-        out.innerHTML = "Listo: " + (data.safe_title || data.title) + "<br><a class='dl-link' href='" + data.download_url + "' download='" + data.filename + "'>Guardar archivo</a>";
-      } else {
-        out.style.color = "#ef4444";
-        out.textContent = "Error: " + (data.error || "No se pudo descargar");
+    async function procesar(tipo) {
+      const url = document.getElementById("url").value.trim();
+      const est = document.getElementById("estado");
+      if (!url) { est.textContent = "Ingresa un enlace valido."; return; }
+      est.textContent = "Procesando enlace...";
+      try {
+        const res = await fetch("/api/download", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: url, mode: tipo })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          est.textContent = "Error: " + (data.error || "No se pudo procesar");
+          return;
+        }
+        est.innerHTML = "Listo: " + data.filename + "<br><a class='dl' href='" + data.download_url + "' download>Guardar archivo</a>";
+      } catch (e) {
+        est.textContent = "Error de red: " + e.message;
       }
-    });
+    }
   </script>
 </body>
 </html>
 """
 
 @app.route("/", methods=["GET"])
-def index():
-    return render_template_string(HTML_PAGE, ffmpeg_ok=bool(FFMPEG_PATH), favicon_url=FAVICON_SVG)
+def inicio():
+    return Response(HTML_PAGE, mimetype="text/html; charset=utf-8")
+
+@app.route("/bpss-hdy", methods=["GET"])
+def salud():
+    return jsonify({"ok": True, "status": "healthy"}), 200
+
+def _resolver_archivo(filename):
+    nombre = os.path.basename(filename or "")
+    if not nombre:
+        return None, None
+    for carpeta in DOWNLOAD_DIRS:
+        if not carpeta:
+            continue
+        ruta = os.path.abspath(os.path.join(carpeta, nombre))
+        if os.path.isfile(ruta):
+            return ruta, nombre
+    for raiz, dirs, archivos in os.walk(BASE_DIR):
+        dirs[:] = [d for d in dirs if d not in ("__pycache__", ".git", "venv", ".venv")]
+        if nombre in archivos:
+            return os.path.abspath(os.path.join(raiz, nombre)), nombre
+    return None, nombre
+
+@app.route("/api/download", methods=["POST"])
+def api_download():
+    payload = request.get_json(silent=True) or {}
+    url = (payload.get("url") or "").strip()
+    mode = (payload.get("mode") or "video").strip().lower()
+    if not url:
+        return jsonify({"ok": False, "error": "URL requerida"}), 400
+    out_dir = os.path.join(BASE_DIR, "downloads")
+    os.makedirs(out_dir, exist_ok=True)
+    plantilla = os.path.join(out_dir, "%(title).60s-%(id)s.%(ext)s")
+    cmd = ["yt-dlp", "--no-playlist", "-o", plantilla]
+    if mode == "audio":
+        cmd += ["-x", "--audio-format", "mp3"]
+    cmd.append(url)
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 500
+    if proc.returncode != 0:
+        msg = (proc.stderr or proc.stdout or "Error ejecutando yt-dlp").strip().splitlines()[-1]
+        return jsonify({"ok": False, "error": msg}), 400
+    archivos = [
+        os.path.join(out_dir, f) for f in os.listdir(out_dir)
+        if os.path.isfile(os.path.join(out_dir, f)) and not f.endswith(".part")
+    ]
+    if not archivos:
+        return jsonify({"ok": False, "error": "No se genero archivo final"}), 500
+    archivo_reciente = max(archivos, key=os.path.getmtime)
+    nombre_final = os.path.basename(archivo_reciente)
+    return jsonify({
+        "ok": True,
+        "filename": nombre_final,
+        "download_url": "/files/" + quote(nombre_final),
+    }), 200
 
 @app.route("/files/<path:filename>", methods=["GET"])
-def serve_file(filename):
-    safe_name = clean_filename(os.path.basename(filename))
-    target_path = DL_DIR / safe_name
-    if not target_path.exists():
-        raw_path = DL_DIR / os.path.basename(filename)
-        if raw_path.exists():
-            raw_path.replace(target_path)
-    if not target_path.exists():
+def servir_archivo_descarga(filename):
+    ruta, nombre = _resolver_archivo(filename)
+    if not ruta or not nombre:
         return jsonify({"ok": False, "error": "Archivo no encontrado"}), 404
-
-    ext = target_path.suffix.lower()
-    mime = "audio/mpeg" if ext == ".mp3" else "video/mp4"
-    resp = make_response(send_from_directory(str(DL_DIR), safe_name, mimetype=mime, as_attachment=True))
-    quoted = quote(safe_name)
-    resp.headers["Content-Disposition"] = f"attachment; filename=\"{safe_name}\"; filename*=UTF-8''{quoted}"
-    resp.headers["Content-Length"] = str(target_path.stat().st_size)
+    resp = send_file(
+        ruta,
+        as_attachment=True,
+        download_name=nombre,
+        max_age=0,
+    )
     resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["Pragma"] = "no-cache"
+    resp.headers["Expires"] = "0"
     return resp
-
-@app.route("/bpss-hdy", methods=["GET", "POST"])
-def bpss_hdy():
-    payload = request.get_json(silent=True) or request.form.to_dict() or request.args.to_dict() or {}
-    url = (payload.get("url") or "").strip()
-    mode = (payload.get("mode") or ("audio" if str(payload.get("audio", "")).lower() in ("1", "true", "yes", "mp3") else "video")).lower()
-
-    if not url:
-        return jsonify({
-            "ok": True,
-            "endpoint": "/bpss-hdy",
-            "ffmpeg": FFMPEG_PATH,
-            "quality": "bestvideo+bestaudio/best",
-            "message": "Envía 'url' por GET o POST para descargar en máxima resolución con audio."
-        })
-
-    out_tmpl = str(DL_DIR / "%(id)s_media.%(ext)s")
-    ydl_opts = {
-        "quiet": True,
-        "no_warnings": True,
-        "noplaylist": True,
-        "outtmpl": out_tmpl,
-    }
-    if FFMPEG_PATH:
-        ydl_opts["ffmpeg_location"] = FFMPEG_PATH
-
-    if mode == "audio":
-        ydl_opts["format"] = "bestaudio/best"
-        if FFMPEG_PATH:
-            ydl_opts["postprocessors"] = [{
-                "key": "FFmpegExtractAudio",
-                "preferredcodec": "mp3",
-                "preferredquality": "320",
-            }]
-    else:
-        if FFMPEG_PATH:
-            ydl_opts["format"] = "bestvideo+bestaudio/best"
-            ydl_opts["merge_output_format"] = "mp4"
-        else:
-            ydl_opts["format"] = "best"
-
-    try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=True)
-            filepath = ydl.prepare_filename(info)
-            if mode == "audio" and FFMPEG_PATH:
-                mp3_candidate = os.path.splitext(filepath)[0] + ".mp3"
-                if os.path.exists(mp3_candidate):
-                    filepath = mp3_candidate
-            elif mode != "audio" and FFMPEG_PATH:
-                mp4_candidate = os.path.splitext(filepath)[0] + ".mp4"
-                if os.path.exists(mp4_candidate):
-                    filepath = mp4_candidate
-
-            raw_name = os.path.basename(filepath)
-            final_name = clean_filename(raw_name)
-            final_path = DL_DIR / final_name
-            if os.path.exists(filepath) and os.path.abspath(filepath) != str(final_path):
-                if final_path.exists():
-                    final_path.unlink()
-                os.replace(filepath, str(final_path))
-
-            return jsonify({
-                "ok": True,
-                "title": info.get("title"),
-                "safe_title": final_name,
-                "filename": final_name,
-                "download_url": f"/files/{final_name}",
-                "ffmpeg_used": bool(FFMPEG_PATH)
-            })
-    except Exception as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 400
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", port=port, debug=False)
-
-# --- Envio directo compatible con navegadores moviles ---
-import mimetypes
-import os
-from flask import Response, stream_with_context
-
-def responder_archivo_movil(ruta_archivo, nombre_descarga=None, mimetype=None):
-    if not ruta_archivo or not os.path.exists(ruta_archivo):
-        return Response("Archivo no encontrado", status=404)
-
-    tamano = os.path.getsize(ruta_archivo)
-    nombre_base = nombre_descarga if nombre_descarga else os.path.basename(ruta_archivo)
-    nombre_limpio = os.path.basename(str(nombre_base)).replace('"', '').replace('', '').strip()
-    if not nombre_limpio:
-        nombre_limpio = "descarga.bin"
-
-    tipo_mime = mimetype
-    if not tipo_mime:
-        adivinado, _ = mimetypes.guess_type(nombre_limpio)
-        tipo_mime = adivinado if adivinado else "application/octet-stream"
-
-    def generar_trozos():
-        enviados = 0
-        with open(ruta_archivo, "rb") as archivo:
-            while enviados < tamano:
-                restante = tamano - enviados
-                leer = 65536 if restante >= 65536 else restante
-                trozo = archivo.read(leer)
-                if not trozo:
-                    break
-                enviados += len(trozo)
-                yield trozo
-
-    encabezados = {
-        "Content-Disposition": f'attachment; filename="{nombre_limpio}"',
-        "Content-Length": str(tamano),
-        "Accept-Ranges": "none",
-        "Cache-Control": "no-store, no-cache, must-revalidate",
-        "X-Accel-Buffering": "no",
-    }
-    return Response(
-        stream_with_context(generar_trozos()),
-        mimetype=tipo_mime,
-        headers=encabezados,
-    )
-
-
+    app.run(host="0.0.0.0", port=port)
