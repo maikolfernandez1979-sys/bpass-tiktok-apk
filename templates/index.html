@@ -201,5 +201,90 @@ document.getElementById("dlForm").addEventListener("submit", function(e) {
   box.textContent = "Procesando enlace en modo " + (document.getElementById("modeInput").value || "video") + "...";
 });
 </script>
+<!-- BOTON BORRAR ENLACE - INICIO -->
+<style>
+  .url-input-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 100%;
+  }
+
+  .clear-url-btn {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(128, 128, 128, 0.25);
+    color: inherit;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 2;
+  }
+
+  .clear-url-btn:hover {
+    background: rgba(128, 128, 128, 0.42);
+  }
+</style>
+
+<script>
+  (() => {
+    const input =
+      document.getElementById("urlInput") ||
+      document.querySelector('input[type="url"], input[name*="url" i], input[id*="url" i], input[name*="link" i], input[id*="link" i], input[type="text"]');
+    if (!input) return;
+
+    let wrapper = input.closest(".url-input-wrapper");
+    if (!wrapper) {
+      wrapper = document.createElement("div");
+      wrapper.className = "url-input-wrapper";
+      input.parentNode.insertBefore(wrapper, input);
+      wrapper.appendChild(input);
+    }
+
+    let btn = document.getElementById("clearUrlBtn");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "clearUrlBtn";
+      btn.className = "clear-url-btn";
+      btn.setAttribute("aria-label", "Borrar enlace");
+      btn.setAttribute("title", "Borrar enlace");
+      btn.innerHTML = "&times;";
+      wrapper.appendChild(btn);
+    }
+
+    const prevPadRight = parseFloat(getComputedStyle(input).paddingRight) || 0;
+    if (prevPadRight < 34) {
+      input.style.paddingRight = "36px";
+    }
+
+    function syncBtn() {
+      btn.hidden = input.value.trim().length === 0;
+    }
+
+    input.addEventListener("input", syncBtn);
+    input.addEventListener("paste", () => requestAnimationFrame(syncBtn));
+
+    btn.addEventListener("click", () => {
+      input.value = "";
+      syncBtn();
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      input.focus();
+    });
+
+    syncBtn();
+  })();
+</script>
+<!-- BOTON BORRAR ENLACE - FIN -->
 </body>
 </html>
