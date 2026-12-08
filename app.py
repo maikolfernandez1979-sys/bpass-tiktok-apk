@@ -18,194 +18,130 @@ HTML_PAGE = """<!DOCTYPE html>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>bpss tiktok</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23c8102e' stroke='%231d4ed8' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23ffffff' stroke-opacity='0.35' stroke-width='1.5'/%3E%3Ccircle cx='32' cy='32' r='9' fill='none' stroke='%23ffffff' stroke-opacity='0.35' stroke-width='1.5'/%3E%3Cpath d='M32 2v60M2 32h60M11 11l42 42M53 11L11 53' stroke='%23ffffff' stroke-opacity='0.35' stroke-width='1.5'/%3E%3Cpolygon points='12,24 27,29 24,37' fill='%23ffffff' stroke='%23111827' stroke-width='2'/%3E%3Cpolygon points='52,24 37,29 40,37' fill='%23ffffff' stroke='%23111827' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312100e' stroke='%23f59e0b' stroke-width='4'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='Impact,Arial Black,sans-serif' font-size='26' fill='%23fbbf24'%3ESA%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Changa+One:ital@0;1&family=Roboto:wght@400;700;900&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --spidey-red: #dc2626;
-      --spidey-crimson: #991b1b;
-      --spidey-blue: #1d4ed8;
-      --spidey-navy: #090d16;
-      --panel-bg: rgba(13, 18, 32, 0.88);
-      --text-main: #f8fafc;
-      --text-muted: #cbd5e1;
-      --accent-glow: rgba(239, 68, 68, 0.35);
+      --sa-gold: #fbbf24;
+      --sa-orange: #ea580c;
+      --sa-green: #16a34a;
+      --sa-dark: #0b0908;
+      --sa-panel: rgba(16, 13, 11, 0.90);
+      --sa-text: #fef3c7;
+      --sa-muted: #d6c7b2;
     }
 
     * { box-sizing: border-box; }
 
-    @keyframes webDrift {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      50% { transform: translate3d(-18px, 14px, 0) scale(1.04); }
-      100% { transform: translate3d(0, 0, 0) scale(1); }
+    @keyframes saPan {
+      0% { transform: scale(1.06) translate3d(0px, 0px, 0px); }
+      50% { transform: scale(1.12) translate3d(-20px, -12px, 0px); }
+      100% { transform: scale(1.06) translate3d(0px, 0px, 0px); }
     }
 
-    @keyframes swingPoseA {
-      0%, 100% { transform: translate3d(0px, 0px, 0) rotate(-14deg) scale(1); }
-      50% { transform: translate3d(28px, -22px, 0) rotate(8deg) scale(1.05); }
-    }
-
-    @keyframes leapPoseB {
-      0%, 100% { transform: translate3d(0px, 0px, 0) rotate(10deg) scale(1); }
-      50% { transform: translate3d(-26px, -28px, 0) rotate(-12deg) scale(1.06); }
-    }
-
-    @keyframes crouchPoseC {
-      0%, 100% { transform: translate3d(0px, 0px, 0) rotate(4deg) scale(1); }
-      50% { transform: translate3d(22px, -16px, 0) rotate(-7deg) scale(1.04); }
-    }
-
-    @keyframes flipPoseD {
-      0%, 100% { transform: translate3d(0px, 0px, 0) rotate(-8deg) scale(1); }
-      50% { transform: translate3d(-24px, 20px, 0) rotate(14deg) scale(1.05); }
-    }
-
-    @keyframes cardEnter {
-      0% { opacity: 0; transform: translateY(18px) scale(0.985); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
-    @keyframes pulseWeb {
-      0%, 100% { box-shadow: 0 0 0 0 var(--accent-glow), 0 10px 24px rgba(29, 78, 216, 0.35); }
-      50% { box-shadow: 0 0 24px 4px var(--accent-glow), 0 12px 28px rgba(220, 38, 38, 0.45); }
-    }
-
-    @keyframes badgeFloat {
+    @keyframes saFloat {
       0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-3px); }
+      50% { transform: translateY(-4px); }
     }
 
     body {
       margin: 0;
       min-height: 100vh;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      color: var(--text-main);
-      background: radial-gradient(circle at 15% 15%, rgba(220, 38, 38, 0.28), transparent 42%),
-                  radial-gradient(circle at 85% 20%, rgba(29, 78, 216, 0.32), transparent 45%),
-                  linear-gradient(160deg, #070a12 0%, var(--spidey-navy) 55%, #111827 100%);
+      font-family: "Roboto", system-ui, sans-serif;
+      color: var(--sa-text);
+      background: var(--sa-dark);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 24px;
-      overflow-x: hidden;
       position: relative;
+      overflow-x: hidden;
     }
 
-    .web-layer {
-      position: fixed;
-      inset: -10%;
-      pointer-events: none;
-      z-index: 0;
-      opacity: 0.18;
-      background-image:
-        repeating-radial-gradient(circle at 50% 50%, transparent 0, transparent 36px, rgba(255,255,255,0.14) 37px, transparent 38px),
-        conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,0.18) 0deg 2deg, transparent 2deg 45deg, rgba(255,255,255,0.18) 45deg 47deg, transparent 47deg 90deg, rgba(255,255,255,0.18) 90deg 92deg, transparent 92deg 135deg, rgba(255,255,255,0.18) 135deg 137deg, transparent 137deg 180deg, rgba(255,255,255,0.18) 180deg 182deg, transparent 182deg 225deg, rgba(255,255,255,0.18) 225deg 227deg, transparent 227deg 270deg, rgba(255,255,255,0.18) 270deg 272deg, transparent 272deg 315deg, rgba(255,255,255,0.18) 315deg 317deg, transparent 317deg 360deg);
-      animation: webDrift 14s ease-in-out infinite;
-    }
-
-    .spidey-bg-stage {
+    .sa-bg-photo {
       position: fixed;
       inset: 0;
-      pointer-events: none;
       z-index: 0;
-      overflow: hidden;
+      background-image: url("https://static.wikia.nocookie.net/esgta/images/d/d3/Carl_Johnson_SA.png/revision/latest?cb=20260403161811");
+      background-size: cover;
+      background-position: center 20%;
+      filter: contrast(1.15) saturate(1.25) brightness(0.45);
+      animation: saPan 18s ease-in-out infinite;
     }
 
-    .spidey-pose {
-      position: absolute;
-      opacity: 0.24;
-      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.55));
+    .sa-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 50% 20%, rgba(234, 88, 12, 0.25), transparent 55%),
+        linear-gradient(180deg, rgba(11, 9, 8, 0.72) 0%, rgba(11, 9, 8, 0.92) 100%);
     }
 
-    .pose-swing {
-      width: 170px;
-      height: 170px;
-      top: 6%;
-      left: 5%;
-      animation: swingPoseA 7.5s ease-in-out infinite;
-    }
-
-    .pose-leap {
-      width: 185px;
-      height: 185px;
-      top: 10%;
-      right: 6%;
-      animation: leapPoseB 8.2s ease-in-out infinite;
-    }
-
-    .pose-crouch {
-      width: 165px;
-      height: 165px;
-      bottom: 8%;
-      left: 8%;
-      animation: crouchPoseC 6.8s ease-in-out infinite;
-    }
-
-    .pose-flip {
-      width: 175px;
-      height: 175px;
-      bottom: 10%;
-      right: 7%;
-      animation: flipPoseD 9s ease-in-out infinite;
-    }
-
-    .card {
+    .sa-card {
       position: relative;
       z-index: 1;
       width: 100%;
       max-width: 560px;
-      background: var(--panel-bg);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      border-top: 4px solid var(--spidey-red);
-      border-radius: 20px;
+      background: var(--sa-panel);
+      border: 2px solid rgba(251, 191, 36, 0.55);
+      border-top: 5px solid var(--sa-orange);
+      border-radius: 14px;
       padding: 28px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-      animation: cardEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 28px rgba(234, 88, 12, 0.25);
     }
 
-    .top-bar {
+    .sa-header-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
+      gap: 14px;
+      margin-bottom: 16px;
     }
 
-    .mode-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      background: linear-gradient(90deg, rgba(220, 38, 38, 0.25), rgba(29, 78, 216, 0.3));
-      border: 1px solid rgba(248, 113, 113, 0.45);
-      color: #fecaca;
-      animation: badgeFloat 3.2s ease-in-out infinite;
+    .sa-cj-thumb {
+      width: 68px;
+      height: 68px;
+      border-radius: 10px;
+      object-fit: cover;
+      object-position: top center;
+      border: 2px solid var(--sa-gold);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65);
+      animation: saFloat 3.4s ease-in-out infinite;
+      flex-shrink: 0;
     }
 
-    .web-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #ef4444;
-      box-shadow: 0 0 10px #ef4444;
+    .sa-tag {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(22, 163, 74, 0.22);
+      border: 1px solid rgba(74, 222, 128, 0.5);
+      color: #86efac;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
     }
 
     h1 {
-      margin: 0 0 8px;
-      font-size: 28px;
-      line-height: 1.15;
-      background: linear-gradient(90deg, #ffffff 0%, #fca5a5 55%, #93c5fd 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      margin: 0;
+      font-family: "Changa One", Impact, sans-serif;
+      font-style: italic;
+      font-weight: 400;
+      font-size: 38px;
+      line-height: 1.05;
+      letter-spacing: 0.03em;
+      color: var(--sa-gold);
+      text-shadow: 3px 3px 0 #000000, -1px -1px 0 #000000, 1px -1px 0 #000000, -1px 1px 0 #000000;
     }
 
     p.sub {
       margin: 0 0 22px;
-      color: var(--text-muted);
+      color: var(--sa-muted);
       font-size: 14px;
       line-height: 1.5;
     }
@@ -213,58 +149,56 @@ HTML_PAGE = """<!DOCTYPE html>
     label {
       display: block;
       font-size: 13px;
-      font-weight: 600;
-      color: #e2e8f0;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--sa-gold);
       margin-bottom: 8px;
     }
 
     input[type="url"], select {
       width: 100%;
       padding: 13px 14px;
-      border-radius: 12px;
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      background: rgba(15, 23, 42, 0.85);
+      border-radius: 8px;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      background: rgba(24, 20, 17, 0.95);
       color: #ffffff;
       font-size: 14px;
       margin-bottom: 16px;
-      transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
     }
 
     input[type="url"]:focus, select:focus {
       outline: none;
-      border-color: #ef4444;
-      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
-      transform: translateY(-1px);
+      border-color: var(--sa-gold);
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.22);
     }
 
     button {
       width: 100%;
       padding: 14px 18px;
-      border: none;
-      border-radius: 12px;
-      font-size: 15px;
-      font-weight: 700;
+      border: 2px solid #facc15;
+      border-radius: 8px;
+      font-family: "Changa One", Impact, sans-serif;
+      font-size: 20px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
       color: #ffffff;
       cursor: pointer;
-      background: linear-gradient(135deg, var(--spidey-red) 0%, var(--spidey-crimson) 48%, var(--spidey-blue) 100%);
-      transition: transform 0.18s ease, filter 0.18s ease;
-      animation: pulseWeb 3.5s ease-in-out infinite;
+      background: linear-gradient(180deg, #ea580c 0%, #9a3412 100%);
+      text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.75);
+      transition: transform 0.15s ease, filter 0.15s ease;
     }
 
     button:hover {
-      transform: translateY(-2px) scale(1.01);
-      filter: brightness(1.08);
-    }
-
-    button:active {
-      transform: translateY(0) scale(0.99);
+      transform: translateY(-2px);
+      filter: brightness(1.1);
     }
 
     #status {
       margin-top: 18px;
       font-size: 14px;
       line-height: 1.5;
-      color: #e2e8f0;
+      color: var(--sa-text);
       min-height: 22px;
     }
 
@@ -272,158 +206,32 @@ HTML_PAGE = """<!DOCTYPE html>
       display: inline-block;
       margin-top: 10px;
       padding: 10px 14px;
-      border-radius: 10px;
-      background: rgba(29, 78, 216, 0.28);
-      border: 1px solid rgba(147, 197, 253, 0.45);
-      color: #bfdbfe;
+      border-radius: 8px;
+      background: rgba(22, 163, 74, 0.28);
+      border: 1px solid #4ade80;
+      color: #dcfce7;
       text-decoration: none;
-      font-weight: 600;
-      transition: background 0.2s ease, transform 0.2s ease;
-    }
-
-    .download-link:hover {
-      background: rgba(220, 38, 38, 0.35);
-      transform: translateX(2px);
-    }
-
-    @media (max-width: 640px) {
-      .spidey-pose {
-        width: 118px;
-        height: 118px;
-        opacity: 0.18;
-      }
+      font-weight: 700;
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .web-layer, .spidey-pose, .card, button, .mode-badge {
-        animation: none !important;
-      }
+      .sa-bg-photo, .sa-cj-thumb { animation: none !important; }
     }
   </style>
 </head>
 <body>
-  <div class="web-layer" aria-hidden="true"></div>
+  <div class="sa-bg-photo" aria-hidden="true"></div>
+  <div class="sa-vignette" aria-hidden="true"></div>
 
-  <div class="spidey-bg-stage" aria-hidden="true">
-    <!-- Pose 1: Balanceo dinamico con telarana -->
-    <svg class="spidey-pose pose-swing" viewBox="0 0 220 220" fill="none">
-      <defs>
-        <linearGradient id="spRed1" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#ef4444" />
-          <stop offset="100%" stop-color="#991b1b" />
-        </linearGradient>
-        <linearGradient id="spBlue1" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#2563eb" />
-          <stop offset="100%" stop-color="#1e3a8a" />
-        </linearGradient>
-      </defs>
-      <path d="M165 0 Q145 38 118 66" stroke="#f8fafc" stroke-width="2.4" stroke-linecap="round" opacity="0.7" />
-      <path d="M152 0 Q132 34 118 66" stroke="#cbd5e1" stroke-width="1.2" opacity="0.45" />
-      <!-- Brazo extendido sujetando telarana -->
-      <path d="M116 86 C132 74, 148 68, 165 0" stroke="url(#spRed1)" stroke-width="14" stroke-linecap="round" fill="none" />
-      <!-- Torso atlético -->
-      <path d="M104 82 C118 82, 130 92, 126 114 L106 122 C96 112, 96 94, 104 82 Z" fill="url(#spRed1)" />
-      <!-- Araña en pecho -->
-      <ellipse cx="114" cy="100" rx="5" ry="7" fill="#0f172a" />
-      <path d="M109 97 L102 92 M109 100 L101 100 M109 103 L103 108 M119 97 L126 92 M119 100 L127 100 M119 103 L125 108" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round" />
-      <!-- Cintura y piernas en movimiento -->
-      <path d="M106 120 L126 114 L148 156 L168 176 L158 184 L136 164 Z" fill="url(#spBlue1)" />
-      <path d="M106 120 L122 128 L92 162 L64 188 L54 180 L80 152 Z" fill="url(#spRed1)" />
-      <!-- Brazo trasero -->
-      <path d="M102 88 L76 106 L52 96" stroke="url(#spBlue1)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
-      <!-- Cabeza y máscara detallada -->
-      <path d="M92 66 C92 52, 114 48, 122 62 C128 73, 118 85, 105 84 C96 83, 92 75, 92 66 Z" fill="url(#spRed1)" />
-      <path d="M95 66 Q107 62 119 66 M98 75 Q108 72 117 75 M106 53 L106 82" stroke="#111827" stroke-width="1.2" opacity="0.65" />
-      <polygon points="96,65 106,68 102,74" fill="#ffffff" stroke="#111827" stroke-width="2" stroke-linejoin="round" />
-      <polygon points="120,64 110,68 114,74" fill="#ffffff" stroke="#111827" stroke-width="2" stroke-linejoin="round" />
-    </svg>
-
-    <!-- Pose 2: Salto acrobatico en el aire -->
-    <svg class="spidey-pose pose-leap" viewBox="0 0 220 220" fill="none">
-      <defs>
-        <linearGradient id="spRed2" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#ef4444" />
-          <stop offset="100%" stop-color="#991b1b" />
-        </linearGradient>
-        <linearGradient id="spBlue2" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#2563eb" />
-          <stop offset="100%" stop-color="#1e3a8a" />
-        </linearGradient>
-      </defs>
-      <!-- Brazos abiertos en impulso -->
-      <path d="M118 88 L82 64 L48 46" stroke="url(#spBlue2)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M132 92 L166 74 L192 54" stroke="url(#spRed2)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
-      <!-- Torso -->
-      <path d="M114 82 C128 80, 138 92, 132 114 L112 120 C104 108, 106 90, 114 82 Z" fill="url(#spRed2)" />
-      <!-- Piernas flexionadas en salto -->
-      <path d="M112 118 L128 122 L98 158 L64 152 L60 164 L104 170 Z" fill="url(#spRed2)" />
-      <path d="M122 120 L134 124 L148 164 L174 186 L164 194 L136 172 Z" fill="url(#spBlue2)" />
-      <!-- Cabeza -->
-      <path d="M114 60 C118 46, 138 48, 140 64 C142 76, 130 84, 118 80 C112 77, 112 67, 114 60 Z" fill="url(#spRed2)" />
-      <polygon points="118,62 128,65 123,71" fill="#ffffff" stroke="#111827" stroke-width="2" stroke-linejoin="round" />
-      <polygon points="138,63 129,66 133,72" fill="#ffffff" stroke="#111827" stroke-width="2" stroke-linejoin="round" />
-    </svg>
-
-    <!-- Pose 3: Pose heroica agachada -->
-    <svg class="spidey-pose pose-crouch" viewBox="0 0 220 220" fill="none">
-      <defs>
-        <linearGradient id="spRed3" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#ef4444" />
-          <stop offset="100%" stop-color="#991b1b" />
-        </linearGradient>
-        <linearGradient id="spBlue3" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#2563eb" />
-          <stop offset="100%" stop-color="#1e3a8a" />
-        </linearGradient>
-      </defs>
-      <!-- Torso inclinado -->
-      <path d="M94 94 C112 90, 124 102, 118 124 L94 128 C86 116, 86 102, 94 94 Z" fill="url(#spRed3)" />
-      <!-- Brazo delantero hacia abajo/afuera -->
-      <path d="M92 102 L62 126 L44 156" stroke="url(#spBlue3)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
-      <!-- Brazo trasero hacia atras -->
-      <path d="M116 102 L148 116 L176 104" stroke="url(#spRed3)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
-      <!-- Piernas en pose agachada -->
-      <path d="M94 126 L112 128 L76 154 L46 156 L44 168 L82 166 Z" fill="url(#spBlue3)" />
-      <path d="M106 126 L120 128 L136 162 L162 178 L154 188 L124 170 Z" fill="url(#spRed3)" />
-      <!-- Cabeza levantada -->
-      <path d="M84 72 C88 58, 110 58, 114 74 C116 86, 104 94, 92 90 C84 87, 82 79, 84 72 Z" fill="url(#spRed3)" />
-      <polygon points="88,73 98,76 93,82" fill="#ffffff" stroke="#111827" stroke-width="2" stroke-linejoin="round" />
-      <polygon points="110,74 101,77 105,83" fill="#ffffff" stroke="#111827" stroke-width="2" stroke-linejoin="round" />
-    </svg>
-
-    <!-- Pose 4: Giro aereo invertido -->
-    <svg class="spidey-pose pose-flip" viewBox="0 0 220 220" fill="none">
-      <defs>
-        <linearGradient id="spRed4" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#ef4444" />
-          <stop offset="100%" stop-color="#991b1b" />
-        </linearGradient>
-        <linearGradient id="spBlue4" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#2563eb" />
-          <stop offset="100%" stop-color="#1e3a8a" />
-        </linearGradient>
-      </defs>
-      <!-- Torso en pirueta -->
-      <path d="M104 106 L128 92 L142 114 L118 128 Z" fill="url(#spRed4)" />
-      <!-- Piernas hacia arriba -->
-      <path d="M126 94 L140 86 L158 46 L178 32 L170 22 L146 38 Z" fill="url(#spBlue4)" />
-      <path d="M116 98 L128 92 L106 54 L82 34 L74 44 L96 64 Z" fill="url(#spRed4)" />
-      <!-- Brazos en giro -->
-      <path d="M106 114 L74 128 L46 118" stroke="url(#spBlue4)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M136 112 L166 134 L188 154" stroke="url(#spRed4)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
-      <!-- Cabeza -->
-      <path d="M96 124 C104 114, 122 118, 124 132 C126 144, 112 152, 100 146 C94 142, 92 132, 96 124 Z" fill="url(#spRed4)" />
-      <polygon points="100,129 109,132 105,138" fill="#ffffff" stroke="#111827" stroke-width="2" stroke-linejoin="round" />
-      <polygon points="120,130 111,133 115,139" fill="#ffffff" stroke="#111827" stroke-width="2" stroke-linejoin="round" />
-    </svg>
-  </div>
-
-  <main class="card">
-    <div class="top-bar">
-      <span class="mode-badge"><span class="web-dot"></span>SPIDER-MODE</span>
+  <main class="sa-card">
+    <div class="sa-header-row">
+      <div>
+        <span class="sa-tag">Grove Street // SA</span>
+        <h1>bpss tiktok</h1>
+      </div>
+      <img class="sa-cj-thumb" src="https://static.wikia.nocookie.net/esgta/images/d/d3/Carl_Johnson_SA.png/revision/latest?cb=20260403161811" alt="Carl Johnson GTA San Andreas" />
     </div>
-    <h1>bpss tiktok</h1>
-    <p class="sub">Descarga videos de TikTok en maxima resolucion con audio o extrae el audio en MP3 de forma rapida.</p>
+    <p class="sub">Descarga videos de TikTok en maxima resolucion o extrae el audio en MP3 al estilo San Andreas.</p>
     <form id="dlForm">
       <label for="url">Enlace de TikTok</label>
       <input id="url" name="url" type="url" placeholder="https://www.tiktok.com/@usuario/video/..." required />
@@ -434,7 +242,7 @@ HTML_PAGE = """<!DOCTYPE html>
         <option value="audio">Solo audio de alta calidad (MP3)</option>
       </select>
 
-      <button type="submit" id="btnSubmit">Lanzar Descarga</button>
+      <button type="submit" id="btnSubmit">Iniciar Descarga</button>
     </form>
     <div id="status"></div>
   </main>
@@ -451,7 +259,7 @@ HTML_PAGE = """<!DOCTYPE html>
       if (!url) return;
 
       btnEl.disabled = true;
-      statusEl.innerHTML = "Lanzando telarana y procesando descarga...";
+      statusEl.innerHTML = "Procesando enlace en el servidor...";
 
       try {
         const res = await fetch("/api/download", {
