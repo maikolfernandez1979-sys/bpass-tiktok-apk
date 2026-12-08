@@ -1,4 +1,5 @@
 import os
+import time
 import tempfile
 import subprocess
 from urllib.parse import quote
@@ -71,11 +72,11 @@ HTML_PAGE = """<!doctype html>
 
       btn.disabled = true;
       est.textContent = mode === "audio"
-        ? "Extrayendo audio MP3..."
-        : "Descargando en maxima calidad y uniendo audio...";
+        ? "Extrayendo audio MP3 en maxima calidad (con reintento automatico)..."
+        : "Descargando en maxima resolucion y uniendo audio (con reintento automatico)...";
 
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 75000);
+      const timer = setTimeout(() => controller.abort(), 105000);
 
       try {
         const res = await fetch("/api/download", {
@@ -92,7 +93,6 @@ HTML_PAGE = """<!doctype html>
 
         if (!res.ok || !data.ok) {
           est.textContent = "No se pudo completar: " + (data.error || ("HTTP " + res.status));
-          btn.disabled = false;
           return;
         }
 
@@ -100,7 +100,7 @@ HTML_PAGE = """<!doctype html>
       } catch (err) {
         clearTimeout(timer);
         if (err.name === "AbortError") {
-          est.textContent = "Tiempo agotado en el servidor (TikTok tardo demasiado o bloqueo la peticion). Intenta de nuevo o prueba con otro enlace.";
+          est.textContent = "Tiempo agotado en el servidor tras los reintentos. Intenta de nuevo en unos segundos.";
         } else {
           est.textContent = "Error de conexion: " + err.message;
         }
@@ -137,6 +137,26 @@ def _resolver_archivo(filename):
             return os.path.abspath(os.path.join(raiz, nombre)), nombre
     return None, nombre
 
+def _limpiar_temporales(out_dir):
+    for f in os.listdir(out_dir):
+        if f.endswith(".part") or f.endswith(".ytdl") or f.endswith(".temp"):
+            try:
+                os.remove(os.path.join(out_dir, f))
+            except OSError:
+                pass
+
+def _ejecutar_ytdlp(cmd, timeout_seg=45):
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_seg)
+        if proc.returncode == 0:
+            return True, ""
+        salida = (proc.stderr or proc.stdout or "Error en yt-dlp").strip().splitlines()
+        return False, (salida[-1] if salida else "Error en yt-dlp")
+    except subprocess.TimeoutExpired:
+        return False, f"Tiempo agotado ({timeout_seg}s)"
+    except Exception as exc:
+        return False, str(exc)
+
 @app.route("/api/download", methods=["POST"])
 def api_download():
     payload = request.get_json(silent=True) or {}
@@ -147,42 +167,53 @@ def api_download():
 
     out_dir = os.path.join(BASE_DIR, "downloads")
     os.makedirs(out_dir, exist_ok=True)
-    antes = set(os.listdir(out_dir))
+    _limpiar_temporales(out_dir)
 
-    plantilla = os.path.join(out_dir, "%(id)s.%(ext)s")
-    cmd = [
+    plantilla = os.path.join(out_dir, "%(id)s-%(height)sp.%(ext)s")
+    base_cmd = [
         "yt-dlp",
         "--no-playlist",
         "--no-warnings",
-        "--socket-timeout", "20",
+        "--force-overwrites",
+        "--socket-timeout", "15",
         "--retries", "2",
+        "--fragment-retries", "2",
         "-o", plantilla,
     ]
+
     if mode == "audio":
-        cmd += ["-x", "--audio-format", "mp3", "--audio-quality", "0"]
+        intentos = [
+            base_cmd + ["-f", "bestaudio/best", "-x", "--audio-format", "mp3", "--audio-quality", "0", url],
+            base_cmd + ["-f", "ba/b", "-x", "--audio-format", "mp3", url],
+        ]
     else:
-        cmd += ["-f", "bv*+ba/b", "--merge-output-format", "mp4"]
-    cmd.append(url)
+        intentos = [
+            base_cmd + ["-f", "bestvideo*+bestaudio/best", "--merge-output-format", "mp4", url],
+            base_cmd + ["-f", "bv*+ba/b", "--merge-output-format", "mp4", url],
+            base_cmd + ["-f", "best[ext=mp4]/best", url],
+        ]
 
-    try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=65)
-    except subprocess.TimeoutExpired:
-        return jsonify({"ok": False, "error": "yt-dlp excedio el tiempo limite (65s)"}), 504
-    except Exception as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 500
+    ultimo_error = "No se pudo descargar el archivo"
+    ok_descarga = False
 
-    if proc.returncode != 0:
-        salida = (proc.stderr or proc.stdout or "Error en yt-dlp").strip().splitlines()
-        msg = salida[-1] if salida else "Error en yt-dlp"
-        return jsonify({"ok": False, "error": msg}), 400
+    for idx, cmd in enumerate(intentos):
+        _limpiar_temporales(out_dir)
+        ok_descarga, ultimo_error = _ejecutar_ytdlp(cmd, timeout_seg=45)
+        if ok_descarga:
+            break
+        if idx < len(intentos) - 1:
+            time.sleep(1.5)
 
-    candidatos = []
-    for f in os.listdir(out_dir):
-        full = os.path.join(out_dir, f)
-        if not os.path.isfile(full) or f.endswith(".part") or f.endswith(".ytdl"):
-            continue
-        if f not in antes or os.path.getmtime(full) >= 0:
-            candidatos.append(full)
+    if not ok_descarga:
+        return jsonify({"ok": False, "error": ultimo_error}), 400
+
+    candidatos = [
+        os.path.join(out_dir, f) for f in os.listdir(out_dir)
+        if os.path.isfile(os.path.join(out_dir, f))
+        and not f.endswith(".part")
+        and not f.endswith(".ytdl")
+        and not f.endswith(".temp")
+    ]
 
     if not candidatos:
         return jsonify({"ok": False, "error": "No se genero archivo final"}), 500
