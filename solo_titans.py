@@ -1,0 +1,214 @@
+import re
+from pathlib import Path
+
+p = Path("app.py")
+src = p.read_text(encoding="utf-8")
+
+m_html = re.search(r"<!doctype html>", src, flags=re.IGNORECASE)
+m_route = re.search(r"@app\.route\(", src)
+if not m_html or not m_route:
+    raise RuntimeError("No se encontraron delimitadores de HTML_PAGE")
+
+end_q = src.rfind('"""', m_html.start(), m_route.start())
+if end_q == -1:
+    raise RuntimeError("No se encontro cierre de HTML_PAGE")
+
+suffix = src[end_q + 3:]
+
+header = """import os
+import subprocess
+import time
+from urllib.parse import quote
+from flask import Flask, Response, jsonify, request, send_file
+
+app = Flask(__name__)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DOWNLOAD_DIRS = [
+    os.path.join(BASE_DIR, "downloads"),
+    "/tmp/downloads",
+    "/tmp",
+]
+
+HTML_PAGE = \x22\x22\x22"""
+
+titans = """<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>bpss tiktok</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b14' stroke='%23ef4444' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%233b82f6' stroke-width='4'/%3E%3Cpath d='M22 24h20M32 24v22' stroke='%23ffffff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <style>
+    * { box-sizing: border-box; }
+    @keyframes ttPan {
+      0% { transform: scale(1.04) translate3d(0, 0, 0); }
+      50% { transform: scale(1.10) translate3d(-14px, -10px, 0); }
+      100% { transform: scale(1.04) translate3d(0, 0, 0); }
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: #f8fafc;
+      background: #070b14;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      position: relative;
+      overflow-x: hidden;
+    }
+    .tt-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-image: url("https://encrypted-tbn0.gstatic.com/licensed-image?q=tbn:ANd9GcR-dmf876eLYE8kqVyFFNHPBEW__WFKTCSlr0ZsxgZY-F3T2ZTcNMAm5q_Be_EDDDu4gxz3xYYYjfYFBxs");
+      background-size: cover;
+      background-position: center 20%;
+      opacity: 0.36;
+      animation: ttPan 15s ease-in-out infinite;
+    }
+    .tt-shade {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: linear-gradient(180deg, rgba(7, 11, 20, 0.72) 0%, rgba(7, 11, 20, 0.92) 100%);
+    }
+    .tt-card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 560px;
+      background: rgba(12, 18, 34, 0.90);
+      border: 1px solid rgba(59, 130, 246, 0.55);
+      border-top: 4px solid #ef4444;
+      border-radius: 16px;
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+    }
+    .tt-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .tt-tag {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(37, 99, 235, 0.25);
+      border: 1px solid rgba(147, 197, 253, 0.45);
+      color: #bfdbfe;
+      margin-bottom: 8px;
+    }
+    .tt-thumb {
+      width: 64px;
+      height: 64px;
+      border-radius: 10px;
+      object-fit: cover;
+      object-position: top center;
+      border: 2px solid #ef4444;
+      flex-shrink: 0;
+    }
+    h1 { margin: 0; font-size: 30px; line-height: 1.1; }
+    p.sub { margin: 0 0 20px; color: #cbd5e1; font-size: 14px; line-height: 1.5; }
+    label { display: block; font-size: 13px; font-weight: 600; color: #93c5fd; margin-bottom: 8px; }
+    input[type="url"], select {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      background: rgba(12, 18, 34, 0.94);
+      color: #ffffff;
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+    button {
+      width: 100%;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      cursor: pointer;
+      background: linear-gradient(135deg, #2563eb 0%, #ef4444 100%);
+    }
+    #status { margin-top: 18px; font-size: 14px; line-height: 1.5; min-height: 22px; }
+    .download-link {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(37, 99, 235, 0.28);
+      border: 1px solid rgba(147, 197, 253, 0.5);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="tt-bg" aria-hidden="true"></div>
+  <div class="tt-shade" aria-hidden="true"></div>
+  <main class="tt-card">
+    <div class="tt-top">
+      <div>
+        <span class="tt-tag">Jovenes Titanes</span>
+        <h1>bpss tiktok</h1>
+      </div>
+      <img class="tt-thumb" src="https://encrypted-tbn0.gstatic.com/licensed-image?q=tbn:ANd9GcR-dmf876eLYE8kqVyFFNHPBEW__WFKTCSlr0ZsxgZY-F3T2ZTcNMAm5q_Be_EDDDu4gxz3xYYYjfYFBxs" alt="Jovenes Titanes" />
+    </div>
+    <p class="sub">Descarga videos de TikTok en maxima resolucion o extrae el audio en MP3.</p>
+    <form id="dlForm">
+      <label for="url">Enlace de TikTok</label>
+      <input id="url" name="url" type="url" placeholder="https://www.tiktok.com/@usuario/video/..." required />
+      <label for="formato">Formato de salida</label>
+      <select id="formato" name="formato">
+        <option value="video">Video HD sin marca de agua (MP4)</option>
+        <option value="audio">Solo audio de alta calidad (MP3)</option>
+      </select>
+      <button type="submit" id="btnSubmit">Iniciar Descarga</button>
+    </form>
+    <div id="status"></div>
+  </main>
+  <script>
+    const form = document.getElementById("dlForm");
+    const statusEl = document.getElementById("status");
+    const btnEl = document.getElementById("btnSubmit");
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const url = document.getElementById("url").value.trim();
+      const formato = document.getElementById("formato").value;
+      if (!url) return;
+      btnEl.disabled = true;
+      statusEl.innerHTML = "Procesando enlace...";
+      try {
+        const res = await fetch("/api/download", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, formato })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          statusEl.innerHTML = "Error: " + (data.error || "No se pudo completar la descarga.");
+        } else if (data.download_url) {
+          statusEl.innerHTML = "Listo: <a class='download-link' href='" + data.download_url + "'>Descargar archivo</a>";
+        } else {
+          statusEl.innerHTML = "Completado.";
+        }
+      } catch (err) {
+        statusEl.innerHTML = "Error de red al conectar con el servidor.";
+      } finally {
+        btnEl.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>"""
+
+p.write_text(header + titans + '\n"""\n' + suffix, encoding="utf-8")
+print("OK: Solo tematica Jovenes Titanes activa en app.py")
