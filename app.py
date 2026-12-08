@@ -1,5 +1,18 @@
 import os
-HTML_PAGE = """HTML_PAGE = """<!DOCTYPE html>
+import subprocess
+import time
+from urllib.parse import quote
+from flask import Flask, Response, jsonify, request, send_file
+
+app = Flask(__name__)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DOWNLOAD_DIRS = [
+    os.path.join(BASE_DIR, "downloads"),
+    "/tmp/downloads",
+    "/tmp",
+]
+
+HTML_PAGE = """<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
