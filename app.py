@@ -23,49 +23,89 @@ HTML_PAGE = """<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bpss TikToks</title>
+  <title>Descargador BPSS-HDY</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0e0e14; color: #f3f4f6; margin: 0; padding: 24px; }
-    .box { max-width: 640px; margin: 40px auto; background: #181824; border: 1px solid #2d2d42; border-radius: 14px; padding: 24px; }
-    h1 { margin-top: 0; font-size: 1.5rem; color: #c084fc; }
-    input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 10px; border: 1px solid #3a3a54; background: #0f0f17; color: #fff; margin-bottom: 12px; }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; }
-    button { padding: 11px 16px; border-radius: 10px; border: 0; background: #9333ea; color: #fff; font-weight: 600; cursor: pointer; }
-    button:hover { background: #7e22ce; }
-    #estado { margin-top: 16px; padding: 12px; border-radius: 10px; background: #11111a; white-space: pre-wrap; font-size: 0.92rem; }
-    a.dl { display: inline-block; margin-top: 10px; padding: 10px 14px; background: #16a34a; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0b0d17; color: #f3f4f6; margin: 0; padding: 20px; }
+    .card { max-width: 520px; margin: 24px auto; background: #141829; border: 1px solid #28304d; border-radius: 16px; padding: 22px; }
+    .badge { display: inline-block; font-size: 0.75rem; padding: 4px 10px; border-radius: 999px; background: #1e293b; color: #7dd3fc; margin-bottom: 12px; }
+    h1 { margin: 0 0 6px; font-size: 1.45rem; }
+    p.sub { margin: 0 0 18px; color: #94a3b8; font-size: 0.92rem; }
+    label { display: block; font-size: 0.88rem; color: #cbd5e1; margin-bottom: 6px; }
+    input, select { width: 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #0f1322; color: #fff; margin-bottom: 14px; font-size: 0.95rem; }
+    button { width: 100%; padding: 13px; border-radius: 12px; border: 0; background: linear-gradient(90deg, #38bdf8, #a855f7); color: #090d16; font-weight: 700; font-size: 1rem; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    #estado { margin-top: 14px; padding: 12px; border-radius: 10px; background: #0f1322; border: 1px solid #242c47; font-size: 0.9rem; white-space: pre-wrap; word-break: break-word; }
+    a.dl { display: inline-block; margin-top: 10px; padding: 10px 14px; border-radius: 10px; background: #22c55e; color: #052e16; text-decoration: none; font-weight: 700; }
   </style>
 </head>
 <body>
-  <div class="box">
-    <h1>Bpss TikToks</h1>
-    <input id="url" type="url" placeholder="Pega aqui el enlace de TikTok...">
-    <div class="row">
-      <button onclick="procesar('video')">Descargar Video</button>
-      <button onclick="procesar('audio')">Descargar Audio (MP3)</button>
-    </div>
-    <div id="estado">Listo para procesar.</div>
+  <div class="card">
+    <div class="badge">FFmpeg: LISTO · MAX RES</div>
+    <h1>Descargador BPSS-HDY</h1>
+    <p class="sub">Maxima resolucion con audio o MP3 directo.</p>
+
+    <label for="url">Enlace</label>
+    <input id="url" type="url" placeholder="https://vt.tiktok.com/...">
+
+    <label for="formato">Formato</label>
+    <select id="formato">
+      <option value="video">Maxima resolucion MP4 con audio</option>
+      <option value="audio">Solo audio MP3</option>
+    </select>
+
+    <button id="btnDesc" onclick="iniciarDescarga()">Descargar</button>
+    <div id="estado">Listo.</div>
   </div>
+
   <script>
-    async function procesar(tipo) {
+    async function iniciarDescarga() {
       const url = document.getElementById("url").value.trim();
+      const mode = document.getElementById("formato").value;
+      const btn = document.getElementById("btnDesc");
       const est = document.getElementById("estado");
-      if (!url) { est.textContent = "Ingresa un enlace valido."; return; }
-      est.textContent = "Procesando enlace...";
+
+      if (!url) {
+        est.textContent = "Pega un enlace valido de TikTok.";
+        return;
+      }
+
+      btn.disabled = true;
+      est.textContent = mode === "audio"
+        ? "Extrayendo audio MP3..."
+        : "Descargando en maxima calidad y uniendo audio...";
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 75000);
+
       try {
         const res = await fetch("/api/download", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: url, mode: tipo })
+          body: JSON.stringify({ url: url, mode: mode }),
+          signal: controller.signal
         });
-        const data = await res.json();
+        clearTimeout(timer);
+
+        const text = await res.text();
+        let data = {};
+        try { data = JSON.parse(text); } catch (_) { data = { ok: false, error: text || "Respuesta invalida del servidor" }; }
+
         if (!res.ok || !data.ok) {
-          est.textContent = "Error: " + (data.error || "No se pudo procesar");
+          est.textContent = "No se pudo completar: " + (data.error || ("HTTP " + res.status));
+          btn.disabled = false;
           return;
         }
-        est.innerHTML = "Listo: " + data.filename + "<br><a class='dl' href='" + data.download_url + "' download>Guardar archivo</a>";
-      } catch (e) {
-        est.textContent = "Error de red: " + e.message;
+
+        est.innerHTML = "Archivo listo: <b>" + data.filename + "</b><br><a class='dl' href='" + data.download_url + "' download>Guardar archivo</a>";
+      } catch (err) {
+        clearTimeout(timer);
+        if (err.name === "AbortError") {
+          est.textContent = "Tiempo agotado en el servidor (TikTok tardo demasiado o bloqueo la peticion). Intenta de nuevo o prueba con otro enlace.";
+        } else {
+          est.textContent = "Error de conexion: " + err.message;
+        }
+      } finally {
+        btn.disabled = false;
       }
     }
   </script>
@@ -104,28 +144,51 @@ def api_download():
     mode = (payload.get("mode") or "video").strip().lower()
     if not url:
         return jsonify({"ok": False, "error": "URL requerida"}), 400
+
     out_dir = os.path.join(BASE_DIR, "downloads")
     os.makedirs(out_dir, exist_ok=True)
-    plantilla = os.path.join(out_dir, "%(title).60s-%(id)s.%(ext)s")
-    cmd = ["yt-dlp", "--no-playlist", "-o", plantilla]
+    antes = set(os.listdir(out_dir))
+
+    plantilla = os.path.join(out_dir, "%(id)s.%(ext)s")
+    cmd = [
+        "yt-dlp",
+        "--no-playlist",
+        "--no-warnings",
+        "--socket-timeout", "20",
+        "--retries", "2",
+        "-o", plantilla,
+    ]
     if mode == "audio":
-        cmd += ["-x", "--audio-format", "mp3"]
+        cmd += ["-x", "--audio-format", "mp3", "--audio-quality", "0"]
+    else:
+        cmd += ["-f", "bv*+ba/b", "--merge-output-format", "mp4"]
     cmd.append(url)
+
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=65)
+    except subprocess.TimeoutExpired:
+        return jsonify({"ok": False, "error": "yt-dlp excedio el tiempo limite (65s)"}), 504
     except Exception as exc:
         return jsonify({"ok": False, "error": str(exc)}), 500
+
     if proc.returncode != 0:
-        msg = (proc.stderr or proc.stdout or "Error ejecutando yt-dlp").strip().splitlines()[-1]
+        salida = (proc.stderr or proc.stdout or "Error en yt-dlp").strip().splitlines()
+        msg = salida[-1] if salida else "Error en yt-dlp"
         return jsonify({"ok": False, "error": msg}), 400
-    archivos = [
-        os.path.join(out_dir, f) for f in os.listdir(out_dir)
-        if os.path.isfile(os.path.join(out_dir, f)) and not f.endswith(".part")
-    ]
-    if not archivos:
+
+    candidatos = []
+    for f in os.listdir(out_dir):
+        full = os.path.join(out_dir, f)
+        if not os.path.isfile(full) or f.endswith(".part") or f.endswith(".ytdl"):
+            continue
+        if f not in antes or os.path.getmtime(full) >= 0:
+            candidatos.append(full)
+
+    if not candidatos:
         return jsonify({"ok": False, "error": "No se genero archivo final"}), 500
-    archivo_reciente = max(archivos, key=os.path.getmtime)
-    nombre_final = os.path.basename(archivo_reciente)
+
+    archivo_final = max(candidatos, key=os.path.getmtime)
+    nombre_final = os.path.basename(archivo_final)
     return jsonify({
         "ok": True,
         "filename": nombre_final,
