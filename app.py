@@ -305,46 +305,116 @@ HTML_PAGE = """<!DOCTYPE html>
   <div class="web-layer" aria-hidden="true"></div>
 
   <div class="spidey-bg-stage" aria-hidden="true">
-    <svg class="spidey-pose pose-swing" viewBox="0 0 180 180" fill="none">
-      <line x1="128" y1="0" x2="96" y2="54" stroke="#e2e8f0" stroke-width="2" stroke-dasharray="4 3" />
-      <circle cx="96" cy="58" r="14" fill="#dc2626" />
-      <polygon points="90,56 95,58 93,62" fill="#ffffff" />
-      <polygon points="102,56 97,58 99,62" fill="#ffffff" />
-      <path d="M92 71 L114 96 L132 18" stroke="#dc2626" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M98 71 L74 92 L46 78" stroke="#1d4ed8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M108 94 L138 124 L152 150" stroke="#1d4ed8" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M96 98 L68 128 L44 156" stroke="#dc2626" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+    <!-- Pose 1: Balanceo dinamico con telarana -->
+    <svg class="spidey-pose pose-swing" viewBox="0 0 220 220" fill="none">
+      <defs>
+        <linearGradient id="spRed1" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ef4444" />
+          <stop offset="100%" stop-color="#991b1b" />
+        </linearGradient>
+        <linearGradient id="spBlue1" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#2563eb" />
+          <stop offset="100%" stop-color="#1e3a8a" />
+        </linearGradient>
+      </defs>
+      <path d="M165 0 Q145 38 118 66" stroke="#f8fafc" stroke-width="2.4" stroke-linecap="round" opacity="0.7" />
+      <path d="M152 0 Q132 34 118 66" stroke="#cbd5e1" stroke-width="1.2" opacity="0.45" />
+      <!-- Brazo extendido sujetando telarana -->
+      <path d="M116 86 C132 74, 148 68, 165 0" stroke="url(#spRed1)" stroke-width="14" stroke-linecap="round" fill="none" />
+      <!-- Torso atlético -->
+      <path d="M104 82 C118 82, 130 92, 126 114 L106 122 C96 112, 96 94, 104 82 Z" fill="url(#spRed1)" />
+      <!-- Araña en pecho -->
+      <ellipse cx="114" cy="100" rx="5" ry="7" fill="#0f172a" />
+      <path d="M109 97 L102 92 M109 100 L101 100 M109 103 L103 108 M119 97 L126 92 M119 100 L127 100 M119 103 L125 108" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round" />
+      <!-- Cintura y piernas en movimiento -->
+      <path d="M106 120 L126 114 L148 156 L168 176 L158 184 L136 164 Z" fill="url(#spBlue1)" />
+      <path d="M106 120 L122 128 L92 162 L64 188 L54 180 L80 152 Z" fill="url(#spRed1)" />
+      <!-- Brazo trasero -->
+      <path d="M102 88 L76 106 L52 96" stroke="url(#spBlue1)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+      <!-- Cabeza y máscara detallada -->
+      <path d="M92 66 C92 52, 114 48, 122 62 C128 73, 118 85, 105 84 C96 83, 92 75, 92 66 Z" fill="url(#spRed1)" />
+      <path d="M95 66 Q107 62 119 66 M98 75 Q108 72 117 75 M106 53 L106 82" stroke="#111827" stroke-width="1.2" opacity="0.65" />
+      <polygon points="96,65 106,68 102,74" fill="#ffffff" stroke="#111827" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="120,64 110,68 114,74" fill="#ffffff" stroke="#111827" stroke-width="2" stroke-linejoin="round" />
     </svg>
 
-    <svg class="spidey-pose pose-leap" viewBox="0 0 180 180" fill="none">
-      <circle cx="112" cy="48" r="14" fill="#dc2626" />
-      <polygon points="106,46 111,48 109,52" fill="#ffffff" />
-      <polygon points="118,46 113,48 115,52" fill="#ffffff" />
-      <path d="M106 60 L82 86 L46 66" stroke="#1d4ed8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M114 62 L138 82 L162 62" stroke="#dc2626" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M84 88 L56 122 L32 114" stroke="#dc2626" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M92 92 L116 126 L142 146" stroke="#1d4ed8" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+    <!-- Pose 2: Salto acrobatico en el aire -->
+    <svg class="spidey-pose pose-leap" viewBox="0 0 220 220" fill="none">
+      <defs>
+        <linearGradient id="spRed2" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ef4444" />
+          <stop offset="100%" stop-color="#991b1b" />
+        </linearGradient>
+        <linearGradient id="spBlue2" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#2563eb" />
+          <stop offset="100%" stop-color="#1e3a8a" />
+        </linearGradient>
+      </defs>
+      <!-- Brazos abiertos en impulso -->
+      <path d="M118 88 L82 64 L48 46" stroke="url(#spBlue2)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M132 92 L166 74 L192 54" stroke="url(#spRed2)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+      <!-- Torso -->
+      <path d="M114 82 C128 80, 138 92, 132 114 L112 120 C104 108, 106 90, 114 82 Z" fill="url(#spRed2)" />
+      <!-- Piernas flexionadas en salto -->
+      <path d="M112 118 L128 122 L98 158 L64 152 L60 164 L104 170 Z" fill="url(#spRed2)" />
+      <path d="M122 120 L134 124 L148 164 L174 186 L164 194 L136 172 Z" fill="url(#spBlue2)" />
+      <!-- Cabeza -->
+      <path d="M114 60 C118 46, 138 48, 140 64 C142 76, 130 84, 118 80 C112 77, 112 67, 114 60 Z" fill="url(#spRed2)" />
+      <polygon points="118,62 128,65 123,71" fill="#ffffff" stroke="#111827" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="138,63 129,66 133,72" fill="#ffffff" stroke="#111827" stroke-width="2" stroke-linejoin="round" />
     </svg>
 
-    <svg class="spidey-pose pose-crouch" viewBox="0 0 180 180" fill="none">
-      <circle cx="88" cy="66" r="14" fill="#dc2626" />
-      <polygon points="82,64 87,66 85,70" fill="#ffffff" />
-      <polygon points="94,64 89,66 91,70" fill="#ffffff" />
-      <path d="M86 79 L76 112" stroke="#dc2626" stroke-width="14" stroke-linecap="round" />
-      <path d="M82 84 L54 106 L38 134" stroke="#1d4ed8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M92 84 L124 98 L148 84" stroke="#dc2626" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M74 112 L48 124 L36 146" stroke="#1d4ed8" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M80 112 L106 126 L124 148" stroke="#dc2626" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+    <!-- Pose 3: Pose heroica agachada -->
+    <svg class="spidey-pose pose-crouch" viewBox="0 0 220 220" fill="none">
+      <defs>
+        <linearGradient id="spRed3" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ef4444" />
+          <stop offset="100%" stop-color="#991b1b" />
+        </linearGradient>
+        <linearGradient id="spBlue3" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#2563eb" />
+          <stop offset="100%" stop-color="#1e3a8a" />
+        </linearGradient>
+      </defs>
+      <!-- Torso inclinado -->
+      <path d="M94 94 C112 90, 124 102, 118 124 L94 128 C86 116, 86 102, 94 94 Z" fill="url(#spRed3)" />
+      <!-- Brazo delantero hacia abajo/afuera -->
+      <path d="M92 102 L62 126 L44 156" stroke="url(#spBlue3)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+      <!-- Brazo trasero hacia atras -->
+      <path d="M116 102 L148 116 L176 104" stroke="url(#spRed3)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+      <!-- Piernas en pose agachada -->
+      <path d="M94 126 L112 128 L76 154 L46 156 L44 168 L82 166 Z" fill="url(#spBlue3)" />
+      <path d="M106 126 L120 128 L136 162 L162 178 L154 188 L124 170 Z" fill="url(#spRed3)" />
+      <!-- Cabeza levantada -->
+      <path d="M84 72 C88 58, 110 58, 114 74 C116 86, 104 94, 92 90 C84 87, 82 79, 84 72 Z" fill="url(#spRed3)" />
+      <polygon points="88,73 98,76 93,82" fill="#ffffff" stroke="#111827" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="110,74 101,77 105,83" fill="#ffffff" stroke="#111827" stroke-width="2" stroke-linejoin="round" />
     </svg>
 
-    <svg class="spidey-pose pose-flip" viewBox="0 0 180 180" fill="none">
-      <circle cx="72" cy="112" r="14" fill="#dc2626" />
-      <polygon points="66,110 71,112 69,116" fill="#ffffff" />
-      <polygon points="78,110 73,112 75,116" fill="#ffffff" />
-      <path d="M78 102 L104 76 L138 92" stroke="#dc2626" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M68 100 L44 74 L26 88" stroke="#1d4ed8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M104 76 L126 42 L152 34" stroke="#1d4ed8" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M98 72 L72 44 L54 26" stroke="#dc2626" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+    <!-- Pose 4: Giro aereo invertido -->
+    <svg class="spidey-pose pose-flip" viewBox="0 0 220 220" fill="none">
+      <defs>
+        <linearGradient id="spRed4" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ef4444" />
+          <stop offset="100%" stop-color="#991b1b" />
+        </linearGradient>
+        <linearGradient id="spBlue4" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#2563eb" />
+          <stop offset="100%" stop-color="#1e3a8a" />
+        </linearGradient>
+      </defs>
+      <!-- Torso en pirueta -->
+      <path d="M104 106 L128 92 L142 114 L118 128 Z" fill="url(#spRed4)" />
+      <!-- Piernas hacia arriba -->
+      <path d="M126 94 L140 86 L158 46 L178 32 L170 22 L146 38 Z" fill="url(#spBlue4)" />
+      <path d="M116 98 L128 92 L106 54 L82 34 L74 44 L96 64 Z" fill="url(#spRed4)" />
+      <!-- Brazos en giro -->
+      <path d="M106 114 L74 128 L46 118" stroke="url(#spBlue4)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M136 112 L166 134 L188 154" stroke="url(#spRed4)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+      <!-- Cabeza -->
+      <path d="M96 124 C104 114, 122 118, 124 132 C126 144, 112 152, 100 146 C94 142, 92 132, 96 124 Z" fill="url(#spRed4)" />
+      <polygon points="100,129 109,132 105,138" fill="#ffffff" stroke="#111827" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="120,130 111,133 115,139" fill="#ffffff" stroke="#111827" stroke-width="2" stroke-linejoin="round" />
     </svg>
   </div>
 
