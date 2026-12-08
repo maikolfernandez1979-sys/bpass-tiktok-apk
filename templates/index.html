@@ -158,160 +158,121 @@ document.getElementById('clearChat').onclick=function(){chatHistory=[];document.
   })();
 </script>
 <!-- BOTON BORRAR ENLACE - FIN -->
-<!-- BOTON BORRAR URL DESCARGADA - INICIO -->
+<!-- BPSS CLEAR URL BUTTON - START -->
 <style>
-  .clear-downloaded-btn {
-    margin-left: 8px;
-    padding: 4px 10px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: 6px;
-    background: rgba(239, 68, 68, 0.16);
-    color: #fca5a5;
-    font-size: 12px;
+  .bpss-url-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+  .bpss-url-row > input,
+  .bpss-url-row > select,
+  .bpss-url-row > textarea {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .bpss-clear-btn {
+    flex: 0 0 auto;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(239, 68, 68, 0.24);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
     line-height: 1.2;
     cursor: pointer;
+    white-space: nowrap;
   }
-
-  .clear-downloaded-btn:hover {
-    background: rgba(239, 68, 68, 0.3);
-    color: #ffffff;
-  }
-
-  .item-remove-url-btn {
-    margin-left: 8px;
-    border: none;
-    border-radius: 999px;
-    width: 22px;
-    height: 22px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(255, 255, 255, 0.12);
-    color: #e4e4e7;
-    font-size: 14px;
-    line-height: 1;
-    cursor: pointer;
-  }
-
-  .item-remove-url-btn:hover {
+  .bpss-clear-btn:hover {
     background: rgba(239, 68, 68, 0.45);
-    color: #ffffff;
   }
 </style>
-
 <script>
   (() => {
-    const input =
-      document.getElementById("urlInput") ||
-      document.querySelector('input[type="url"], input[name*="url" i], input[id*="url" i], input[type="text"]');
-    if (!input) return;
-
-    const downloadedUrls = new Set();
-    let lastDownloadedUrl = "";
-
-    const clearBtn = document.createElement("button");
-    clearBtn.type = "button";
-    clearBtn.id = "clearDownloadedUrlBtn";
-    clearBtn.className = "clear-downloaded-btn";
-    clearBtn.textContent = "Borrar URL descargada";
-    clearBtn.hidden = true;
-
-    input.insertAdjacentElement("afterend", clearBtn);
-
-    function refreshClearBtn() {
-      const val = input.value.trim();
-      const isDownloaded = val.length > 0 && (downloadedUrls.has(val) || val === lastDownloadedUrl);
-      clearBtn.hidden = !isDownloaded && val.length === 0;
-      clearBtn.textContent = isDownloaded ? "Borrar URL descargada" : "Limpiar";
-    }
-
-    function markCurrentAsDownloaded() {
-      const val = input.value.trim();
-      if (!val) return;
-      downloadedUrls.add(val);
-      lastDownloadedUrl = val;
-      refreshClearBtn();
-    }
-
-    const form = input.closest("form");
-    if (form) {
-      form.addEventListener("submit", () => {
-        markCurrentAsDownloaded();
-      });
-    }
-
-    document.addEventListener("click", (e) => {
-      const trigger = e.target.closest("button, a");
-      if (!trigger || trigger === clearBtn || trigger.classList.contains("item-remove-url-btn")) return;
-
-      const txt = (trigger.textContent || "").toLowerCase();
-      const isDownloadAction =
-        trigger.hasAttribute("download") ||
-        /descarg|download|mp3|mp4|obtener|get/.test(txt);
-
-      if (isDownloadAction && input.value.trim().length > 0) {
-        markCurrentAsDownloaded();
+    function findLinkInput() {
+      const candidates = Array.from(document.querySelectorAll("input, textarea"));
+      for (const el of candidates) {
+        const t = (el.type || "").toLowerCase();
+        if (["hidden", "checkbox", "radio", "submit", "button", "file", "range", "color"].includes(t)) continue;
+        const hint = `${el.id || ""} ${el.name || ""} ${el.placeholder || ""} ${el.getAttribute("aria-label") || ""}`.toLowerCase();
+        if (/url|link|tiktok|enlace|video/.test(hint)) return el;
       }
-    });
-
-    clearBtn.addEventListener("click", () => {
-      const currentVal = input.value.trim();
-      if (currentVal) {
-        downloadedUrls.delete(currentVal);
-      }
-      if (currentVal === lastDownloadedUrl) {
-        lastDownloadedUrl = "";
-      }
-      input.value = "";
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-      refreshClearBtn();
-      input.focus();
-    });
-
-    function attachItemDeleteButtons(root = document.body) {
-      const candidates = root.querySelectorAll("li, tr, .history-item, .download-item, .result-card, .card");
-      candidates.forEach((el) => {
-        if (el.contains(input) || el.querySelector(".item-remove-url-btn")) return;
-        const text = (el.textContent || "").trim();
-        const hasUrl = /https?:\/\/|tiktok\.com|vm\.tiktok/i.test(text);
-        if (!hasUrl) return;
-
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "item-remove-url-btn";
-        delBtn.title = "Eliminar esta URL";
-        delBtn.setAttribute("aria-label", "Eliminar esta URL");
-        delBtn.innerHTML = "&times;";
-        delBtn.addEventListener("click", () => {
-          const match = text.match(/https?:\/\/\S+/i);
-          if (match) {
-            downloadedUrls.delete(match[0].replace(/[)"']+$/, ""));
-          }
-          el.remove();
-          refreshClearBtn();
-        });
-        el.appendChild(delBtn);
-      });
+      return candidates.find((el) => {
+        const t = (el.type || "").toLowerCase();
+        return !["hidden", "checkbox", "radio", "submit", "button", "file", "range", "color"].includes(t);
+      }) || null;
     }
 
-    const observer = new MutationObserver((mutations) => {
-      for (const m of mutations) {
-        for (const node of m.addedNodes) {
-          if (node.nodeType === 1) {
-            attachItemDeleteButtons(node);
-          }
+    function initClearButton() {
+      const input = findLinkInput();
+      if (!input || !input.parentNode) return;
+
+      let row = input.parentElement;
+      if (!row.classList.contains("bpss-url-row")) {
+        row = document.createElement("div");
+        row.className = "bpss-url-row";
+        input.parentNode.insertBefore(row, input);
+        row.appendChild(input);
+      }
+
+      let btn = document.getElementById("bpssClearUrlBtn");
+      if (!btn) {
+        btn = document.createElement("button");
+        btn.type = "button";
+        btn.id = "bpssClearUrlBtn";
+        btn.className = "bpss-clear-btn";
+        btn.textContent = "Borrar URL";
+        btn.title = "Borrar enlace actual";
+        row.appendChild(btn);
+      }
+
+      const clearInput = () => {
+        input.value = "";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+        input.focus();
+      };
+
+      if (!btn.dataset.bpssBound) {
+        btn.dataset.bpssBound = "1";
+        btn.addEventListener("click", clearInput);
+
+        const form = input.closest("form");
+        if (form) {
+          form.addEventListener("submit", () => {
+            setTimeout(() => {
+              if (input.value.trim()) {
+                btn.textContent = "Borrar URL usada";
+              }
+            }, 300);
+          });
         }
-      }
-      refreshClearBtn();
-    });
 
-    observer.observe(document.body, { childList: true, subtree: true });
-    input.addEventListener("input", refreshClearBtn);
-    attachItemDeleteButtons();
-    refreshClearBtn();
+        document.addEventListener("click", (ev) => {
+          const trigger = ev.target.closest("a[download], button");
+          if (!trigger || trigger === btn) return;
+          const txt = (trigger.textContent || "").toLowerCase();
+          if (trigger.hasAttribute("download") || /descargar|download/.test(txt)) {
+            btn.textContent = "Borrar URL usada";
+          }
+        });
+
+        input.addEventListener("input", () => {
+          btn.textContent = "Borrar URL";
+        });
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initClearButton);
+    } else {
+      initClearButton();
+    }
+    setTimeout(initClearButton, 350);
   })();
 </script>
-<!-- BOTON BORRAR URL DESCARGADA - FIN -->
+<!-- BPSS CLEAR URL BUTTON - END -->
 </body>
 </html>
