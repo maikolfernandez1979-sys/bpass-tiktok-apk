@@ -39,6 +39,26 @@ HTML_PAGE = """<!DOCTYPE html>
       100% { transform: translate3d(0, 0, 0) scale(1); }
     }
 
+    @keyframes swingPoseA {
+      0%, 100% { transform: translate3d(0px, 0px, 0) rotate(-14deg) scale(1); }
+      50% { transform: translate3d(28px, -22px, 0) rotate(8deg) scale(1.05); }
+    }
+
+    @keyframes leapPoseB {
+      0%, 100% { transform: translate3d(0px, 0px, 0) rotate(10deg) scale(1); }
+      50% { transform: translate3d(-26px, -28px, 0) rotate(-12deg) scale(1.06); }
+    }
+
+    @keyframes crouchPoseC {
+      0%, 100% { transform: translate3d(0px, 0px, 0) rotate(4deg) scale(1); }
+      50% { transform: translate3d(22px, -16px, 0) rotate(-7deg) scale(1.04); }
+    }
+
+    @keyframes flipPoseD {
+      0%, 100% { transform: translate3d(0px, 0px, 0) rotate(-8deg) scale(1); }
+      50% { transform: translate3d(-24px, 20px, 0) rotate(14deg) scale(1.05); }
+    }
+
     @keyframes cardEnter {
       0% { opacity: 0; transform: translateY(18px) scale(0.985); }
       100% { opacity: 1; transform: translateY(0) scale(1); }
@@ -75,11 +95,57 @@ HTML_PAGE = """<!DOCTYPE html>
       inset: -10%;
       pointer-events: none;
       z-index: 0;
-      opacity: 0.22;
+      opacity: 0.18;
       background-image:
         repeating-radial-gradient(circle at 50% 50%, transparent 0, transparent 36px, rgba(255,255,255,0.14) 37px, transparent 38px),
         conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,0.18) 0deg 2deg, transparent 2deg 45deg, rgba(255,255,255,0.18) 45deg 47deg, transparent 47deg 90deg, rgba(255,255,255,0.18) 90deg 92deg, transparent 92deg 135deg, rgba(255,255,255,0.18) 135deg 137deg, transparent 137deg 180deg, rgba(255,255,255,0.18) 180deg 182deg, transparent 182deg 225deg, rgba(255,255,255,0.18) 225deg 227deg, transparent 227deg 270deg, rgba(255,255,255,0.18) 270deg 272deg, transparent 272deg 315deg, rgba(255,255,255,0.18) 315deg 317deg, transparent 317deg 360deg);
       animation: webDrift 14s ease-in-out infinite;
+    }
+
+    .spidey-bg-stage {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .spidey-pose {
+      position: absolute;
+      opacity: 0.24;
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.55));
+    }
+
+    .pose-swing {
+      width: 170px;
+      height: 170px;
+      top: 6%;
+      left: 5%;
+      animation: swingPoseA 7.5s ease-in-out infinite;
+    }
+
+    .pose-leap {
+      width: 185px;
+      height: 185px;
+      top: 10%;
+      right: 6%;
+      animation: leapPoseB 8.2s ease-in-out infinite;
+    }
+
+    .pose-crouch {
+      width: 165px;
+      height: 165px;
+      bottom: 8%;
+      left: 8%;
+      animation: crouchPoseC 6.8s ease-in-out infinite;
+    }
+
+    .pose-flip {
+      width: 175px;
+      height: 175px;
+      bottom: 10%;
+      right: 7%;
+      animation: flipPoseD 9s ease-in-out infinite;
     }
 
     .card {
@@ -220,8 +286,16 @@ HTML_PAGE = """<!DOCTYPE html>
       transform: translateX(2px);
     }
 
+    @media (max-width: 640px) {
+      .spidey-pose {
+        width: 118px;
+        height: 118px;
+        opacity: 0.18;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
-      .web-layer, .card, button, .mode-badge {
+      .web-layer, .spidey-pose, .card, button, .mode-badge {
         animation: none !important;
       }
     }
@@ -229,10 +303,55 @@ HTML_PAGE = """<!DOCTYPE html>
 </head>
 <body>
   <div class="web-layer" aria-hidden="true"></div>
+
+  <div class="spidey-bg-stage" aria-hidden="true">
+    <svg class="spidey-pose pose-swing" viewBox="0 0 180 180" fill="none">
+      <line x1="128" y1="0" x2="96" y2="54" stroke="#e2e8f0" stroke-width="2" stroke-dasharray="4 3" />
+      <circle cx="96" cy="58" r="14" fill="#dc2626" />
+      <polygon points="90,56 95,58 93,62" fill="#ffffff" />
+      <polygon points="102,56 97,58 99,62" fill="#ffffff" />
+      <path d="M92 71 L114 96 L132 18" stroke="#dc2626" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M98 71 L74 92 L46 78" stroke="#1d4ed8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M108 94 L138 124 L152 150" stroke="#1d4ed8" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M96 98 L68 128 L44 156" stroke="#dc2626" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+
+    <svg class="spidey-pose pose-leap" viewBox="0 0 180 180" fill="none">
+      <circle cx="112" cy="48" r="14" fill="#dc2626" />
+      <polygon points="106,46 111,48 109,52" fill="#ffffff" />
+      <polygon points="118,46 113,48 115,52" fill="#ffffff" />
+      <path d="M106 60 L82 86 L46 66" stroke="#1d4ed8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M114 62 L138 82 L162 62" stroke="#dc2626" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M84 88 L56 122 L32 114" stroke="#dc2626" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M92 92 L116 126 L142 146" stroke="#1d4ed8" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+
+    <svg class="spidey-pose pose-crouch" viewBox="0 0 180 180" fill="none">
+      <circle cx="88" cy="66" r="14" fill="#dc2626" />
+      <polygon points="82,64 87,66 85,70" fill="#ffffff" />
+      <polygon points="94,64 89,66 91,70" fill="#ffffff" />
+      <path d="M86 79 L76 112" stroke="#dc2626" stroke-width="14" stroke-linecap="round" />
+      <path d="M82 84 L54 106 L38 134" stroke="#1d4ed8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M92 84 L124 98 L148 84" stroke="#dc2626" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M74 112 L48 124 L36 146" stroke="#1d4ed8" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M80 112 L106 126 L124 148" stroke="#dc2626" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+
+    <svg class="spidey-pose pose-flip" viewBox="0 0 180 180" fill="none">
+      <circle cx="72" cy="112" r="14" fill="#dc2626" />
+      <polygon points="66,110 71,112 69,116" fill="#ffffff" />
+      <polygon points="78,110 73,112 75,116" fill="#ffffff" />
+      <path d="M78 102 L104 76 L138 92" stroke="#dc2626" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M68 100 L44 74 L26 88" stroke="#1d4ed8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M104 76 L126 42 L152 34" stroke="#1d4ed8" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M98 72 L72 44 L54 26" stroke="#dc2626" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  </div>
+
   <main class="card">
     <div class="top-bar">
       <span class="mode-badge"><span class="web-dot"></span>SPIDER-MODE</span>
-      </div>
+    </div>
     <h1>bpss tiktok</h1>
     <p class="sub">Descarga videos de TikTok en maxima resolucion con audio o extrae el audio en MP3 de forma rapida.</p>
     <form id="dlForm">
