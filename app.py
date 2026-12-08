@@ -283,28 +283,47 @@ if __name__ == "__main__":
     app.run(host="0.0.0.0", port=port, debug=False)
 
 # --- Envio directo compatible con navegadores moviles ---
+import mimetypes
 import os
 from flask import Response, stream_with_context
 
-def responder_archivo_movil(ruta_archivo, nombre_descarga, mimetype="application/octet-stream"):
-tamano = os.path.getsize(ruta_archivo)
+def responder_archivo_movil(ruta_archivo, nombre_descarga=None, mimetype=None):
+    if not ruta_archivo or not os.path.exists(ruta_archivo):
+        return Response("Archivo no encontrado", status=404)
 
-def generar_trozos():
-    with open(ruta_archivo, "rb") as f:
-        while True:
-            trozo = f.read(65536)
-            if not trozo:
-                break
-            yield trozo
+    tamano = os.path.getsize(ruta_archivo)
+    nombre_base = nombre_descarga if nombre_descarga else os.path.basename(ruta_archivo)
+    nombre_limpio = os.path.basename(str(nombre_base)).replace('"', '').replace('', '').strip()
+    if not nombre_limpio:
+        nombre_limpio = "descarga.bin"
 
-headers = {
-    "Content-Disposition": f'attachment; filename="{nombre_descarga}"',
-    "Content-Length": str(tamano),
-    "Cache-Control": "no-store",
-    "X-Accel-Buffering": "no",
-}
-return Response(
-    stream_with_context(generar_trozos()),
-    mimetype=mimetype,
-    headers=headers,
-)
+    tipo_mime = mimetype
+    if not tipo_mime:
+        adivinado, _ = mimetypes.guess_type(nombre_limpio)
+        tipo_mime = adivinado if adivinado else "application/octet-stream"
+
+    def generar_trozos():
+        enviados = 0
+        with open(ruta_archivo, "rb") as archivo:
+            while enviados < tamano:
+                restante = tamano - enviados
+                leer = 65536 if restante >= 65536 else restante
+                trozo = archivo.read(leer)
+                if not trozo:
+                    break
+                enviados += len(trozo)
+                yield trozo
+
+    encabezados = {
+        "Content-Disposition": f'attachment; filename="{nombre_limpio}"',
+        "Content-Length": str(tamano),
+        "Accept-Ranges": "none",
+        "Cache-Control": "no-store, no-cache, must-revalidate",
+        "X-Accel-Buffering": "no",
+    }
+    return Response(
+        stream_with_context(generar_trozos()),
+        mimetype=tipo_mime,
+        headers=encabezados,
+    )
+
