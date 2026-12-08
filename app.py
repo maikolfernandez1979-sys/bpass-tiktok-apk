@@ -74,17 +74,6 @@ HTML_PAGE = """<!DOCTYPE html>
       gap: 12px;
       margin-bottom: 14px;
     }
-    .tt-tag {
-      display: inline-block;
-      padding: 5px 10px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      background: rgba(37, 99, 235, 0.25);
-      border: 1px solid rgba(147, 197, 253, 0.45);
-      color: #bfdbfe;
-      margin-bottom: 8px;
-    }
     .tt-thumb {
       width: 64px;
       height: 64px;
@@ -138,8 +127,7 @@ HTML_PAGE = """<!DOCTYPE html>
   <main class="tt-card">
     <div class="tt-top">
       <div>
-        <span class="tt-tag">Jovenes Titanes</span>
-        <h1>bpss tiktok</h1>
+          <h1>bpss tiktok</h1>
       </div>
       <img class="tt-thumb" src="https://encrypted-tbn0.gstatic.com/licensed-image?q=tbn:ANd9GcR-dmf876eLYE8kqVyFFNHPBEW__WFKTCSlr0ZsxgZY-F3T2ZTcNMAm5q_Be_EDDDu4gxz3xYYYjfYFBxs" alt="Jovenes Titanes" />
     </div>
