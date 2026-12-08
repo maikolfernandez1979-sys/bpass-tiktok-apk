@@ -232,8 +232,7 @@ HTML_PAGE = """<!DOCTYPE html>
   <main class="card">
     <div class="top-bar">
       <span class="mode-badge"><span class="web-dot"></span>SPIDER-MODE</span>
-      <span style="font-size:12px;color:#94a3b8;">Telarana lista</span>
-    </div>
+      </div>
     <h1>bpss tiktok</h1>
     <p class="sub">Descarga videos de TikTok en maxima resolucion con audio o extrae el audio en MP3 de forma rapida.</p>
     <form id="dlForm">
