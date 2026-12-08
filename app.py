@@ -327,3 +327,4 @@ def responder_archivo_movil(ruta_archivo, nombre_descarga=None, mimetype=None):
         headers=encabezados,
     )
 
+
