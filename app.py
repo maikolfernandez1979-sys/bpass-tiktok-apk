@@ -482,30 +482,26 @@ def api_inspect():
 
 
 
+
 # === BPSS_SINGLE_PHOTO_MP4_START ===
 def _bpss_extract_photo_audio_url(raw_url, resolved_url):
     import json
     import re
 
-    headers_list = [
-        globals().get("_BPSS_MOBILE_UA") or {
-            "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
-            "Referer": "https://www.tiktok.com/",
-        },
-        globals().get("UA_HEADERS") or {
-            "User-Agent": "Mozilla/5.0",
-            "Referer": "https://www.tiktok.com/",
-        },
-    ]
+    hdrs = {
+        "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+        "Referer": "https://www.tiktok.com/",
+        "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
+    }
 
     candidates = []
     seen = set()
 
-    def add_audio_candidate(val):
+    def add_cand(val):
         if not isinstance(val, str):
             return
         c = val.replace("\\u002F", "/").replace("\\/", "/").replace("&amp;", "&").strip()
-        if not c.startswith("http"):
+        if not c.startswith("http") or c in seen:
             return
         low = c.lower()
         if any(bad in low for bad in (".js", ".css", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".woff", ".ttf")):
@@ -513,68 +509,60 @@ def _bpss_extract_photo_audio_url(raw_url, resolved_url):
         safe_fn = globals().get("is_safe_media_url")
         if callable(safe_fn) and not safe_fn(c):
             return
-        if any(tok in low for tok in ("mp3", "m4a", "aac", "ogg", "music", "audio", "play")):
-            if c not in seen:
-                seen.add(c)
-                candidates.append(c)
+        if any(tok in low for tok in (".mp3", ".m4a", ".aac", ".ogg", "music", "audio", "play")):
+            seen.add(c)
+            candidates.append(c)
 
     def scan_node(node):
-        if len(candidates) >= 12:
+        if len(candidates) >= 6:
             return
         if isinstance(node, dict):
             for k, v in node.items():
                 kl = str(k).lower()
                 if kl in ("playurl", "play_url", "music", "originalsoundinfo"):
                     if isinstance(v, str):
-                        add_audio_candidate(v)
+                        add_cand(v)
                     elif isinstance(v, list):
-                        for item in v:
+                        for item in v[:4]:
                             if isinstance(item, str):
-                                add_audio_candidate(item)
+                                add_cand(item)
                             else:
                                 scan_node(item)
                     elif isinstance(v, dict):
                         for sub_k, sub_v in v.items():
-                            skl = str(sub_k).lower()
-                            if skl in ("playurl", "play_url", "url", "uri", "mp3", "m4a") and isinstance(sub_v, str):
-                                add_audio_candidate(sub_v)
+                            if str(sub_k).lower() in ("playurl", "play_url", "url", "uri", "mp3", "m4a") and isinstance(sub_v, str):
+                                add_cand(sub_v)
                             scan_node(sub_v)
                 else:
                     scan_node(v)
         elif isinstance(node, list):
-            for item in node:
+            for item in node[:10]:
                 scan_node(item)
 
-    targets = []
-    for tu in (resolved_url, raw_url):
-        if tu and tu not in targets:
-            targets.append(tu)
+    target = resolved_url or raw_url
+    if not target:
+        return candidates
 
-    for target in targets:
-        if candidates:
-            break
-        for hdrs in headers_list:
-            if candidates:
-                break
-            try:
-                resp = requests.get(target, headers=hdrs, timeout=22, allow_redirects=True)
-                if not resp.ok:
-                    continue
-                html = resp.text or ""
-                for pat in (
-                    r'<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>',
-                    r'<script id="SIGI_STATE"[^>]*>(.*?)</script>',
-                ):
-                    m = re.search(pat, html, flags=re.S)
-                    if m:
-                        try:
-                            scan_node(json.loads(m.group(1).strip()))
-                        except Exception:
-                            pass
-                for raw_u in re.findall(r'https?(?::|%3A)(?:/|\\/|%2F){2}[^\s"\'<>\\]+', html, flags=re.I):
-                    add_audio_candidate(raw_u)
-            except Exception:
-                pass
+    try:
+        resp = requests.get(target, headers=hdrs, timeout=8, allow_redirects=True)
+        if resp.ok:
+            html = resp.text or ""
+            for pat in (
+                r'<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>',
+                r'<script id="SIGI_STATE"[^>]*>(.*?)</script>',
+            ):
+                m = re.search(pat, html, flags=re.S)
+                if m:
+                    try:
+                        scan_node(json.loads(m.group(1).strip()))
+                    except Exception:
+                        pass
+            for raw_u in re.findall(r'https?(?::|%3A)(?:/|\\/|%2F){2}[^\s"\'<>\\]+', html, flags=re.I)[:80]:
+                add_cand(raw_u)
+                if len(candidates) >= 8:
+                    break
+    except Exception:
+        pass
 
     return candidates
 
@@ -593,9 +581,13 @@ def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
         job_dir = os.path.join(work_root, job_id)
         os.makedirs(job_dir, exist_ok=True)
 
+        base_hdrs = {
+            "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+            "Referer": "https://www.tiktok.com/",
+        }
+
         img_path = os.path.join(job_dir, "cover_photo.jpg")
-        hdrs_img = globals().get("_BPSS_MOBILE_UA") or globals().get("UA_HEADERS") or {"User-Agent": "Mozilla/5.0"}
-        r_img = requests.get(photo_url, headers=hdrs_img, timeout=20)
+        r_img = requests.get(photo_url, headers=base_hdrs, timeout=10)
         r_img.raise_for_status()
         if not r_img.content or len(r_img.content) < 200:
             return "", "", "No se pudo descargar la imagen"
@@ -605,11 +597,10 @@ def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
         audio_path = ""
         info = {}
 
-        # 1) Intentar extraer URL de audio desde el JSON/HTML de la publicacion /photo/
         audio_urls = _bpss_extract_photo_audio_url(raw_url, resolved_u)
-        for idx_a, a_url in enumerate(audio_urls):
+        for idx_a, a_url in enumerate(audio_urls[:5]):
             try:
-                r_aud = requests.get(a_url, headers=hdrs_img, timeout=25)
+                r_aud = requests.get(a_url, headers=base_hdrs, timeout=12)
                 if not r_aud.ok or not r_aud.content or len(r_aud.content) < 1024:
                     continue
                 ctype = (r_aud.headers.get("Content-Type") or "").lower()
@@ -624,32 +615,28 @@ def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
             except Exception:
                 pass
 
-        # 2) Respaldo con yt-dlp si no se descargo audio directo
-        if not audio_path:
-            for candidate_u in (resolved_u, raw_url):
-                if not candidate_u:
-                    continue
-                try:
-                    audio_tmpl = os.path.join(job_dir, "raw_audio.%(ext)s")
-                    ydl_opts = {
-                        "quiet": True,
-                        "no_warnings": True,
-                        "noplaylist": True,
-                        "format": "bestaudio/best",
-                        "outtmpl": audio_tmpl,
-                    }
-                    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                        info = ydl.extract_info(candidate_u, download=True) or {}
-                    audio_files = [
-                        os.path.join(job_dir, fn)
-                        for fn in os.listdir(job_dir)
-                        if os.path.isfile(os.path.join(job_dir, fn)) and fn.startswith("raw_audio.")
-                    ]
-                    if audio_files:
-                        audio_path = max(audio_files, key=lambda p: os.path.getsize(p))
-                        break
-                except Exception:
-                    pass
+        if not audio_path and (resolved_u or raw_url):
+            try:
+                audio_tmpl = os.path.join(job_dir, "raw_audio.%(ext)s")
+                ydl_opts = {
+                    "quiet": True,
+                    "no_warnings": True,
+                    "noplaylist": True,
+                    "socket_timeout": 10,
+                    "format": "bestaudio/best",
+                    "outtmpl": audio_tmpl,
+                }
+                with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                    info = ydl.extract_info(resolved_u or raw_url, download=True) or {}
+                audio_files = [
+                    os.path.join(job_dir, fn)
+                    for fn in os.listdir(job_dir)
+                    if os.path.isfile(os.path.join(job_dir, fn)) and fn.startswith("raw_audio.")
+                ]
+                if audio_files:
+                    audio_path = max(audio_files, key=lambda p: os.path.getsize(p))
+            except Exception:
+                pass
 
         if not audio_path or not os.path.isfile(audio_path) or os.path.getsize(audio_path) <= 0:
             return "", "", "No se encontro audio en esta publicacion de foto"
@@ -658,19 +645,21 @@ def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
         cmd = [
             "ffmpeg", "-y",
             "-loop", "1",
+            "-framerate", "15",
             "-i", img_path,
             "-i", audio_path,
             "-c:v", "libx264",
-            "-tune", "stillimage",
+            "-preset", "ultrafast",
+            "-threads", "2",
             "-c:a", "aac",
-            "-b:a", "192k",
+            "-b:a", "128k",
             "-pix_fmt", "yuv420p",
             "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
             "-shortest",
             "-movflags", "+faststart",
             out_mp4,
         ]
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=35)
         if proc.returncode != 0 or not os.path.isfile(out_mp4) or os.path.getsize(out_mp4) <= 0:
             err_tail = (proc.stderr or "").strip().splitlines()[-1] if proc.stderr else "Error en ffmpeg"
             return "", "", err_tail[:120]
