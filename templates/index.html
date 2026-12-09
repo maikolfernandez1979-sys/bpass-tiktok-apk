@@ -1,278 +1,363 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bpss TikToks - Descarga sin marca de agua</title>
-<meta name="description" content="Descarga videos, fotos y audios de TikTok, Instagram, Facebook, YouTube y X. Gratis.">
-<meta property="og:title" content="Bpss TikToks">
-<meta property="og:description" content="Descarga de TikTok, Instagram, Facebook, YouTube, X.">
-<meta property="og:image" content="https://bpss-tiktoks.onrender.com/static/logo.png">
-<meta property="og:url" content="https://bpss-tiktoks.onrender.com">
-<meta property="og:type" content="website">
-<link rel="icon" href="/static/logo.png">
-<link rel="stylesheet" href="/static/style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BPSS Descargas</title>
+  <style>
+    :root[data-theme="dark"] {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #1f2937;
+      --border: #283548;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-text: #ffffff;
+      --err-bg: rgba(220, 38, 38, 0.14);
+      --err-border: rgba(248, 113, 113, 0.45);
+      --err-text: #fecaca;
+      --ok-bg: rgba(22, 163, 74, 0.14);
+      --ok-border: rgba(74, 222, 128, 0.45);
+      --ok-text: #bbf7d0;
+      --logo-bg: linear-gradient(135deg, #1d4ed8, #0f172a);
+      --logo-border: #3b82f6;
+      --logo-text: #ffffff;
+      --shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+    }
+
+    :root[data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-text: #ffffff;
+      --err-bg: rgba(220, 38, 38, 0.10);
+      --err-border: rgba(220, 38, 38, 0.35);
+      --err-text: #991b1b;
+      --ok-bg: rgba(22, 163, 74, 0.10);
+      --ok-border: rgba(22, 163, 74, 0.35);
+      --ok-text: #166534;
+      --logo-bg: linear-gradient(135deg, #1e3a8a, #2563eb);
+      --logo-border: #1d4ed8;
+      --logo-text: #ffffff;
+      --shadow: 0 12px 28px rgba(15, 23, 42, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .card {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .theme-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .theme-btn svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .brand-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-right: 48px;
+      margin-bottom: 16px;
+    }
+
+    .bp-logo {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: var(--logo-bg);
+      border: 1.5px solid var(--logo-border);
+      color: var(--logo-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: 1px;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    .brand-sub {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .field-wrap {
+      margin-bottom: 14px;
+    }
+
+    input[type="url"],
+    select {
+      width: 100%;
+      padding: 12px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    input[type="url"] {
+      margin-bottom: 8px;
+    }
+
+    input[type="url"]:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-clip {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      border: 0;
+      border-radius: 11px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .msg-box {
+      margin-top: 12px;
+      padding: 11px 13px;
+      border-radius: 11px;
+      font-size: 13px;
+      line-height: 1.4;
+      display: none;
+    }
+
+    .msg-box.err {
+      display: block;
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-text);
+    }
+
+    .msg-box.ok {
+      display: block;
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-border);
+      color: var(--ok-text);
+    }
+  </style>
 </head>
 <body>
-<button class="theme-toggle" id="themeToggle" title="Tema">&#9789;</button>
-<div class="container">
-<h1>Bpss TikToks</h1>
-<p class="sub">TikTok &middot; Instagram &middot; Facebook &middot; YouTube &middot; X</p>
-<p class="counter" id="counter"></p>
-<form method="POST" id="dlForm">
-<input type="text" name="url" id="urlInput" placeholder="Pega una URL de cualquier plataforma..." required autocomplete="off">
-<div class="btns">
-<button type="submit" name="type" value="video">Video/Foto</button>
-<button type="submit" name="type" value="audio">Audio</button>
-</div>
-</form>
-{% if error %}<div class="error">{{ error }}</div>{% endif %}
-<div id="history"></div>
-<div class="chat-box">
-<div class="chat-header">
-<p class="chat-title">Chat IA</p>
-<button class="clear-chat" id="clearChat" title="Limpiar">&times;</button>
-</div>
-<div id="chatMsgs"></div>
-<div class="suggestions" id="suggestions"></div>
-<div class="chat-input">
-<input type="text" id="chatInput" placeholder="Pregunta lo que sea..." autocomplete="off">
-<button type="button" id="chatSend">Enviar</button>
-</div>
-</div>
-</div>
-<script>
-var isDark=localStorage.getItem('bpss_dark')==='1';
-function applyTheme(){document.body.classList.toggle('dark',isDark);document.getElementById('themeToggle').textContent=isDark?'\u2600\uFE0F':'\u263E\uFE0F';}
-applyTheme();
-document.getElementById('themeToggle').onclick=function(){isDark=!isDark;localStorage.setItem('bpss_dark',isDark?'1':'0');applyTheme();};
-var dlCount=parseInt(localStorage.getItem('bpss_dl_count')||'0');
-document.getElementById('counter').textContent=dlCount>0?dlCount+' descargas':'';
-window.addEventListener('DOMContentLoaded',function(){
-var h=JSON.parse(localStorage.getItem('bpss_h')||'[]');
-if(h.length)document.getElementById('history').innerHTML='<div class="history"><div class="history-header"><p class="history-title">Recientes</p><button class="clear-history" onclick="clearHistory()">Limpiar</button></div>'+h.slice(0,4).map(function(u){return '<p class="history-item">'+u+'</p>'}).join('')+'</div>';
-});
-function clearHistory(){localStorage.removeItem('bpss_h');document.getElementById('history').innerHTML='';}
-document.getElementById('dlForm').addEventListener('submit',function(){
-var u=document.getElementById('urlInput').value;
-if(u){var h=JSON.parse(localStorage.getItem('bpss_h')||'[]');h.unshift(u);localStorage.setItem('bpss_h',JSON.stringify(h.slice(0,10)));}
-});
-var chatHistory=[];var lastError=null;
-function addMsg(who,text){var d=document.createElement('div');d.className='msg '+(who==='user'?'user':'bot');d.textContent=text;document.getElementById('chatMsgs').appendChild(d);document.getElementById('chatMsgs').scrollTop=99999;}
-function showSugs(sugs){var el=document.getElementById('suggestions');if(!sugs||!sugs.length){el.innerHTML='';return;}el.innerHTML='<div class="sug-list">'+sugs.map(function(s){return '<button class="sug-btn" onclick="document.getElementById(\'chatInput\').value=this.textContent;sendChat();">'+s+'</button>'}).join('')+'</div>';}
-function sendChat(){
-var inp=document.getElementById('chatInput');var msg=inp.value.trim();if(!msg)return;
-addMsg('user',msg);inp.value='';chatHistory.push({role:'user',content:msg});
-document.getElementById('suggestions').innerHTML='';
-var ld=document.createElement('div');ld.className='msg bot loading';ld.textContent='...';document.getElementById('chatMsgs').appendChild(ld);document.getElementById('chatMsgs').scrollTop=99999;
-fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,history:chatHistory,last_error:lastError})})
-.then(function(r){return r.json()}).then(function(d){ld.remove();addMsg('bot',d.reply);chatHistory.push({role:'assistant',content:d.reply});showSugs(d.suggestions);})
-.catch(function(){ld.remove();addMsg('bot','Error. Intenta de nuevo.');});
-}
-document.getElementById('chatSend').onclick=sendChat;
-document.getElementById('chatInput').onkeydown=function(e){if(e.key==='Enter')sendChat();};
-document.getElementById('clearChat').onclick=function(){chatHistory=[];document.getElementById('chatMsgs').innerHTML='';document.getElementById('suggestions').innerHTML='';};
-</script>
-<!-- BOTON BORRAR ENLACE - INICIO -->
-<style>
-  .url-input-wrapper {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    width: 100%;
-  }
+  <main class="card">
+    <button
+      id="themeToggle"
+      type="button"
+      class="theme-btn"
+      aria-label="Cambiar tema"
+      onclick="toggleTheme()"
+    ></button>
 
-  .clear-url-btn {
-    position: absolute;
-    right: 8px;
-    top: 50%;
-    transform: translateY(-50%);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    border: none;
-    border-radius: 50%;
-    background: rgba(128, 128, 128, 0.25);
-    color: inherit;
-    font-size: 16px;
-    line-height: 1;
-    cursor: pointer;
-    z-index: 2;
-  }
+    <header class="brand-header">
+      <div class="bp-logo" aria-label="Logo BP">BP</div>
+      <div>
+        <h1 class="brand-title">BPSS Descargas</h1>
+        <p class="brand-sub">Enlace y formato.</p>
+      </div>
+    </header>
 
-  .clear-url-btn:hover {
-    background: rgba(128, 128, 128, 0.42);
-  }
-</style>
+    <form id="dlForm" method="POST" action="/download" onsubmit="return handleSubmit(event)">
+      <div class="field-wrap">
+        <label for="urlInput">Enlace de TikTok</label>
+        <input
+          id="urlInput"
+          name="url"
+          type="url"
+          placeholder="https://www.tiktok.com/@usuario/video/..."
+          oninput="syncUrlButton()"
+        />
+        <button
+          id="clipActionBtn"
+          type="button"
+          class="btn-clip"
+          onclick="handleClipboardButton()"
+        >Pegar URL</button>
+      </div>
 
-<script>
-  (() => {
-    const input =
-      document.getElementById("urlInput") ||
-      document.querySelector('input[type="url"], input[name*="url" i], input[id*="url" i], input[name*="link" i], input[id*="link" i], input[type="text"]');
-    if (!input) return;
+      <div class="field-wrap">
+        <label for="formatSelect">Formato de salida</label>
+        <select id="formatSelect" name="format">
+          <option value="mp4">Video HD sin marca de agua (MP4)</option>
+          <option value="mp3">Audio (MP3)</option>
+        </select>
+      </div>
 
-    let wrapper = input.closest(".url-input-wrapper");
-    if (!wrapper) {
-      wrapper = document.createElement("div");
-      wrapper.className = "url-input-wrapper";
-      input.parentNode.insertBefore(wrapper, input);
-      wrapper.appendChild(input);
-    }
+      <button type="submit" class="btn-primary">Iniciar Descarga</button>
+    </form>
 
-    let btn = document.getElementById("clearUrlBtn");
-    if (!btn) {
-      btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = "clearUrlBtn";
-      btn.className = "clear-url-btn";
-      btn.setAttribute("aria-label", "Borrar enlace");
-      btn.setAttribute("title", "Borrar enlace");
-      btn.innerHTML = "&times;";
-      wrapper.appendChild(btn);
-    }
+    <div id="msgBox" class="msg-box"></div>
+  </main>
 
-    const prevPadRight = parseFloat(getComputedStyle(input).paddingRight) || 0;
-    if (prevPadRight < 34) {
-      input.style.paddingRight = "36px";
-    }
+  <script>
+    const THEME_KEY = "bpss_theme_mode";
+    const MOON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+    const SUN_SVG  = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>';
 
-    function syncBtn() {
-      btn.hidden = input.value.trim().length === 0;
-    }
-
-    input.addEventListener("input", syncBtn);
-    input.addEventListener("paste", () => requestAnimationFrame(syncBtn));
-
-    btn.addEventListener("click", () => {
-      input.value = "";
-      syncBtn();
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-      input.focus();
-    });
-
-    syncBtn();
-  })();
-</script>
-<!-- BOTON BORRAR ENLACE - FIN -->
-<!-- BPSS CLEAR URL BUTTON - START -->
-<style>
-  .bpss-url-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-  }
-  .bpss-url-row > input,
-  .bpss-url-row > select,
-  .bpss-url-row > textarea {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  .bpss-clear-btn {
-    flex: 0 0 auto;
-    padding: 8px 12px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    background: rgba(239, 68, 68, 0.24);
-    color: #ffffff;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.2;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .bpss-clear-btn:hover {
-    background: rgba(239, 68, 68, 0.45);
-  }
-</style>
-<script>
-  (() => {
-    function findLinkInput() {
-      const candidates = Array.from(document.querySelectorAll("input, textarea"));
-      for (const el of candidates) {
-        const t = (el.type || "").toLowerCase();
-        if (["hidden", "checkbox", "radio", "submit", "button", "file", "range", "color"].includes(t)) continue;
-        const hint = `${el.id || ""} ${el.name || ""} ${el.placeholder || ""} ${el.getAttribute("aria-label") || ""}`.toLowerCase();
-        if (/url|link|tiktok|enlace|video/.test(hint)) return el;
+    function applyTheme(mode) {
+      const cleanMode = mode === "light" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", cleanMode);
+      const btn = document.getElementById("themeToggle");
+      if (btn) {
+        btn.innerHTML = cleanMode === "dark" ? MOON_SVG : SUN_SVG;
+        btn.setAttribute("title", cleanMode === "dark" ? "Modo oscuro (cambiar a claro)" : "Modo claro (cambiar a oscuro)");
       }
-      return candidates.find((el) => {
-        const t = (el.type || "").toLowerCase();
-        return !["hidden", "checkbox", "radio", "submit", "button", "file", "range", "color"].includes(t);
-      }) || null;
+      try { localStorage.setItem(THEME_KEY, cleanMode); } catch (e) {}
     }
 
-    function initClearButton() {
-      const input = findLinkInput();
-      if (!input || !input.parentNode) return;
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute("data-theme") || "dark";
+      applyTheme(current === "dark" ? "light" : "dark");
+    }
 
-      let row = input.parentElement;
-      if (!row.classList.contains("bpss-url-row")) {
-        row = document.createElement("div");
-        row.className = "bpss-url-row";
-        input.parentNode.insertBefore(row, input);
-        row.appendChild(input);
-      }
+    function syncUrlButton() {
+      const input = document.getElementById("urlInput");
+      const btn = document.getElementById("clipActionBtn");
+      if (!input || !btn) return;
+      btn.textContent = input.value.trim().length > 0 ? "Borrar URL" : "Pegar URL";
+    }
 
-      let btn = document.getElementById("bpssClearUrlBtn");
-      if (!btn) {
-        btn = document.createElement("button");
-        btn.type = "button";
-        btn.id = "bpssClearUrlBtn";
-        btn.className = "bpss-clear-btn";
-        btn.textContent = "Borrar URL";
-        btn.title = "Borrar enlace actual";
-        row.appendChild(btn);
-      }
+    function handleClipboardButton() {
+      const input = document.getElementById("urlInput");
+      if (!input) return;
 
-      const clearInput = () => {
+      if (input.value.trim().length > 0) {
         input.value = "";
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-        input.dispatchEvent(new Event("change", { bubbles: true }));
-        input.focus();
-      };
+        syncUrlButton();
+        return;
+      }
 
-      if (!btn.dataset.bpssBound) {
-        btn.dataset.bpssBound = "1";
-        btn.addEventListener("click", clearInput);
-
-        const form = input.closest("form");
-        if (form) {
-          form.addEventListener("submit", () => {
-            setTimeout(() => {
-              if (input.value.trim()) {
-                btn.textContent = "Borrar URL usada";
-              }
-            }, 300);
-          });
+      if (window.AndroidBridge && typeof window.AndroidBridge.getClipboardText === "function") {
+        const clipText = window.AndroidBridge.getClipboardText();
+        if (clipText && clipText.trim().length > 0) {
+          input.value = clipText.trim();
+          syncUrlButton();
+          return;
         }
+      }
 
-        document.addEventListener("click", (ev) => {
-          const trigger = ev.target.closest("a[download], button");
-          if (!trigger || trigger === btn) return;
-          const txt = (trigger.textContent || "").toLowerCase();
-          if (trigger.hasAttribute("download") || /descargar|download/.test(txt)) {
-            btn.textContent = "Borrar URL usada";
+      if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
+        navigator.clipboard.readText().then(txt => {
+          if (txt && txt.trim().length > 0) {
+            input.value = txt.trim();
+            syncUrlButton();
           }
-        });
-
-        input.addEventListener("input", () => {
-          btn.textContent = "Borrar URL";
-        });
+        }).catch(() => {});
       }
     }
 
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", initClearButton);
-    } else {
-      initClearButton();
+    function showMsg(type, text) {
+      const box = document.getElementById("msgBox");
+      if (!box) return;
+      box.className = "msg-box " + type;
+      box.textContent = text;
     }
-    setTimeout(initClearButton, 350);
-  })();
-</script>
-<!-- BPSS CLEAR URL BUTTON - END -->
+
+    function handleSubmit(ev) {
+      const input = document.getElementById("urlInput");
+      const val = input ? input.value.trim() : "";
+      if (!val) {
+        ev.preventDefault();
+        showMsg("err", "Pega o escribe un enlace de TikTok antes de descargar.");
+        return false;
+      }
+      showMsg("ok", "Procesando solicitud...");
+      return true;
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      let saved = "dark";
+      try { saved = localStorage.getItem(THEME_KEY) || "dark"; } catch (e) {}
+      applyTheme(saved);
+      syncUrlButton();
+    });
+  </script>
 </body>
 </html>
