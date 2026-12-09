@@ -3,200 +3,127 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BPSS TikTok  Descargador Limpio</title>
+  <title>BPSS TikTok - Video, Audio y Fotos</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2" />
+  <link rel="icon" type="image/png" sizes="256x256" href="/logo-bp.png?v=2" />
+  <link rel="apple-touch-icon" href="/logo-bp.png?v=2" />
   <style>
     :root {
       --bg: #0b0f19;
-      --card: rgba(20, 27, 45, 0.78);
-      --border: rgba(255, 255, 255, 0.12);
+      --card: rgba(20, 27, 45, 0.86);
+      --border: rgba(255, 255, 255, 0.14);
       --text: #f3f6fc;
       --muted: #9aa6bf;
-      --input-bg: rgba(11, 15, 25, 0.72);
+      --input-bg: rgba(11, 15, 25, 0.78);
       --accent: #3b82f6;
-      --accent-2: #8b5cf6;
-      --danger: #ef4444;
+      --danger: #f87171;
       --btn-sec: rgba(255, 255, 255, 0.08);
     }
-* {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       min-height: 100vh;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: radial-gradient(circle at top, rgba(59, 130, 246, 0.16), transparent 55%), var(--bg);
+      background: radial-gradient(circle at top, rgba(59, 130, 246, 0.18), transparent 55%), var(--bg);
       color: var(--text);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
-      transition: background 0.25s ease, color 0.25s ease;
+      padding: 18px;
     }
-
     .app-shell {
       width: 100%;
-      max-width: 560px;
+      max-width: 580px;
       background: var(--card);
-      backdrop-filter: blur(18px);
       border: 1px solid var(--border);
       border-radius: 22px;
       padding: 22px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
-
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
+    .brand { display: flex; align-items: center; gap: 12px; }
     .logo {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #fff;
-      font-weight: 800;
-      font-size: 15px;
-      display: grid;
-      place-items: center;
-      letter-spacing: 0.5px;
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #8b5cf6);
+      color: #fff; font-weight: 800; font-size: 15px;
+      display: grid; place-items: center; flex-shrink: 0;
     }
-
-    .brand-title {
-      font-size: 17px;
-      font-weight: 700;
-      line-height: 1.2;
-    }
-
-    .brand-sub {
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-.input-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      width: 100%;
-    }
-
+    .brand-title { font-size: 18px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+    .input-row { display: flex; align-items: center; gap: 8px; width: 100%; }
     .url-input {
-      flex: 1;
-      min-width: 0;
-      height: 46px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: var(--input-bg);
-      color: var(--text);
-      padding: 0 14px;
-      font-size: 14px;
-      outline: none;
+      flex: 1; min-width: 0; height: 46px; border-radius: 14px;
+      border: 1px solid var(--border); background: var(--input-bg);
+      color: var(--text); padding: 0 14px; font-size: 14px; outline: none;
     }
-
-    .url-input:focus {
-      border-color: var(--accent);
-    }
-
+    .url-input:focus { border-color: var(--accent); }
     .smart-btn {
-      height: 46px;
-      padding: 0 16px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: var(--btn-sec);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      height: 46px; padding: 0 16px; border-radius: 14px;
+      border: 1px solid var(--border); background: var(--btn-sec);
+      color: var(--text); font-size: 13px; font-weight: 700;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
     }
-
     .smart-btn.is-clear {
-      background: rgba(239, 68, 68, 0.14);
-      border-color: rgba(239, 68, 68, 0.4);
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(248, 113, 113, 0.45);
       color: var(--danger);
     }
-
     .actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
-
     .action-btn {
-      height: 46px;
-      border: none;
-      border-radius: 14px;
-      font-size: 14px;
-      font-weight: 700;
-      color: #fff;
-      cursor: pointer;
+      height: 44px; border: none; border-radius: 14px;
+      font-size: 13px; font-weight: 700; color: #fff; cursor: pointer;
     }
-
-    .btn-video {
-      background: linear-gradient(135deg, #0ea5e9, #2563eb);
-    }
-
-    .btn-audio {
-      background: linear-gradient(135deg, #8b5cf6, #ec4899);
-    }
-
-    .action-btn:hover {
-      filter: brightness(1.06);
-    }
-
+    .btn-video { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+    .btn-audio { background: linear-gradient(135deg, #8b5cf6, #ec4899); }
+    .btn-photos { background: linear-gradient(135deg, #10b981, #059669); grid-column: span 2; }
+    .action-btn:hover { filter: brightness(1.06); }
     .result-box {
-      display: none;
-      border: 1px solid var(--border);
-      background: var(--input-bg);
-      border-radius: 16px;
-      padding: 14px;
-      gap: 10px;
-      flex-direction: column;
-      font-size: 13px;
-      color: var(--muted);
+      display: none; border: 1px solid var(--border); background: var(--input-bg);
+      border-radius: 16px; padding: 14px; flex-direction: column; gap: 12px;
+      font-size: 13px; color: var(--text); word-break: break-word;
     }
-
-    .result-box.show {
-      display: flex;
+    .result-box.show { display: flex; }
+    .dl-link {
+      display: inline-block; padding: 9px 14px; border-radius: 10px;
+      background: #2563eb; color: #fff; text-decoration: none; font-weight: 700;
+    }
+    .gallery-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px;
+    }
+    .photo-card {
+      background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border);
+      border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .photo-card img {
+      width: 100%; height: 140px; object-fit: cover; border-radius: 8px; display: block;
+    }
+    .photo-card a {
+      text-align: center; padding: 6px 8px; border-radius: 8px;
+      background: #059669; color: #fff; text-decoration: none; font-size: 12px; font-weight: 700;
     }
   </style>
-    <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2" />
-  <link rel="icon" type="image/png" sizes="256x256" href="/logo-bp.png?v=2" />
-  <link rel="apple-touch-icon" href="/logo-bp.png?v=2" />
 </head>
 <body>
   <main class="app-shell">
-    <header class="top-bar">
-      <div class="brand">
-        <div class="logo">BP</div>
-        <div>
-          <div class="brand-title">BPSS TikTok</div>
-          <div class="brand-sub">Video y audio</div>
-        </div>
+    <header class="brand">
+      <div class="logo">BP</div>
+      <div>
+        <div class="brand-title">BPSS TikTok</div>
+        <div class="brand-sub">Video, audio, fotos y carrusel</div>
       </div>
-</header>
+    </header>
 
     <div class="input-row">
       <input
         type="url"
         id="urlInput"
         class="url-input"
-        placeholder="Pega aquí el enlace de TikTok..."
+        placeholder="Pega aqui el enlace de TikTok..."
         autocomplete="off"
       />
       <button type="button" id="smartActionBtn" class="smart-btn">Pegar</button>
@@ -205,6 +132,7 @@
     <div class="actions">
       <button type="button" id="downloadVideoBtn" class="action-btn btn-video">Descargar Video</button>
       <button type="button" id="downloadAudioBtn" class="action-btn btn-audio">Descargar Audio</button>
+      <button type="button" id="downloadPhotosBtn" class="action-btn btn-photos">Descargar Fotos / Carrusel</button>
     </div>
 
     <section id="resultBox" class="result-box" aria-live="polite"></section>
@@ -212,78 +140,148 @@
 
   <script>
   (function () {
-    const urlInput = document.getElementById("urlInput") || document.querySelector("input[type='text'], input[type='url'], input");
-    const pasteClearBtn = document.getElementById("pasteClearBtn") || document.getElementById("pasteBtn") || document.querySelector("button[id*='paste' i], button[id*='clear' i]");
-    const downloadVideoBtn = document.getElementById("downloadVideoBtn") || document.querySelector("button[id*='video' i]");
-    const downloadAudioBtn = document.getElementById("downloadAudioBtn") || document.querySelector("button[id*='audio' i]");
-    const resultBox = document.getElementById("resultBox");
+    const input = document.getElementById("urlInput");
+    const smartBtn = document.getElementById("smartActionBtn");
+    const videoBtn = document.getElementById("downloadVideoBtn");
+    const audioBtn = document.getElementById("downloadAudioBtn");
+    const photosBtn = document.getElementById("downloadPhotosBtn");
+    const box = document.getElementById("resultBox");
 
-    function setStatus(text) {
-      if (!resultBox) return;
-      resultBox.style.display = "block";
-      resultBox.classList.add("show");
-      resultBox.textContent = text;
+    function renderText(text) {
+      if (!box) return;
+      box.classList.add("show");
+      box.innerHTML = "";
+      const p = document.createElement("div");
+      p.textContent = text;
+      box.appendChild(p);
     }
 
-    function updatePasteClearState() {
-      if (!pasteClearBtn || !urlInput) return;
-      const hasVal = urlInput.value.trim().length > 0;
-      pasteClearBtn.textContent = hasVal ? "Borrar" : "Pegar";
-      pasteClearBtn.setAttribute("aria-label", hasVal ? "Borrar enlace" : "Pegar enlace");
+    function syncButton() {
+      if (!input || !smartBtn) return;
+      const hasVal = input.value.trim().length > 0;
+      smartBtn.textContent = hasVal ? "Borrar" : "Pegar";
+      smartBtn.classList.toggle("is-clear", hasVal);
     }
 
-    if (urlInput) {
-      ["input", "change", "keyup", "paste", "blur"].forEach(function (evName) {
-        urlInput.addEventListener(evName, function () {
-          setTimeout(updatePasteClearState, 0);
+    function setInputValue(val) {
+      if (!input) return;
+      const clean = String(val || "").trim();
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value");
+      if (setter && setter.set) {
+        setter.set.call(input, clean);
+      } else {
+        input.value = clean;
+      }
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      syncButton();
+    }
+
+    if (input) {
+      ["input", "change", "keyup", "paste", "cut", "focus", "blur"].forEach(function (ev) {
+        input.addEventListener(ev, function () {
+          syncButton();
+          setTimeout(syncButton, 20);
         });
       });
     }
 
-    if (pasteClearBtn && urlInput) {
-      pasteClearBtn.addEventListener("click", async function (e) {
+    if (smartBtn && input) {
+      smartBtn.addEventListener("click", async function (e) {
         e.preventDefault();
-        updatePasteClearState();
-        if (urlInput.value.trim().length > 0) {
-          urlInput.value = "";
-          urlInput.dispatchEvent(new Event("input", { bubbles: true }));
-          urlInput.focus();
-          updatePasteClearState();
-          setStatus("Campo limpio.");
+        e.stopPropagation();
+        syncButton();
+
+        if (input.value.trim().length > 0) {
+          setInputValue("");
+          input.focus();
+          renderText("Campo limpio.");
           return;
         }
+
         try {
           if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
-            const txt = await navigator.clipboard.readText();
-            if (txt && txt.trim()) {
-              urlInput.value = txt.trim();
-              urlInput.dispatchEvent(new Event("input", { bubbles: true }));
-              updatePasteClearState();
-              setStatus("Enlace pegado.");
+            const clip = await navigator.clipboard.readText();
+            if (clip && clip.trim()) {
+              setInputValue(clip.trim());
+              renderText("Enlace pegado.");
               return;
             }
           }
         } catch (_) {}
-        urlInput.focus();
-        setStatus("Toca el campo y pega el enlace con Pegar del teclado.");
+
+        input.focus();
+        if (typeof document.execCommand === "function") {
+          try {
+            document.execCommand("paste");
+            setTimeout(function () {
+              if (input.value.trim().length > 0) {
+                setInputValue(input.value);
+                renderText("Enlace pegado.");
+              }
+            }, 40);
+          } catch (_) {}
+        }
+        if (!input.value.trim()) {
+          renderText("Toca el campo y pega el enlace.");
+        }
       });
     }
 
-    async function runDownload(kind) {
-      updatePasteClearState();
+    function showGallery(photos, count) {
+      if (!box) return;
+      box.classList.add("show");
+      box.innerHTML = "";
+      const header = document.createElement("div");
+      header.textContent = "Fotos encontradas: " + count;
+      header.style.fontWeight = "700";
+      box.appendChild(header);
+
+      const grid = document.createElement("div");
+      grid.className = "gallery-grid";
+
+      photos.forEach(function (rawPhoto, idx) {
+        const card = document.createElement("div");
+        card.className = "photo-card";
+
+        const proxied = "/api/photo-proxy?url=" + encodeURIComponent(rawPhoto) + "&n=" + (idx + 1);
+        const img = document.createElement("img");
+        img.src = proxied;
+        img.alt = "Foto " + (idx + 1);
+        img.loading = "lazy";
+
+        const dl = document.createElement("a");
+        dl.href = proxied;
+        dl.textContent = "Bajar #" + (idx + 1);
+        dl.setAttribute("download", "bpss_tiktok_foto_" + (idx + 1) + ".jpg");
+
+        card.appendChild(img);
+        card.appendChild(dl);
+        grid.appendChild(card);
+      });
+
+      box.appendChild(grid);
+    }
+
+    async function runKind(kind) {
+      syncButton();
       if (!navigator.onLine) {
-        setStatus("No hay conexión");
+        renderText("No hay conexion");
         return;
       }
-      const link = urlInput ? urlInput.value.trim() : "";
+      const link = input ? input.value.trim() : "";
       if (!link) {
-        if (urlInput) urlInput.focus();
-        setStatus("Primero pega o escribe un enlace de TikTok.");
+        if (input) input.focus();
+        renderText("Pega o escribe un enlace de TikTok primero.");
         return;
       }
 
-      const tag = kind === "audio" ? "audio" : "video";
-      setStatus("Procesando " + tag + "...");
+      const labelMap = {
+        video: "video",
+        audio: "audio MP3",
+        carousel: "fotos / carrusel"
+      };
+      renderText("Procesando " + (labelMap[kind] || kind) + "...");
 
       try {
         const res = await fetch("/api/download", {
@@ -292,43 +290,48 @@
           body: JSON.stringify({ url: link, format: kind })
         });
         const data = await res.json().catch(function () { return {}; });
-        const rawUrl = data.download_url || data.url;
 
-        if (!res.ok || !rawUrl) {
-          setStatus(data.error || data.message || ("No se pudo obtener el " + tag + "."));
+        if (!res.ok || !data.ok) {
+          renderText(data.error || "No se pudo completar la solicitud.");
           return;
         }
 
-        const ext = data.ext || (kind === "audio" ? "m4a" : "mp4");
-        const safeBase = String(data.title || ("bpss_tiktok_" + tag))
-          .replace(/[^A-Za-z0-9_-]+/g, "_")
-          .replace(/^_+|_+$/g, "") || ("bpss_tiktok_" + tag);
-        const fileName = safeBase + "." + ext;
-        const streamUrl = "/api/stream?url=" + encodeURIComponent(rawUrl) + "&filename=" + encodeURIComponent(fileName);
+        if (Array.isArray(data.photos) && data.photos.length > 0) {
+          showGallery(data.photos, data.count || data.photos.length);
+          return;
+        }
 
-        setStatus("Enviando descarga: " + fileName + "...");
-        window.location.assign(streamUrl);
+        if (data.file_url) {
+          box.classList.add("show");
+          box.innerHTML = "";
+          const info = document.createElement("div");
+          info.textContent = "Listo: " + (data.filename || "archivo");
+          info.style.fontWeight = "700";
+
+          const a = document.createElement("a");
+          a.className = "dl-link";
+          a.href = data.file_url;
+          a.textContent = "Guardar archivo";
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          if (data.filename) a.setAttribute("download", data.filename);
+
+          box.appendChild(info);
+          box.appendChild(a);
+          window.open(data.file_url, "_blank", "noopener,noreferrer");
+        }
       } catch (err) {
-        setStatus(!navigator.onLine ? "No hay conexión" : ("Error: " + err.message));
+        renderText(!navigator.onLine ? "No hay conexion" : ("Error de red: " + err.message));
       }
     }
 
-    if (downloadVideoBtn) {
-      downloadVideoBtn.addEventListener("click", function (e) {
-        e.preventDefault();
-        runDownload("video");
-      });
-    }
+    if (videoBtn) videoBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("video"); });
+    if (audioBtn) audioBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("audio"); });
+    if (photosBtn) photosBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("carousel"); });
 
-    if (downloadAudioBtn) {
-      downloadAudioBtn.addEventListener("click", function (e) {
-        e.preventDefault();
-        runDownload("audio");
-      });
-    }
-
-    updatePasteClearState();
+    setInterval(syncButton, 200);
+    syncButton();
   })();
-</script>
+  </script>
 </body>
 </html>
