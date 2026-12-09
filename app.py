@@ -278,7 +278,7 @@ HTML_PAGE = """<!DOCTYPE html>
       color: var(--ok-text);
     }
   </style>
-</head>
+<style>.url-row,.input-row,.link-row{display:flex;align-items:center;gap:8px;}.url-row input,.input-row input,.link-row input{flex:1;min-width:0;}.btn-inline-action{white-space:nowrap;flex-shrink:0;}</style></head>
 <body>
   <main class="card">
     <button
@@ -307,13 +307,7 @@ HTML_PAGE = """<!DOCTYPE html>
             type="url"
             placeholder="https://www.tiktok.com/@usuario/video/..."
             oninput="syncUrlButton()"
-          />
-          <button
-            id="clipActionBtn"
-            type="button"
-            class="btn-clip"
-            onclick="handleClipboardButton()"
-          >Pegar</button>
+          /><button type="button" id="pasteClearBtn" class="btn-inline-action">Pegar / Borrar</button>
         </div>
       </div>
 

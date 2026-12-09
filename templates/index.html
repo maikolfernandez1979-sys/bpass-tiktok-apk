@@ -216,56 +216,7 @@
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <header class="liquid-glass topbar">
-      <div class="brand">
-        <div class="brand-logo" id="bpLogoBox">
-          <img src="/static/bp-logo.png" alt="Logo BP" onerror="this.style.display='none'; document.getElementById('bpFallback').style.display='flex';" />
-          <span id="bpFallback" style="display:none;">BP</span>
-        </div>
-        <div>
-          <div class="brand-title">BPSS TIKTOKS</div>
-          <div class="brand-sub">Alta resolución · Liquid Glass</div>
-        </div>
-      </div>
-      <button type="button" class="pill-btn" id="themeToggle" onclick="toggleTheme()">/ </button>
-    </header>
-
-    <main class="liquid-glass card">
-      <div class="badges">
-        <span class="pill"> Sin marca de agua</span>
-        <span class="pill"> Video Máxima HD</span>
-        <span class="pill"> Audio separado</span>
-      </div>
-
-      <input id="videoUrl" class="url-box" type="url" placeholder="Pega aquí el enlace de TikTok..." autocomplete="off" oninput="detectLink()" />
-
-      <div class="utility-row">
-        <button type="button" id="pasteClearBtn" class="btn-url-action">Pegar / Borrar</button>
-      </div>
-
-      <div class="download-grid">
-        <button type="button" class="btn btn-video" id="dlVideoBtn" onclick="startDownload('video')">
-           Descargar Video HD
-        </button>
-        <button type="button" class="btn btn-audio" id="dlAudioBtn" onclick="startDownload('audio')">
-           Descargar Audio
-        </button>
-      </div>
-
-      
-    </main>
-
-    
-        <div class="reels-actions">
-          <button type="button" class="pill-btn" onclick="copyCurrentHook()">Copiar</button>
-          <button type="button" class="pill-btn" onclick="nextHook()">Siguiente</button>
-        </div>
-      </div>
-      <div class="hook-spotlight">
-        <div class="hook-tag" id="hookLabel">Gancho #1 · En 3 segundos</div>
-        <div class="hook-quote" id="hookText">"Pega el enlace aquí y ten tu video o audio listo sin dar mil vueltas."</div>
-      </div>
+  
       <div class="hook-list" id="hookChips"></div>
     </section>
   </div>
