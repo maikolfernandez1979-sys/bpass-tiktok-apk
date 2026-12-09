@@ -250,13 +250,25 @@ function syncSmartButton() {
     });
 
     async function handleAction(kind) {
+      if (!navigator.onLine) {
+        if (typeof syncConnectionState === "function") syncConnectionState();
+        resultBox.classList.add("show");
+        resultBox.textContent = "No hay conexión";
+        return;
+      }
+
       const link = urlInput.value.trim();
       if (!link) {
         urlInput.focus();
+        resultBox.classList.add("show");
+        resultBox.textContent = "Primero pega o escribe un enlace de TikTok.";
         return;
       }
+
+      const labelTipo = kind === "audio" ? "audio" : "video";
       resultBox.classList.add("show");
-      resultBox.textContent = `Procesando ${kind} para: ${link}`;
+      resultBox.textContent = `Obteniendo ${labelTipo}...`;
+
       try {
         const res = await fetch("/api/download", {
           method: "POST",
@@ -264,16 +276,51 @@ function syncSmartButton() {
           body: JSON.stringify({ url: link, format: kind })
         });
         const data = await res.json().catch(() => ({}));
-        if (data.download_url || data.url) {
-          const target = data.download_url || data.url;
-          resultBox.innerHTML = `<span>Listo:</span> <a href="${target}" target="_blank" rel="noopener">Abrir descarga</a>`;
-        } else if (data.message || data.error) {
-          resultBox.textContent = data.message || data.error;
+        const target = data.download_url || data.url;
+
+        if (res.ok && target) {
+          const safeName = String(data.title || `bpss_tiktok_${kind}`)
+            .replace(/[^a-zA-Z0-9_-]+/g, "_")
+            .replace(/^_+|_+$/g, "") || `bpss_tiktok_${kind}`;
+          const ext = data.ext || (kind === "audio" ? "mp3" : "mp4");
+
+          resultBox.innerHTML = "";
+          const wrap = document.createElement("div");
+          wrap.style.display = "flex";
+          wrap.style.alignItems = "center";
+          wrap.style.justifyContent = "space-between";
+          wrap.style.gap = "10px";
+          wrap.style.flexWrap = "wrap";
+
+          const msg = document.createElement("span");
+          msg.style.fontWeight = "600";
+          msg.textContent = data.message || "Enlace listo";
+
+          const dlLink = document.createElement("a");
+          dlLink.href = target;
+          dlLink.download = `${safeName}.${ext}`;
+          dlLink.target = "_blank";
+          dlLink.rel = "noopener noreferrer";
+          dlLink.textContent = `Descargar ${labelTipo.toUpperCase()}`;
+          dlLink.style.padding = "8px 14px";
+          dlLink.style.borderRadius = "10px";
+          dlLink.style.background = "#2563eb";
+          dlLink.style.color = "#ffffff";
+          dlLink.style.textDecoration = "none";
+          dlLink.style.fontWeight = "700";
+
+          wrap.appendChild(msg);
+          wrap.appendChild(dlLink);
+          resultBox.appendChild(wrap);
+
+          dlLink.click();
         } else {
-          resultBox.textContent = `Solicitud enviada (${kind}).`;
+          resultBox.textContent = data.error || data.message || "No se pudo obtener la descarga.";
         }
       } catch (err) {
-        resultBox.textContent = `Error al conectar con el servidor: ${err.message}`;
+        resultBox.textContent = !navigator.onLine
+          ? "No hay conexión"
+          : `Error de red: ${err.message}`;
       }
     }
 
