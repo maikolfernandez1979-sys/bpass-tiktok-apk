@@ -330,12 +330,12 @@
       });
     }
 
-    function showGallery(photos, count) {
+    function showGallery(photos, count, audioUrl, audioFilename) {
       if (!box) return;
       box.classList.add("show");
       box.innerHTML = "";
       const header = document.createElement("div");
-      header.textContent = "Fotos encontradas: " + count;
+      header.textContent = count === 1 ? "Foto encontrada (con audio si disponible)" : ("Fotos encontradas: " + count + " (sin audio)");
       header.style.fontWeight = "700";
       box.appendChild(header);
 
@@ -363,6 +363,20 @@
       });
 
       box.appendChild(grid);
+
+      if (count === 1 && audioUrl) {
+        const audioWrap = document.createElement("div");
+        audioWrap.style.marginTop = "8px";
+
+        const aBtn = document.createElement("a");
+        aBtn.className = "dl-link";
+        aBtn.href = audioUrl;
+        aBtn.textContent = "Descargar audio de la foto";
+        aBtn.setAttribute("download", audioFilename || "bpss_tiktok_audio.mp3");
+
+        audioWrap.appendChild(aBtn);
+        box.appendChild(audioWrap);
+      }
     }
 
     async function runKind(kind) {
@@ -399,7 +413,7 @@
         }
 
         if (Array.isArray(data.photos) && data.photos.length > 0) {
-          showGallery(data.photos, data.count || data.photos.length);
+          showGallery(data.photos, data.count || data.photos.length, data.audio_url || "", data.audio_filename || "");
           return;
         }
 
@@ -527,6 +541,7 @@
 <!-- BPSS_DIRECT_DL_END -->
 </body>
 </html>
+
 
 
 
