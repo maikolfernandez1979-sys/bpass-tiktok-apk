@@ -660,6 +660,51 @@ def api_preview():
         return jsonify({"ok": False, "error": f"No se pudo obtener vista previa: {str(exc)}"}), 400
 
 
+# === BPSS_PROXY_IMG_START ===
+@app.route("/api/proxy-img", methods=["GET"])
+def api_proxy_img():
+    from urllib.parse import unquote, urlparse
+    target = unquote((request.args.get("url") or "").strip())
+    if not target or not target.startswith(("http://", "https://")):
+        return jsonify({"ok": False, "error": "URL de imagen invalida"}), 400
+    parsed = urlparse(target)
+    host = (parsed.hostname or "").lower()
+    allowed_suffixes = ("tiktokcdn.com", "tiktokcdn-us.com", "tiktokcdn-eu.com", "tiktokv.com", "muscdn.com", "byteimg.com", "ibyteimg.com")
+    safe_check = globals().get("is_safe_media_url")
+    host_ok = any(host == s or host.endswith("." + s) for s in allowed_suffixes) or (callable(safe_check) and safe_check(target))
+    if not host_ok:
+        return jsonify({"ok": False, "error": "Host de imagen no permitido"}), 403
+    try:
+        hdrs = {
+            "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+            "Referer": "https://www.tiktok.com/",
+        }
+        resp = requests.get(target, headers=hdrs, timeout=12)
+        resp.raise_for_status()
+        ctype = (resp.headers.get("Content-Type") or "image/jpeg").split(";")[0].strip().lower()
+        if "webp" in ctype:
+            ext = ".webp"
+        elif "png" in ctype:
+            ext = ".png"
+        else:
+            ext = ".jpg"
+            if not ctype.startswith("image/"):
+                ctype = "image/jpeg"
+        fname = "bpss_tiktok_imagen" + ext
+        return Response(
+            resp.content,
+            status=200,
+            mimetype=ctype,
+            headers={
+                "Content-Disposition": f'attachment; filename="{fname}"',
+                "Cache-Control": "no-store",
+            },
+        )
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)[:120]}), 502
+# === BPSS_PROXY_IMG_END ===
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))
     app.run(host="0.0.0.0", port=port)

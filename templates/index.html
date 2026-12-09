@@ -525,6 +525,152 @@
 })();
 </script>
 <!-- BPSS_DIRECT_DL_END -->
+<!-- BPSS_UI_PROGRESS_SAVE_START -->
+<div id="bpss-prog-box" style="display:none;margin:12px 0;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);">
+  <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:6px;gap:8px;">
+    <span id="bpss-prog-txt">Preparando descarga...</span>
+    <strong id="bpss-prog-pct">0%</strong>
+  </div>
+  <div style="width:100%;height:10px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;">
+    <div id="bpss-prog-fill" style="width:0%;height:100%;background:linear-gradient(90deg,#22c55e,#38bdf8);transition:width 0.2s ease;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var iv = null;
+  var curPct = 0;
+
+  function renderProgress(val, label){
+    var box = document.getElementById("bpss-prog-box");
+    var fill = document.getElementById("bpss-prog-fill");
+    var pctEl = document.getElementById("bpss-prog-pct");
+    var txtEl = document.getElementById("bpss-prog-txt");
+    if (!box) return;
+    box.style.display = "block";
+    curPct = Math.max(0, Math.min(100, Math.round(val)));
+    if (fill) fill.style.width = curPct + "%";
+    if (pctEl) pctEl.textContent = curPct + "%";
+    if (txtEl && label) txtEl.textContent = label;
+  }
+
+  function startProgress(label){
+    clearInterval(iv);
+    renderProgress(5, label || "Iniciando descarga...");
+    iv = setInterval(function(){
+      if (curPct < 92) {
+        var inc = curPct < 40 ? 12 : (pct < 75 ? 6 : 2);
+        renderProgress(curPct + inc);
+      }
+    }, 200);
+  }
+
+  function completeProgress(label){
+    clearInterval(iv);
+    renderProgress(100, label || "Completado");
+  }
+
+  function triggerImageSave(srcUrl, btnEl){
+    var proxyUrl = "/api/proxy-img?url=" + encodeURIComponent(srcUrl);
+    var oldText = btnEl.textContent;
+    btnEl.textContent = "Guardando...";
+    fetch(proxyUrl)
+      .then(function(r){
+        if (!r.ok) throw new Error("Proxy HTTP " + r.status);
+        var cd = r.headers.get("Content-Disposition") || "";
+        var match = cd.match(/filename="?([^";]+)"?/i);
+        var filename = match ? match[1] : "bpss_tiktok_imagen.jpg";
+        return r.blob().then(function(blob){ return { blob: blob, filename: filename }; });
+      })
+      .then(function(data){
+        var blobUrl = URL.createObjectURL(data.blob);
+        var a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = data.filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(blobUrl); }, 2000);
+        btnEl.textContent = oldText;
+      })
+      .catch(function(){
+        window.open(proxyUrl, "_blank", "noopener,noreferrer");
+        btnEl.textContent = oldText;
+      });
+  }
+
+  function bindSaveButtons(){
+    var images = document.querySelectorAll("img");
+    images.forEach(function(img){
+      var src = (img.currentSrc || img.getAttribute("src") || "").trim();
+      if (!src || src.indexOf("data:") === 0 || src.indexOf("blob:") === 0) return;
+      var w = img.naturalWidth || img.width || 0;
+      var h = img.naturalHeight || img.height || 0;
+      if (w > 0 && h > 0 && w < 80 && h < 80) return;
+      var host = img.parentElement;
+      if (!host) return;
+      var existing = host.querySelector(".bpss-btn-guardar-foto");
+      if (existing) {
+        existing.dataset.srcUrl = src;
+        return;
+      }
+
+      var saveBtn = document.createElement("button");
+      saveBtn.type = "button";
+      saveBtn.className = "bpss-btn-guardar-foto";
+      saveBtn.dataset.srcUrl = src;
+      saveBtn.textContent = "Guardar imagen";
+      saveBtn.style.cssText = "display:inline-block;margin-top:8px;padding:8px 14px;border:none;border-radius:8px;background:#22c55e;color:#051109;font-weight:700;font-size:13px;cursor:pointer;";
+      saveBtn.addEventListener("click", function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        var currentSrc = (img.currentSrc || img.getAttribute("src") || saveBtn.dataset.srcUrl || "").trim();
+        triggerImageSave(currentSrc, saveBtn);
+      });
+      host.appendChild(saveBtn);
+    });
+  }
+
+  document.addEventListener("click", function(ev){
+    var b = ev.target.closest("button");
+    if (b && !b.classList.contains("bpss-btn-guardar-foto") && /descargar|buscar|obtener|procesar/i.test(b.textContent || "")) {
+      startProgress("Consultando y descargando...");
+    }
+  }, true);
+
+  var origFetch = window.fetch;
+  if (typeof origFetch === "function") {
+    window.fetch = function(){
+      var arg0 = arguments[0];
+      var reqStr = typeof arg0 === "string" ? arg0 : (arg0 && arg0.url ? arg0.url : "");
+      var isProxy = reqStr.indexOf("/api/proxy-img") !== -1;
+      if (!isProxy && curPct <= 0) {
+        startProgress("Procesando solicitud...");
+      }
+      return origFetch.apply(this, arguments).then(function(res){
+        if (!isProxy) {
+          completeProgress("Completado (100%)");
+          setTimeout(bindSaveButtons, 120);
+          setTimeout(bindSaveButtons, 500);
+        }
+        return res;
+      }).catch(function(err){
+        if (!isProxy) {
+          completeProgress("Error en la descarga");
+        }
+        throw err;
+      });
+    };
+  }
+
+  var observer = new MutationObserver(function(){
+    bindSaveButtons();
+  });
+  observer.observe(document.documentElement || document.body, { childList: true, subtree: true });
+  setInterval(bindSaveButtons, 600);
+  document.addEventListener("DOMContentLoaded", bindSaveButtons);
+})();
+</script>
+<!-- BPSS_UI_PROGRESS_SAVE_END -->
 </body>
 </html>
 
