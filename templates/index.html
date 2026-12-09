@@ -109,6 +109,37 @@
   <link rel="icon" type="image/png" href="/static/logo-bp.png?v=3" />
   <link rel="shortcut icon" type="image/png" href="/static/logo-bp.png?v=3" />
   <link rel="apple-touch-icon" href="/static/logo-bp.png?v=3" />
+<!-- BPSS_NO_POPUP_START -->
+<script>
+(() => {
+  const origOpen = window.open.bind(window);
+  window.open = function(url, target, features) {
+    const u = String(url || "");
+    if (!u || u.includes("/api/file") || u.includes("download") || u.startsWith("blob:") || u.startsWith("/")) {
+      if (u) {
+        const a = document.createElement("a");
+        a.href = u;
+        a.download = "";
+        a.target = "_self";
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+      return null;
+    }
+    return origOpen(url, "_self", features);
+  };
+
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a");
+    if (a && a.getAttribute("target") === "_blank") {
+      a.setAttribute("target", "_self");
+    }
+  }, true);
+})();
+</script>
+<!-- BPSS_NO_POPUP_END -->
 </head>
 <body>
   <main class="app-shell">
@@ -432,5 +463,6 @@
 <!-- BPSS_DIRECT_DL_END -->
 </body>
 </html>
+
 
 
