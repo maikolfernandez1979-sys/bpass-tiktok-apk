@@ -79,7 +79,7 @@ def extract_photos_with_gallery_dl(url):
     title = "bpss_tiktok_fotos"
     try:
         cmd = ["gallery-dl", "--dump-json", "--no-download", url]
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=45)
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=8)
         if proc.returncode == 0 and proc.stdout:
             for line in proc.stdout.splitlines():
                 line = line.strip()
@@ -105,7 +105,7 @@ def extract_photos_from_page(url):
     photos = []
     title = "bpss_tiktok_fotos"
     try:
-        resp = requests.get(url, headers=UA_HEADERS, timeout=25, allow_redirects=True)
+        resp = requests.get(url, headers=UA_HEADERS, timeout=8, allow_redirects=True)
         resp.raise_for_status()
         html_txt = resp.text
 
@@ -133,13 +133,13 @@ def _bpss_resolve_url(raw_url):
     if not u:
         return u
     try:
-        r = requests.head(u, headers=UA_HEADERS, allow_redirects=True, timeout=15)
+        r = requests.head(u, headers=UA_HEADERS, allow_redirects=True, timeout=6)
         if r.url:
             return r.url
     except Exception:
         pass
     try:
-        r = requests.get(u, headers=UA_HEADERS, allow_redirects=True, timeout=15, stream=True)
+        r = requests.get(u, headers=UA_HEADERS, allow_redirects=True, timeout=6, stream=True)
         final_u = r.url or u
         r.close()
         return final_u
@@ -187,7 +187,7 @@ def _bpss_extract_carousel_all(url):
                 ["gallery-dl", "--dump-json", "--no-download", target],
                 capture_output=True,
                 text=True,
-                timeout=45,
+                timeout=8,
             )
             if proc.returncode == 0 and proc.stdout:
                 for line in proc.stdout.splitlines():
@@ -220,7 +220,7 @@ def _bpss_extract_carousel_all(url):
     # B) HTML / JSON embebido de TikTok (carruseles / imagePost)
     if not photos:
         try:
-            resp = requests.get(resolved, headers=UA_HEADERS, timeout=25, allow_redirects=True)
+            resp = requests.get(resolved, headers=UA_HEADERS, timeout=8, allow_redirects=True)
             resp.raise_for_status()
             html_txt = resp.text
             m_title = re.search(r"<title[^>]*>(.*?)</title>", html_txt, flags=re.I | re.S)
@@ -276,7 +276,7 @@ def _bpss_resolve_tiktok_url(raw_url):
         return u
     for hdrs in (UA_HEADERS, _BPSS_MOBILE_UA):
         try:
-            r = requests.get(u, headers=hdrs, allow_redirects=True, timeout=18, stream=True)
+            r = requests.get(u, headers=hdrs, allow_redirects=True, timeout=6, stream=True)
             final_u = r.url or u
             r.close()
             if final_u and final_u != u:
@@ -335,14 +335,14 @@ def _bpss_extract_carousel_solucion(url):
         if is_safe_media_url(c) and c not in photos:
             photos.append(c)
 
-    for target_u in (resolved, url):
+    for target_u in ((resolved,) if resolved == url else (resolved, url)):
         if photos:
             break
         for hdrs in (UA_HEADERS, _BPSS_MOBILE_UA):
             if photos:
                 break
             try:
-                resp = requests.get(target_u, headers=hdrs, timeout=22, allow_redirects=True)
+                resp = requests.get(target_u, headers=hdrs, timeout=8, allow_redirects=True)
                 if not resp.ok:
                     last_reason = f"TikTok respondio HTTP {resp.status_code}"
                     continue
@@ -380,7 +380,7 @@ def _bpss_extract_carousel_solucion(url):
                 last_reason = str(exc)
 
     if not photos:
-        for target_u in (resolved, url):
+        for target_u in ((resolved,) if resolved == url else (resolved, url)):
             if photos:
                 break
             try:
@@ -606,7 +606,7 @@ def api_photo_proxy():
     if not is_safe_media_url(img_url):
         return jsonify({"ok": False, "error": "URL de imagen no permitida"}), 400
     try:
-        r = requests.get(img_url, headers=UA_HEADERS, timeout=25)
+        r = requests.get(img_url, headers=UA_HEADERS, timeout=8)
         r.raise_for_status()
         ctype = r.headers.get("Content-Type") or "image/jpeg"
         ext = ".png" if "png" in ctype.lower() else (".webp" if "webp" in ctype.lower() else ".jpg")
