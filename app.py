@@ -484,74 +484,6 @@ def _ejecutar_ytdlp(cmd, timeout_seg=45):
     except Exception as exc:
         return False, str(exc)
 
-@app.route("/api/download", methods=["POST"])
-def api_download():
-    payload = request.get_json(silent=True) or {}
-    url = (payload.get("url") or "").strip()
-    mode = (payload.get("mode") or "video").strip().lower()
-    if not url:
-        return jsonify({"ok": False, "error": "URL requerida"}), 400
-
-    out_dir = os.path.join(BASE_DIR, "downloads")
-    os.makedirs(out_dir, exist_ok=True)
-    _limpiar_temporales(out_dir)
-
-    plantilla = os.path.join(out_dir, "%(id)s-%(height)sp.%(ext)s")
-    base_cmd = [
-        "yt-dlp",
-        "--no-playlist",
-        "--no-warnings",
-        "--force-overwrites",
-        "--socket-timeout", "15",
-        "--retries", "2",
-        "--fragment-retries", "2",
-        "-o", plantilla,
-    ]
-
-    if mode == "audio":
-        intentos = [
-            base_cmd + ["-f", "bestaudio/best", "-x", "--audio-format", "mp3", "--audio-quality", "0", url],
-            base_cmd + ["-f", "ba/b", "-x", "--audio-format", "mp3", url],
-        ]
-    else:
-        intentos = [
-            base_cmd + ["-f", "bestvideo*+bestaudio/best", "--merge-output-format", "mp4", url],
-            base_cmd + ["-f", "bv*+ba/b", "--merge-output-format", "mp4", url],
-            base_cmd + ["-f", "best[ext=mp4]/best", url],
-        ]
-
-    ultimo_error = "No se pudo descargar el archivo"
-    ok_descarga = False
-
-    for idx, cmd in enumerate(intentos):
-        _limpiar_temporales(out_dir)
-        ok_descarga, ultimo_error = _ejecutar_ytdlp(cmd, timeout_seg=45)
-        if ok_descarga:
-            break
-        if idx < len(intentos) - 1:
-            time.sleep(1.5)
-
-    if not ok_descarga:
-        return jsonify({"ok": False, "error": ultimo_error}), 400
-
-    candidatos = [
-        os.path.join(out_dir, f) for f in os.listdir(out_dir)
-        if os.path.isfile(os.path.join(out_dir, f))
-        and not f.endswith(".part")
-        and not f.endswith(".ytdl")
-        and not f.endswith(".temp")
-    ]
-
-    if not candidatos:
-        return jsonify({"ok": False, "error": "No se genero archivo final"}), 500
-
-    archivo_final = max(candidatos, key=os.path.getmtime)
-    nombre_final = os.path.basename(archivo_final)
-    return jsonify({
-        "ok": True,
-        "filename": nombre_final,
-        "download_url": "/files/" + quote(nombre_final),
-    }), 200
 
 @app.route("/files/<path:filename>", methods=["GET"])
 def servir_archivo_descarga(filename):
@@ -586,6 +518,61 @@ def logo_bp_png():
             return Response(f.read(), mimetype="image/png")
     return ("", 404)
 
+@app.route("/api/download", methods=["POST"])
+def api_download():
+    data = request.get_json(silent=True) or {}
+    url = (data.get("url") or "").strip()
+    fmt = (data.get("format") or "video").strip().lower()
+
+    if not url:
+        return jsonify({"ok": False, "error": "Pega o escribe un enlace de TikTok."}), 400
+
+    try:
+        import yt_dlp
+        ydl_opts = {
+            "quiet": True,
+            "no_warnings": True,
+            "skip_download": True,
+            "noplaylist": True,
+            "format": "bestaudio/best" if fmt == "audio" else "best[ext=mp4]/best",
+        }
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+            stream_url = info.get("url")
+            title = info.get("title") or ("bpss_tiktok_audio" if fmt == "audio" else "bpss_tiktok_video")
+            ext = "m4a" if fmt == "audio" else (info.get("ext") or "mp4")
+
+            if not stream_url and info.get("formats"):
+                formats = [f for f in info["formats"] if f.get("url")]
+                if fmt == "audio":
+                    audio_only = [f for f in formats if f.get("acodec") and f.get("acodec") != "none" and (not f.get("vcodec") or f.get("vcodec") == "none")]
+                    chosen = audio_only[-1] if audio_only else (formats[-1] if formats else None)
+                    if chosen:
+                        stream_url = chosen.get("url")
+                        ext = chosen.get("ext") or "m4a"
+                else:
+                    mp4_list = [f for f in formats if f.get("ext") == "mp4"]
+                    chosen = mp4_list[-1] if mp4_list else (formats[-1] if formats else None)
+                    if chosen:
+                        stream_url = chosen.get("url")
+                        ext = chosen.get("ext") or "mp4"
+
+            if stream_url:
+                return jsonify({
+                    "ok": True,
+                    "download_url": stream_url,
+                    "title": title,
+                    "ext": ext,
+                    "message": "Enlace listo (" + ("AUDIO" if fmt == "audio" else "VIDEO") + ")"
+                })
+    except ModuleNotFoundError:
+        return jsonify({"ok": False, "error": "Falta yt-dlp en requirements.txt."}), 500
+    except Exception as e:
+        return jsonify({"ok": False, "error": "No se pudo extraer: " + str(e)}), 400
+
+    return jsonify({"ok": False, "error": "No se encontro enlace para este TikTok."}), 404
+
+
 @app.route("/api/stream", methods=["GET"])
 def api_stream():
     media_url = (request.args.get("url") or "").strip()
@@ -594,26 +581,30 @@ def api_stream():
         return jsonify({"ok": False, "error": "URL invalida"}), 400
     try:
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
             "Referer": "https://www.tiktok.com/"
         }
-        upstream = requests.get(media_url, headers=headers, stream=True, timeout=30)
+        upstream = requests.get(media_url, headers=headers, stream=True, timeout=45)
         upstream.raise_for_status()
         content_type = upstream.headers.get("Content-Type") or "application/octet-stream"
+        safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", filename) or "bpss_tiktok.mp4"
 
         def generate():
             for chunk in upstream.iter_content(chunk_size=65536):
                 if chunk:
                     yield chunk
 
-        safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", filename) or "bpss_tiktok.mp4"
         return Response(
             generate(),
             content_type=content_type,
-            headers={"Content-Disposition": f'attachment; filename="{safe_name}"'}
+            headers={
+                "Content-Disposition": f'attachment; filename="{safe_name}"',
+                "Cache-Control": "no-store"
+            }
         )
     except Exception as e:
-        return jsonify({"ok": False, "error": f"Error al descargar archivo: {str(e)}"}), 502
+        return jsonify({"ok": False, "error": "Fallo al enviar archivo: " + str(e)}), 502
+
 
 
 if __name__ == "__main__":

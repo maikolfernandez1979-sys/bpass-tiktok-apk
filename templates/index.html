@@ -213,118 +213,121 @@
   <script>
   (function () {
     const urlInput = document.getElementById("urlInput") || document.querySelector("input[type='text'], input[type='url'], input");
-    const pasteClearBtn = document.getElementById("pasteClearBtn") || document.getElementById("pasteBtn");
-    const downloadVideoBtn = document.getElementById("downloadVideoBtn");
-    const downloadAudioBtn = document.getElementById("downloadAudioBtn");
+    const pasteClearBtn = document.getElementById("pasteClearBtn") || document.getElementById("pasteBtn") || document.querySelector("button[id*='paste' i], button[id*='clear' i]");
+    const downloadVideoBtn = document.getElementById("downloadVideoBtn") || document.querySelector("button[id*='video' i]");
+    const downloadAudioBtn = document.getElementById("downloadAudioBtn") || document.querySelector("button[id*='audio' i]");
     const resultBox = document.getElementById("resultBox");
 
-    function showStatus(msg) {
+    function setStatus(text) {
       if (!resultBox) return;
       resultBox.style.display = "block";
       resultBox.classList.add("show");
-      resultBox.textContent = msg;
+      resultBox.textContent = text;
     }
 
-    function syncPasteClearButton() {
+    function updatePasteClearState() {
       if (!pasteClearBtn || !urlInput) return;
-      const hasText = urlInput.value.trim().length > 0;
-      pasteClearBtn.textContent = hasText ? "Borrar" : "Pegar";
+      const hasVal = urlInput.value.trim().length > 0;
+      pasteClearBtn.textContent = hasVal ? "Borrar" : "Pegar";
+      pasteClearBtn.setAttribute("aria-label", hasVal ? "Borrar enlace" : "Pegar enlace");
     }
 
     if (urlInput) {
-      urlInput.addEventListener("input", syncPasteClearButton);
-      urlInput.addEventListener("change", syncPasteClearButton);
+      ["input", "change", "keyup", "paste", "blur"].forEach(function (evName) {
+        urlInput.addEventListener(evName, function () {
+          setTimeout(updatePasteClearState, 0);
+        });
+      });
     }
 
     if (pasteClearBtn && urlInput) {
       pasteClearBtn.addEventListener("click", async function (e) {
         e.preventDefault();
+        updatePasteClearState();
         if (urlInput.value.trim().length > 0) {
           urlInput.value = "";
+          urlInput.dispatchEvent(new Event("input", { bubbles: true }));
           urlInput.focus();
-          syncPasteClearButton();
+          updatePasteClearState();
+          setStatus("Campo limpio.");
           return;
         }
         try {
-          if (navigator.clipboard && navigator.clipboard.readText) {
-            const clip = await navigator.clipboard.readText();
-            if (clip) {
-              urlInput.value = clip.trim();
-              syncPasteClearButton();
+          if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
+            const txt = await navigator.clipboard.readText();
+            if (txt && txt.trim()) {
+              urlInput.value = txt.trim();
+              urlInput.dispatchEvent(new Event("input", { bubbles: true }));
+              updatePasteClearState();
+              setStatus("Enlace pegado.");
               return;
             }
           }
         } catch (_) {}
         urlInput.focus();
-        showStatus("Toca el campo y pega el enlace manualmente.");
+        setStatus("Toca el campo y pega el enlace con Pegar del teclado.");
       });
     }
 
-    async function startDownload(kind) {
+    async function runDownload(kind) {
+      updatePasteClearState();
       if (!navigator.onLine) {
-        showStatus("No hay conexión");
+        setStatus("No hay conexión");
         return;
       }
       const link = urlInput ? urlInput.value.trim() : "";
       if (!link) {
         if (urlInput) urlInput.focus();
-        showStatus("Pega o escribe un enlace de TikTok primero.");
+        setStatus("Primero pega o escribe un enlace de TikTok.");
         return;
       }
 
-      const tipoLabel = kind === "audio" ? "audio" : "video";
-      showStatus("Preparando " + tipoLabel + "...");
+      const tag = kind === "audio" ? "audio" : "video";
+      setStatus("Procesando " + tag + "...");
 
       try {
-        const resp = await fetch("/api/download", {
+        const res = await fetch("/api/download", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ url: link, format: kind })
         });
-        const data = await resp.json().catch(function () { return {}; });
+        const data = await res.json().catch(function () { return {}; });
         const rawUrl = data.download_url || data.url;
 
-        if (resp.ok && rawUrl) {
-          const ext = data.ext || (kind === "audio" ? "mp3" : "mp4");
-          const baseName = String(data.title || ("bpss_tiktok_" + kind))
-            .replace(/[^A-Za-z0-9_-]+/g, "_")
-            .replace(/^_+|_+$/g, "") || ("bpss_tiktok_" + kind);
-          const fullName = baseName + "." + ext;
-          const streamHref = "/api/stream?url=" + encodeURIComponent(rawUrl) + "&filename=" + encodeURIComponent(fullName);
-
-          showStatus("Descargando " + tipoLabel + "...");
-          const a = document.createElement("a");
-          a.href = streamHref;
-          a.download = fullName;
-          a.target = "_blank";
-          a.rel = "noopener noreferrer";
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          showStatus("Descarga iniciada: " + fullName);
-        } else {
-          showStatus(data.error || data.message || "No se pudo obtener el enlace de descarga.");
+        if (!res.ok || !rawUrl) {
+          setStatus(data.error || data.message || ("No se pudo obtener el " + tag + "."));
+          return;
         }
+
+        const ext = data.ext || (kind === "audio" ? "m4a" : "mp4");
+        const safeBase = String(data.title || ("bpss_tiktok_" + tag))
+          .replace(/[^A-Za-z0-9_-]+/g, "_")
+          .replace(/^_+|_+$/g, "") || ("bpss_tiktok_" + tag);
+        const fileName = safeBase + "." + ext;
+        const streamUrl = "/api/stream?url=" + encodeURIComponent(rawUrl) + "&filename=" + encodeURIComponent(fileName);
+
+        setStatus("Enviando descarga: " + fileName + "...");
+        window.location.assign(streamUrl);
       } catch (err) {
-        showStatus(!navigator.onLine ? "No hay conexión" : ("Error: " + err.message));
+        setStatus(!navigator.onLine ? "No hay conexión" : ("Error: " + err.message));
       }
     }
 
     if (downloadVideoBtn) {
       downloadVideoBtn.addEventListener("click", function (e) {
         e.preventDefault();
-        startDownload("video");
+        runDownload("video");
       });
     }
 
     if (downloadAudioBtn) {
       downloadAudioBtn.addEventListener("click", function (e) {
         e.preventDefault();
-        startDownload("audio");
+        runDownload("audio");
       });
     }
 
-    syncPasteClearButton();
+    updatePasteClearState();
   })();
 </script>
 </body>
