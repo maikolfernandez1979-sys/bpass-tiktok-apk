@@ -660,6 +660,9 @@ def api_preview():
         return jsonify({"ok": False, "error": f"No se pudo obtener vista previa: {str(exc)}"}), 400
 
 
+
+
+
 # === BPSS_PROXY_IMG_START ===
 @app.route("/api/proxy-img", methods=["GET"])
 def api_proxy_img():
