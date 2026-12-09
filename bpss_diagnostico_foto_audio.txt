@@ -1,0 +1,682 @@
+﻿DIAGNOSTICO FOTO + AUDIO VS CARRUSEL
+Fecha: 2026-12-09 06:50:35
+============================================================
+
+APP.PY - EXTRACTORES Y RUTAS DE DESCARGA
+------------------------------------------------------------
+--- Lineas 286..343 ---
+286:     return u
+287: 
+288: def _bpss_collect_carousel_from_obj(obj, out_list, title_ref):
+289:     if isinstance(obj, dict):
+290:         if not title_ref[0]:
+291:             for tk in ("desc", "description", "title"):
+292:                 tv = obj.get(tk)
+293:                 if isinstance(tv, str) and tv.strip():
+294:                     title_ref[0] = tv.strip()
+295:                     break
+296: 
+297:         if "imagePost" in obj and isinstance(obj["imagePost"], dict):
+298:             imgs = obj["imagePost"].get("images") or []
+299:             if isinstance(imgs, list):
+300:                 for item in imgs:
+301:                     if not isinstance(item, dict):
+302:                         continue
+303:                     for ck in ("imageURL", "displayImage"):
+304:                         c = item.get(ck)
+305:                         if isinstance(c, dict):
+306:                             ulist = c.get("urlList") or []
+307:                             if isinstance(ulist, list) and ulist:
+308:                                 for cand in reversed(ulist):
+309:                                     if isinstance(cand, str) and cand.startswith("http"):
+310:                                         if is_safe_media_url(cand) and cand not in out_list:
+311:                                             out_list.append(cand)
+312:                                             break
+313: 
+314:         for v in obj.values():
+315:             _bpss_collect_carousel_from_obj(v, out_list, title_ref)
+316:     elif isinstance(obj, list):
+317:         for item in obj:
+318:             _bpss_collect_carousel_from_obj(item, out_list, title_ref)
+319: 
+320: def _bpss_extract_carousel_solucion(url):
+321:     resolved = _bpss_resolve_tiktok_url(url)
+322:     photos = []
+323:     title_ref = [""]
+324:     last_reason = ""
+325: 
+326:     def add_img(candidate):
+327:         if not isinstance(candidate, str):
+328:             return
+329:         c = candidate.replace("\\u002F", "/").replace("\\/", "/").replace("&amp;", "&").strip()
+330:         if not c.startswith("http"):
+331:             return
+332:         low = c.lower()
+333:         if any(bad in low for bad in ("avatar", "1652", "musically_maliva_obj/1652", ".mp4", ".mp3", ".m3u8", ".js", ".css")):
+334:             return
+335:         if is_safe_media_url(c) and c not in photos:
+336:             photos.append(c)
+337: 
+338:     for target_u in (resolved, url):
+339:         if photos:
+340:             break
+341:         for hdrs in (UA_HEADERS, _BPSS_MOBILE_UA):
+342:             if photos:
+343:                 break
+--- Lineas 318..375 ---
+318:             _bpss_collect_carousel_from_obj(item, out_list, title_ref)
+319: 
+320: def _bpss_extract_carousel_solucion(url):
+321:     resolved = _bpss_resolve_tiktok_url(url)
+322:     photos = []
+323:     title_ref = [""]
+324:     last_reason = ""
+325: 
+326:     def add_img(candidate):
+327:         if not isinstance(candidate, str):
+328:             return
+329:         c = candidate.replace("\\u002F", "/").replace("\\/", "/").replace("&amp;", "&").strip()
+330:         if not c.startswith("http"):
+331:             return
+332:         low = c.lower()
+333:         if any(bad in low for bad in ("avatar", "1652", "musically_maliva_obj/1652", ".mp4", ".mp3", ".m3u8", ".js", ".css")):
+334:             return
+335:         if is_safe_media_url(c) and c not in photos:
+336:             photos.append(c)
+337: 
+338:     for target_u in (resolved, url):
+339:         if photos:
+340:             break
+341:         for hdrs in (UA_HEADERS, _BPSS_MOBILE_UA):
+342:             if photos:
+343:                 break
+344:             try:
+345:                 resp = requests.get(target_u, headers=hdrs, timeout=22, allow_redirects=True)
+346:                 if not resp.ok:
+347:                     last_reason = f"TikTok respondio HTTP {resp.status_code}"
+348:                     continue
+349:                 html_txt = resp.text or ""
+350:                 if not title_ref[0]:
+351:                     m_t = re.search(r"<title[^>]*>(.*?)</title>", html_txt, flags=re.I | re.S)
+352:                     if m_t:
+353:                         tc = " ".join(m_t.group(1).split()).strip()
+354:                         if tc and "tiktok" not in tc.lower():
+355:                             title_ref[0] = tc
+356: 
+357:                 for script_pat in (
+358:                     r'<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>',
+359:                     r'<script id="SIGI_STATE"[^>]*>(.*?)</script>',
+360:                 ):
+361:                     m_s = re.search(script_pat, html_txt, flags=re.S)
+362:                     if m_s:
+363:                         try:
+364:                             parsed = json.loads(m_s.group(1).strip())
+365:                             _bpss_collect_carousel_from_obj(parsed, photos, title_ref)
+366:                         except Exception:
+367:                             pass
+368:                     if photos:
+369:                         break
+370: 
+371:                 if not photos:
+372:                     raw_matches = re.findall(r'https?:\\?/\\?/[^"\'<>\\s]+', html_txt)
+373:                     for ru in raw_matches:
+374:                         clean_u = ru.replace("\\/", "/").replace("\\u002F", "/").replace("&amp;", "&").strip('"\'')
+375:                         low_u = clean_u.lower()
+--- Lineas 480..537 ---
+480: 
+481: @app.route("/api/download", methods=["POST"])
+482: def api_download():
+483:     data = request.get_json(silent=True) or {}
+484:     url = (data.get("url") or "").strip()
+485:     fmt = (data.get("format") or "video").strip().lower()
+486: 
+487:     if not is_valid_tiktok_url(url):
+488:         return jsonify({"ok": False, "error": "Pega un enlace valido de TikTok."}), 400
+489: 
+490:     if fmt in ("photo", "photos", "carousel", "images"):
+491:         title, photos, _err_reason = _bpss_extract_carousel_solucion(url)
+492:         if not photos:
+493:             return jsonify({"ok": False, "error": f"No se encontraron fotos o carrusel en ese enlace. ({_err_reason})" if _err_reason else "No se encontraron fotos o carrusel en ese enlace."}), 404
+494:         return jsonify({
+495:             "ok": True,
+496:             "kind": "carousel" if len(photos) > 1 else "photo",
+497:             "title": safe_slug(title, "bpss_tiktok_fotos"),
+498:             "count": len(photos),
+499:             "photos": photos,
+500:         })
+501: 
+502:     job_id = uuid.uuid4().hex[:10]
+503:     job_dir = os.path.join(TMP_WORK_DIR, job_id)
+504:     os.makedirs(job_dir, exist_ok=True)
+505:     out_tmpl = os.path.join(job_dir, "media.%(ext)s")
+506: 
+507:     try:
+508:         import yt_dlp
+509:         if fmt == "audio":
+510:             ydl_opts = {
+511:                 "quiet": True,
+512:                 "no_warnings": True,
+513:                 "noplaylist": True,
+514:                 "format": "bestaudio/best",
+515:                 "outtmpl": out_tmpl,
+516:                 "postprocessors": [{
+517:                     "key": "FFmpegExtractAudio",
+518:                     "preferredcodec": "mp3",
+519:                     "preferredquality": "192",
+520:                 }],
+521:             }
+522:         else:
+523:             ydl_opts = {
+524:                 "quiet": True,
+525:                 "no_warnings": True,
+526:                 "noplaylist": True,
+527:                 "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+528:                 "merge_output_format": "mp4",
+529:                 "outtmpl": out_tmpl,
+530:             }
+531: 
+532:         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+533:             info = ydl.extract_info(url, download=True)
+534:             title = safe_slug((info or {}).get("title") or "", "bpss_tiktok_" + ("audio" if fmt == "audio" else "video"))
+535: 
+536:         files_created = [
+537:             os.path.join(job_dir, fn)
+--- Lineas 564..621 ---
+564: 
+565: @app.route("/api/file/<job_id>/<filename>", methods=["GET"])
+566: def api_file(job_id, filename):
+567:     if not re.fullmatch(r"[a-f0-9]{10}", job_id):
+568:         return jsonify({"ok": False, "error": "ID invalido"}), 400
+569:     job_dir = os.path.join(TMP_WORK_DIR, job_id)
+570:     if not os.path.isdir(job_dir):
+571:         return jsonify({"ok": False, "error": "Archivo no disponible o expirado"}), 404
+572: 
+573:     candidates = [
+574:         os.path.join(job_dir, fn)
+575:         for fn in os.listdir(job_dir)
+576:         if os.path.isfile(os.path.join(job_dir, fn))
+577:     ]
+578:     if not candidates:
+579:         return jsonify({"ok": False, "error": "Archivo vacio"}), 404
+580: 
+581:     target_path = max(candidates, key=lambda p: os.path.getsize(p))
+582:     clean_name = safe_slug(os.path.splitext(filename)[0], "bpss_tiktok") + os.path.splitext(target_path)[1]
+583:     return send_file(target_path, as_attachment=True, download_name=clean_name)
+584: 
+585: 
+586: @app.route("/api/photo-proxy", methods=["GET"])
+587: def api_photo_proxy():
+588:     img_url = (request.args.get("url") or "").strip()
+589:     idx = (request.args.get("n") or "1").strip()
+590:     if not is_safe_media_url(img_url):
+591:         return jsonify({"ok": False, "error": "URL de imagen no permitida"}), 400
+592:     try:
+593:         r = requests.get(img_url, headers=UA_HEADERS, timeout=25)
+594:         r.raise_for_status()
+595:         ctype = r.headers.get("Content-Type") or "image/jpeg"
+596:         ext = ".png" if "png" in ctype.lower() else (".webp" if "webp" in ctype.lower() else ".jpg")
+597:         num_clean = re.sub(r"[^0-9]+", "", idx) or "1"
+598:         fname = f"bpss_tiktok_foto_{num_clean}{ext}"
+599:         return Response(
+600:             r.content,
+601:             content_type=ctype,
+602:             headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+603:         )
+604:     except Exception as exc:
+605:         return jsonify({"ok": False, "error": f"Error al bajar foto: {str(exc)}"}), 502
+606: 
+607: 
+608: @app.errorhandler(404)
+609: def not_found(_err):
+610:     if request.path.startswith("/api/"):
+611:         return jsonify({"ok": False, "error": "Ruta no encontrada"}), 404
+612:     return render_template("404.html"), 404
+613: 
+614: 
+615: 
+616: @app.route("/logo.png")
+617: def serve_root_logo():
+618:     logo_file = os.path.join(BASE_DIR, "logo.png")
+619:     if os.path.isfile(logo_file):
+620:         return send_file(logo_file, mimetype="image/png")
+621:     return jsonify({"ok": False, "error": "Logo no encontrado"}), 404
+--- Lineas 585..642 ---
+585: 
+586: @app.route("/api/photo-proxy", methods=["GET"])
+587: def api_photo_proxy():
+588:     img_url = (request.args.get("url") or "").strip()
+589:     idx = (request.args.get("n") or "1").strip()
+590:     if not is_safe_media_url(img_url):
+591:         return jsonify({"ok": False, "error": "URL de imagen no permitida"}), 400
+592:     try:
+593:         r = requests.get(img_url, headers=UA_HEADERS, timeout=25)
+594:         r.raise_for_status()
+595:         ctype = r.headers.get("Content-Type") or "image/jpeg"
+596:         ext = ".png" if "png" in ctype.lower() else (".webp" if "webp" in ctype.lower() else ".jpg")
+597:         num_clean = re.sub(r"[^0-9]+", "", idx) or "1"
+598:         fname = f"bpss_tiktok_foto_{num_clean}{ext}"
+599:         return Response(
+600:             r.content,
+601:             content_type=ctype,
+602:             headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+603:         )
+604:     except Exception as exc:
+605:         return jsonify({"ok": False, "error": f"Error al bajar foto: {str(exc)}"}), 502
+606: 
+607: 
+608: @app.errorhandler(404)
+609: def not_found(_err):
+610:     if request.path.startswith("/api/"):
+611:         return jsonify({"ok": False, "error": "Ruta no encontrada"}), 404
+612:     return render_template("404.html"), 404
+613: 
+614: 
+615: 
+616: @app.route("/logo.png")
+617: def serve_root_logo():
+618:     logo_file = os.path.join(BASE_DIR, "logo.png")
+619:     if os.path.isfile(logo_file):
+620:         return send_file(logo_file, mimetype="image/png")
+621:     return jsonify({"ok": False, "error": "Logo no encontrado"}), 404
+622: 
+623: 
+624: 
+625: @app.route("/api/preview", methods=["POST"])
+626: def api_preview():
+627:     data = request.get_json(silent=True) or {}
+628:     url = (data.get("url") or "").strip()
+629:     if not is_valid_tiktok_url(url):
+630:         return jsonify({"ok": False, "error": "Ingresa un enlace valido de TikTok."}), 400
+631:     try:
+632:         import yt_dlp
+633:         ydl_opts = {"quiet": True, "no_warnings": True, "skip_download": True, "noplaylist": True}
+634:         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+635:             info = ydl.extract_info(url, download=False) or {}
+636:         title = safe_slug(info.get("title") or "", "bpss_tiktok")
+637:         thumb = _bpss_pick_thumbnail(info)
+638:         return jsonify({
+639:             "ok": True,
+640:             "title": title,
+641:             "thumbnail": thumb,
+642:         })
+
+============================================================
+INDEX.HTML - MANEJO DE CARRUSEL / FOTOS / AUDIO
+------------------------------------------------------------
+--- Lineas 80..107 ---
+80:     .btn-video { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+81:     .btn-audio { background: linear-gradient(135deg, #8b5cf6, #ec4899); }
+82:     .btn-photos { background: linear-gradient(135deg, #10b981, #059669); grid-column: span 2; }
+83:     .action-btn:hover { filter: brightness(1.06); }
+84:     .result-box {
+85:       display: none; border: 1px solid var(--border); background: var(--input-bg);
+86:       border-radius: 16px; padding: 14px; flex-direction: column; gap: 12px;
+87:       font-size: 13px; color: var(--text); word-break: break-word;
+88:     }
+89:     .result-box.show { display: flex; }
+90:     .dl-link {
+91:       display: inline-block; padding: 9px 14px; border-radius: 10px;
+92:       background: #2563eb; color: #fff; text-decoration: none; font-weight: 700;
+93:     }
+94:     .gallery-grid {
+95:       display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px;
+96:     }
+97:     .photo-card {
+98:       background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border);
+99:       border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 6px;
+100:     }
+101:     .photo-card img {
+102:       width: 100%; height: 140px; object-fit: cover; border-radius: 8px; display: block;
+103:     }
+104:     .photo-card a {
+105:       text-align: center; padding: 6px 8px; border-radius: 8px;
+106:       background: #059669; color: #fff; text-decoration: none; font-size: 12px; font-weight: 700;
+107:     }
+--- Lineas 166..193 ---
+166:       <button type="button" id="downloadVideoBtn" class="action-btn btn-video">Descargar Video</button>
+167:       <button type="button" id="downloadAudioBtn" class="action-btn btn-audio">Descargar Audio</button>
+168:       <button type="button" id="downloadPhotosBtn" class="action-btn btn-photos">Descargar Fotos / Carrusel</button>
+169:     </div>
+170: 
+171:     <section id="resultBox" class="result-box" aria-live="polite"></section>
+172: <!-- BPSS_COVER_PREVIEW_START -->
+173: <div id="bpssCoverBox" style="display:none;margin-top:12px;text-align:center;border:1px solid var(--border);background:var(--input-bg);border-radius:16px;padding:12px;">
+174:   <div id="bpssCoverTitle" style="font-size:12px;color:var(--muted);margin-bottom:8px;word-break:break-word;"></div>
+175:   <img id="bpssCoverImg" src="" alt="Portada del contenido" style="max-width:100%;max-height:240px;border-radius:12px;object-fit:cover;display:block;margin:0 auto;" />
+176: </div>
+177: <script>
+178: (() => {
+179:   const box = document.getElementById("bpssCoverBox");
+180:   const img = document.getElementById("bpssCoverImg");
+181:   const ttl = document.getElementById("bpssCoverTitle");
+182:   const input = document.getElementById("urlInput");
+183:   if (!box || !img) return;
+184: 
+185:   window.bpssShowCover = function(thumbUrl, titleText) {
+186:     if (!thumbUrl) return;
+187:     img.src = thumbUrl;
+188:     if (ttl && titleText) ttl.textContent = titleText;
+189:     box.style.display = "block";
+190:   };
+191: 
+192:   let lastChecked = "";
+193:   let timer = null;
+--- Lineas 226..253 ---
+226:         const data = await clone.json().catch(() => null);
+227:         if (data && data.ok) {
+228:           const thumb = data.thumbnail || (Array.isArray(data.photos) && data.photos[0]) || "";
+229:           if (thumb) window.bpssShowCover(thumb, data.title || "");
+230:         }
+231:       }
+232:     } catch (e) {}
+233:     return resp;
+234:   };
+235: })();
+236: </script>
+237: <!-- BPSS_COVER_PREVIEW_END -->
+238:     <a id="apkDownloadBtn" href="/static/BPASS%20-%20TIKTOK.apk" download="BPASS - TIKTOK.apk" style="display:block;text-align:center;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.16);color:#f3f6fc;text-decoration:none;font-size:13px;font-weight:700;">Descargar BPASS - TIKTOK APK</a>
+239:     
+240:     
+241:   </main>
+242: 
+243:   <script>
+244:   (function () {
+245:     const input = document.getElementById("urlInput");
+246:     const smartBtn = document.getElementById("smartActionBtn");
+247:     const videoBtn = document.getElementById("downloadVideoBtn");
+248:     const audioBtn = document.getElementById("downloadAudioBtn");
+249:     const photosBtn = document.getElementById("downloadPhotosBtn");
+250:     const box = document.getElementById("resultBox");
+251: 
+252:     function renderText(text) {
+253:       if (!box) return;
+--- Lineas 247..274 ---
+247:     const videoBtn = document.getElementById("downloadVideoBtn");
+248:     const audioBtn = document.getElementById("downloadAudioBtn");
+249:     const photosBtn = document.getElementById("downloadPhotosBtn");
+250:     const box = document.getElementById("resultBox");
+251: 
+252:     function renderText(text) {
+253:       if (!box) return;
+254:       box.classList.add("show");
+255:       box.innerHTML = "";
+256:       const p = document.createElement("div");
+257:       p.textContent = text;
+258:       box.appendChild(p);
+259:     }
+260: 
+261:     function syncButton() {
+262:       if (!input || !smartBtn) return;
+263:       const hasVal = input.value.trim().length > 0;
+264:       smartBtn.textContent = hasVal ? "Borrar" : "Pegar";
+265:       smartBtn.classList.toggle("is-clear", hasVal);
+266:     }
+267: 
+268:     function setInputValue(val) {
+269:       if (!input) return;
+270:       const clean = String(val || "").trim();
+271:       const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value");
+272:       if (setter && setter.set) {
+273:         setter.set.call(input, clean);
+274:       } else {
+--- Lineas 331..358 ---
+331:     }
+332: 
+333:     function showGallery(photos, count) {
+334:       if (!box) return;
+335:       box.classList.add("show");
+336:       box.innerHTML = "";
+337:       const header = document.createElement("div");
+338:       header.textContent = "Fotos encontradas: " + count;
+339:       header.style.fontWeight = "700";
+340:       box.appendChild(header);
+341: 
+342:       const grid = document.createElement("div");
+343:       grid.className = "gallery-grid";
+344: 
+345:       photos.forEach(function (rawPhoto, idx) {
+346:         const card = document.createElement("div");
+347:         card.className = "photo-card";
+348: 
+349:         const proxied = "/api/photo-proxy?url=" + encodeURIComponent(rawPhoto) + "&n=" + (idx + 1);
+350:         const img = document.createElement("img");
+351:         img.src = proxied;
+352:         img.alt = "Foto " + (idx + 1);
+353:         img.loading = "lazy";
+354: 
+355:         const dl = document.createElement("a");
+356:         dl.href = proxied;
+357:         dl.textContent = "Bajar #" + (idx + 1);
+358:         dl.setAttribute("download", "bpss_tiktok_foto_" + (idx + 1) + ".jpg");
+--- Lineas 343..370 ---
+343:       grid.className = "gallery-grid";
+344: 
+345:       photos.forEach(function (rawPhoto, idx) {
+346:         const card = document.createElement("div");
+347:         card.className = "photo-card";
+348: 
+349:         const proxied = "/api/photo-proxy?url=" + encodeURIComponent(rawPhoto) + "&n=" + (idx + 1);
+350:         const img = document.createElement("img");
+351:         img.src = proxied;
+352:         img.alt = "Foto " + (idx + 1);
+353:         img.loading = "lazy";
+354: 
+355:         const dl = document.createElement("a");
+356:         dl.href = proxied;
+357:         dl.textContent = "Bajar #" + (idx + 1);
+358:         dl.setAttribute("download", "bpss_tiktok_foto_" + (idx + 1) + ".jpg");
+359: 
+360:         card.appendChild(img);
+361:         card.appendChild(dl);
+362:         grid.appendChild(card);
+363:       });
+364: 
+365:       box.appendChild(grid);
+366:     }
+367: 
+368:     async function runKind(kind) {
+369:       syncButton();
+370:       if (!navigator.onLine) {
+--- Lineas 366..393 ---
+366:     }
+367: 
+368:     async function runKind(kind) {
+369:       syncButton();
+370:       if (!navigator.onLine) {
+371:         renderText("No hay conexion");
+372:         return;
+373:       }
+374:       const link = input ? input.value.trim() : "";
+375:       if (!link) {
+376:         if (input) input.focus();
+377:         renderText("Pega o escribe un enlace de TikTok primero.");
+378:         return;
+379:       }
+380: 
+381:       const labelMap = {
+382:         video: "video",
+383:         audio: "audio MP3",
+384:         carousel: "fotos / carrusel"
+385:       };
+386:       renderText("Procesando " + (labelMap[kind] || kind) + "...");
+387: 
+388:       try {
+389:         const res = await fetch("/api/download", {
+390:           method: "POST",
+391:           headers: { "Content-Type": "application/json" },
+392:           body: JSON.stringify({ url: link, format: kind })
+393:         });
+--- Lineas 382..409 ---
+382:         video: "video",
+383:         audio: "audio MP3",
+384:         carousel: "fotos / carrusel"
+385:       };
+386:       renderText("Procesando " + (labelMap[kind] || kind) + "...");
+387: 
+388:       try {
+389:         const res = await fetch("/api/download", {
+390:           method: "POST",
+391:           headers: { "Content-Type": "application/json" },
+392:           body: JSON.stringify({ url: link, format: kind })
+393:         });
+394:         const data = await res.json().catch(function () { return {}; });
+395: 
+396:         if (!res.ok || !data.ok) {
+397:           renderText(data.error || "No se pudo completar la solicitud.");
+398:           return;
+399:         }
+400: 
+401:         if (Array.isArray(data.photos) && data.photos.length > 0) {
+402:           showGallery(data.photos, data.count || data.photos.length);
+403:           return;
+404:         }
+405: 
+406:         if (data.file_url) {
+407:           box.classList.add("show");
+408:           box.innerHTML = "";
+409:           const info = document.createElement("div");
+--- Lineas 399..426 ---
+399:         }
+400: 
+401:         if (Array.isArray(data.photos) && data.photos.length > 0) {
+402:           showGallery(data.photos, data.count || data.photos.length);
+403:           return;
+404:         }
+405: 
+406:         if (data.file_url) {
+407:           box.classList.add("show");
+408:           box.innerHTML = "";
+409:           const info = document.createElement("div");
+410:           info.textContent = "Listo: " + (data.filename || "archivo");
+411:           info.style.fontWeight = "700";
+412: 
+413:           const a = document.createElement("a");
+414:           a.className = "dl-link";
+415:           a.href = data.file_url;
+416:           a.textContent = "Guardar archivo";
+417:           a.rel = "noopener noreferrer";
+418:           if (data.filename) a.setAttribute("download", data.filename);
+419: 
+420:           box.appendChild(info);
+421:           box.appendChild(a);
+422:           }
+423:       } catch (err) {
+424:         renderText(!navigator.onLine ? "No hay conexion" : ("Error de red: " + err.message));
+425:       }
+426:     }
+--- Lineas 400..427 ---
+400: 
+401:         if (Array.isArray(data.photos) && data.photos.length > 0) {
+402:           showGallery(data.photos, data.count || data.photos.length);
+403:           return;
+404:         }
+405: 
+406:         if (data.file_url) {
+407:           box.classList.add("show");
+408:           box.innerHTML = "";
+409:           const info = document.createElement("div");
+410:           info.textContent = "Listo: " + (data.filename || "archivo");
+411:           info.style.fontWeight = "700";
+412: 
+413:           const a = document.createElement("a");
+414:           a.className = "dl-link";
+415:           a.href = data.file_url;
+416:           a.textContent = "Guardar archivo";
+417:           a.rel = "noopener noreferrer";
+418:           if (data.filename) a.setAttribute("download", data.filename);
+419: 
+420:           box.appendChild(info);
+421:           box.appendChild(a);
+422:           }
+423:       } catch (err) {
+424:         renderText(!navigator.onLine ? "No hay conexion" : ("Error de red: " + err.message));
+425:       }
+426:     }
+427: 
+--- Lineas 426..453 ---
+426:     }
+427: 
+428:     if (videoBtn) videoBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("video"); });
+429:     if (audioBtn) audioBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("audio"); });
+430:     if (photosBtn) photosBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("carousel"); });
+431: 
+432:     setInterval(syncButton, 200);
+433:     syncButton();
+434:   })();
+435:   </script>
+436: <script>
+437: (function() {
+438:   var btn = document.getElementById("apkDownloadBtn");
+439:   if (!btn) return;
+440:   var params = new URLSearchParams(window.location.search);
+441:   var ua = navigator.userAgent || "";
+442:   var isApp = params.get("app") === "1" || ua.indexOf("BPASS_APP") !== -1;
+443:   if (isApp) {
+444:     btn.style.display = "none";
+445:   }
+446: })();
+447: </script>
+448: 
+449: <!-- BPSS_APP_HIDE_START -->
+450: <script>
+451: (() => {
+452:   const params = new URLSearchParams(window.location.search);
+453:   if (params.get("app") === "1") {
+--- Lineas 427..454 ---
+427: 
+428:     if (videoBtn) videoBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("video"); });
+429:     if (audioBtn) audioBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("audio"); });
+430:     if (photosBtn) photosBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("carousel"); });
+431: 
+432:     setInterval(syncButton, 200);
+433:     syncButton();
+434:   })();
+435:   </script>
+436: <script>
+437: (function() {
+438:   var btn = document.getElementById("apkDownloadBtn");
+439:   if (!btn) return;
+440:   var params = new URLSearchParams(window.location.search);
+441:   var ua = navigator.userAgent || "";
+442:   var isApp = params.get("app") === "1" || ua.indexOf("BPASS_APP") !== -1;
+443:   if (isApp) {
+444:     btn.style.display = "none";
+445:   }
+446: })();
+447: </script>
+448: 
+449: <!-- BPSS_APP_HIDE_START -->
+450: <script>
+451: (() => {
+452:   const params = new URLSearchParams(window.location.search);
+453:   if (params.get("app") === "1") {
+454:     try { localStorage.setItem("bpss_is_app", "1"); } catch (e) {}
+--- Lineas 428..455 ---
+428:     if (videoBtn) videoBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("video"); });
+429:     if (audioBtn) audioBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("audio"); });
+430:     if (photosBtn) photosBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("carousel"); });
+431: 
+432:     setInterval(syncButton, 200);
+433:     syncButton();
+434:   })();
+435:   </script>
+436: <script>
+437: (function() {
+438:   var btn = document.getElementById("apkDownloadBtn");
+439:   if (!btn) return;
+440:   var params = new URLSearchParams(window.location.search);
+441:   var ua = navigator.userAgent || "";
+442:   var isApp = params.get("app") === "1" || ua.indexOf("BPASS_APP") !== -1;
+443:   if (isApp) {
+444:     btn.style.display = "none";
+445:   }
+446: })();
+447: </script>
+448: 
+449: <!-- BPSS_APP_HIDE_START -->
+450: <script>
+451: (() => {
+452:   const params = new URLSearchParams(window.location.search);
+453:   if (params.get("app") === "1") {
+454:     try { localStorage.setItem("bpss_is_app", "1"); } catch (e) {}
+455:   }

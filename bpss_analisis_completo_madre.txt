@@ -1,0 +1,546 @@
+﻿ANALISIS COMPLETO CARPETA MADRE - BPSS TIKTOKS
+Fecha: 2026-12-09 07:03:49
+Ruta: C:\Users\User\bpss-tiktoks
+============================================================
+
+[1] VERIFICACION DE SINTAXIS EN app.py
+------------------------------------------------------------
+app.py: ERROR DE SINTAXIS
+python : Traceback (most recent call last):
+En línea: 2 Carácter: 12
++   $pyErr = python -c "import py_compile; py_compile.compile(r'$appPat ...
++            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [],  
+   RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\py_compile.py", line 144, 
+in compile
+    code = loader.source_to_code(source_bytes, dfile or file,
+                                 _optimize=optimize)
+  File "<frozen importlib._bootstrap_external>", line 1091, in source_to_code
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "C:\Users\User\bpss-tiktoks\app.py", line 579
+    clean_title = safe_slug(title, "bpss_tiktok_fotos")
+    ^^^^^^^^^^^
+IndentationError: expected an indented block after 'if' statement on line 578
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import py_compile; py_compile.compile(r'C:\Users\User\bpss-tiktoks\app.py', doraise=True)
+                       ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\py_compile.py", line 150, 
+in compile
+    raise py_exc
+py_compile.PyCompileError: Sorry: IndentationError: expected an indented block after 'if' 
+statement on line 578 (app.py, line 579)
+
+[2] INVENTARIO ARCHIVO POR ARCHIVO
+------------------------------------------------------------
+.gitignore | 341 bytes | 23 lineas
+_proxy_https_bpss.py | 2337 bytes | 59 lineas
+abrir.bat | 610 bytes | 15 lineas
+abrir_powershell.bat | 103 bytes | 3 lineas
+aplicar_temas.py | 15575 bytes | 470 lineas
+app.py | 30489 bytes | 764 lineas
+bpss_diagnostico_carrusel.txt | 37922 bytes | 1005 lineas
+bpss_diagnostico_foto_audio.txt | 29436 bytes | 682 lineas
+bpss_local_daemon.ps1 | 594 bytes | 21 lineas
+bpss_tiktoks_codigo_completo.txt | 5361322 bytes | 22352 lineas
+certs\bpss-local-ca.key | 1702 bytes | 27 lineas
+certs\bpss-local-ca.pem | 1178 bytes | 19 lineas
+certs\cert.pem | 1196 bytes | 20 lineas
+certs\key.pem | 1702 bytes | 27 lineas
+debug_bpss.py | 1071 bytes | 27 lineas
+INSTRUCCIONES_PROYECTO.md | 588 bytes | 7 lineas
+logo.png | 207466 bytes | 1468 lineas
+quitar_texto_tt.py | 787 bytes | 14 lineas
+render.yaml | 268 bytes | 6 lineas
+requirements.txt | 59 bytes | 5 lineas
+run_bpss.py | 681 bytes | 14 lineas
+solo_titans.py | 7501 bytes | 214 lineas
+ssl_local\_tmp_cert.pem | 1250 bytes | 21 lineas
+ssl_local\_tmp_key.pem | 1732 bytes | 28 lineas
+ssl_local\bpss_ca.crt.pem | 1092 bytes | 18 lineas
+ssl_local\bpss_ca.key.pem | 1732 bytes | 28 lineas
+ssl_local\bpss-download-tiktok.com.crt.pem | 1174 bytes | 19 lineas
+ssl_local\bpss-download-tiktok.com.key.pem | 1732 bytes | 28 lineas
+ssl_local\bpss-download-tiktok.com.pfx | 2709 bytes | 33 lineas
+static\BPASS - TIKTOK.apk | 2990379 bytes | 19775 lineas
+static\google110a1e6092696f4d.html | 55 bytes | 1 lineas
+static\logo-bp.png | 4155 bytes | 21 lineas
+static\style.css | 7786 bytes | 118 lineas
+templates\404.html | 920 bytes | 21 lineas
+templates\about.html | 1506 bytes | 25 lineas
+templates\index.html | 18653 bytes | 536 lineas
+templates\status.html | 3794 bytes | 87 lineas
+ui_v2_sandbox\index_v2.html | 5396 bytes | 161 lineas
+unir_fix_subir.py | 2088 bytes | 57 lineas
+wsgi.py | 24 bytes | 1 lineas
+
+[3] CONFIGURACION / DEPENDENCIAS
+------------------------------------------------------------
+--- requirements.txt ---
+flask
+yt-dlp==2026.11.23
+gunicorn
+requests
+gallery-dl
+
+--- render.yaml ---
+services:
+  - type: web
+    name: bpss-tiktoks
+    runtime: python
+    buildCommand: apt-get update && apt-get install -y ffmpeg && pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 180
+
+--- .gitignore ---
+__pycache__/
+*.pyc
+downloads/
+*.log
+resumen_para_pegar.txt
+prueba_enlaces.txt
+resultado_3_enlaces.txt
+ultimo_error.txt
+estado_proyecto.txt*.bak_*
+*.bak_*
+ffmpeg_bin/
+_cloudflared/
+venv/
+*.mp4
+*.mp3
+*.bak
+respaldo_seguro_*
+downloads_v2/
+_*.txt
+diagnostico_completo.txt
+cookies.txt
+www.tiktok.com_cookies.txt
+respaldo_*
+
+
+[4] FRAGMENTOS CLAVE DE app.py
+------------------------------------------------------------
+--- app.py Lineas 318..368 ---
+318:             _bpss_collect_carousel_from_obj(item, out_list, title_ref)
+319: 
+320: def _bpss_extract_carousel_solucion(url):
+321:     resolved = _bpss_resolve_tiktok_url(url)
+322:     photos = []
+323:     title_ref = [""]
+324:     last_reason = ""
+325: 
+326:     def add_img(candidate):
+327:         if not isinstance(candidate, str):
+328:             return
+329:         c = candidate.replace("\\u002F", "/").replace("\\/", "/").replace("&amp;", "&").strip()
+330:         if not c.startswith("http"):
+331:             return
+332:         low = c.lower()
+333:         if any(bad in low for bad in ("avatar", "1652", "musically_maliva_obj/1652", ".mp4", ".mp3", ".m3u8", ".js", ".css")):
+334:             return
+335:         if is_safe_media_url(c) and c not in photos:
+336:             photos.append(c)
+337: 
+338:     for target_u in (resolved, url):
+339:         if photos:
+340:             break
+341:         for hdrs in (UA_HEADERS, _BPSS_MOBILE_UA):
+342:             if photos:
+343:                 break
+344:             try:
+345:                 resp = requests.get(target_u, headers=hdrs, timeout=22, allow_redirects=True)
+346:                 if not resp.ok:
+347:                     last_reason = f"TikTok respondio HTTP {resp.status_code}"
+348:                     continue
+349:                 html_txt = resp.text or ""
+350:                 if not title_ref[0]:
+351:                     m_t = re.search(r"<title[^>]*>(.*?)</title>", html_txt, flags=re.I | re.S)
+352:                     if m_t:
+353:                         tc = " ".join(m_t.group(1).split()).strip()
+354:                         if tc and "tiktok" not in tc.lower():
+355:                             title_ref[0] = tc
+356: 
+357:                 for script_pat in (
+358:                     r'<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>',
+359:                     r'<script id="SIGI_STATE"[^>]*>(.*?)</script>',
+360:                 ):
+361:                     m_s = re.search(script_pat, html_txt, flags=re.S)
+362:                     if m_s:
+363:                         try:
+364:                             parsed = json.loads(m_s.group(1).strip())
+365:                             _bpss_collect_carousel_from_obj(parsed, photos, title_ref)
+366:                         except Exception:
+367:                             pass
+368:                     if photos:
+--- app.py Lineas 482..532 ---
+482: 
+483: # === BPSS_SINGLE_PHOTO_MP4_START ===
+484: def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
+485:     try:
+486:         import shutil
+487:         import yt_dlp
+488: 
+489:         if not shutil.which("ffmpeg"):
+490:             return "", "", "ffmpeg no disponible en el servidor"
+491: 
+492:         work_root = globals().get("TMP_WORK_DIR") or os.path.join(os.getcwd(), "tmp_work")
+493:         resolved_u = _bpss_resolve_tiktok_url(raw_url) if "_bpss_resolve_tiktok_url" in globals() else raw_url
+494:         job_id = uuid.uuid4().hex[:10]
+495:         job_dir = os.path.join(work_root, job_id)
+496:         os.makedirs(job_dir, exist_ok=True)
+497: 
+498:         img_path = os.path.join(job_dir, "cover_photo.jpg")
+499:         hdrs_img = globals().get("_BPSS_MOBILE_UA") or globals().get("UA_HEADERS") or {"User-Agent": "Mozilla/5.0"}
+500:         r_img = requests.get(photo_url, headers=hdrs_img, timeout=20)
+501:         r_img.raise_for_status()
+502:         if not r_img.content or len(r_img.content) < 200:
+503:             return "", "", "No se pudo descargar la imagen"
+504:         with open(img_path, "wb") as f_img:
+505:             f_img.write(r_img.content)
+506: 
+507:         audio_files = []
+508:         info = {}
+509:         for candidate_u in (resolved_u, raw_url):
+510:             if not candidate_u:
+511:                 continue
+512:             try:
+513:                 audio_tmpl = os.path.join(job_dir, "raw_audio.%(ext)s")
+514:                 ydl_opts = {
+515:                     "quiet": True,
+516:                     "no_warnings": True,
+517:                     "noplaylist": True,
+518:                     "format": "bestaudio/best",
+519:                     "outtmpl": audio_tmpl,
+520:                 }
+521:                 with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+522:                     info = ydl.extract_info(candidate_u, download=True) or {}
+523:                 audio_files = [
+524:                     os.path.join(job_dir, fn)
+525:                     for fn in os.listdir(job_dir)
+526:                     if os.path.isfile(os.path.join(job_dir, fn)) and fn.startswith("raw_audio.")
+527:                 ]
+528:                 if audio_files:
+529:                     break
+530:             except Exception:
+531:                 pass
+532: 
+--- app.py Lineas 566..616 ---
+566: 
+567: @app.route("/api/download", methods=["POST"])
+568: def api_download():
+569:     data = request.get_json(silent=True) or {}
+570:     url = (data.get("url") or "").strip()
+571:     fmt = (data.get("format") or "video").strip().lower()
+572: 
+573:     if not is_valid_tiktok_url(url):
+574:         return jsonify({"ok": False, "error": "Pega un enlace valido de TikTok."}), 400
+575: 
+576:     if fmt in ("photo", "photos", "carousel", "images"):
+577:         title, photos, _err_reason = _bpss_extract_carousel_solucion(url)
+578:         if not photos:
+579:         clean_title = safe_slug(title, "bpss_tiktok_fotos")
+580:         if len(photos) == 1:
+581:             mp4_url, mp4_name, mp4_err = _bpss_build_single_photo_mp4(url, photos[0], clean_title)
+582:             if mp4_url:
+583:                 return jsonify({
+584:                     "ok": True,
+585:                     "kind": "video",
+586:                     "title": clean_title,
+587:                     "ext": "mp4",
+588:                     "filename": mp4_name,
+589:                     "file_url": mp4_url,
+590:                     "thumbnail": photos[0],
+591:                 })
+592:             _reason_txt = mp4_err if mp4_err else "sin audio"
+593:             return jsonify({"ok": False, "error": f"Foto detectada, pero no se pudo generar MP4 con audio ({_reason_txt})."}), 400
+594: 
+595:         return jsonify({
+596:             "ok": True,
+597:             "kind": "carousel" if len(photos) > 1 else "photo",
+598:             "title": clean_title,
+599:             "count": len(photos),
+600:             "photos": photos,
+601:         })
+602: 
+603:         return jsonify({
+604:             "ok": True,
+605:             "kind": "carousel" if len(photos) > 1 else "photo",
+606:             "title": clean_title,
+607:             "count": len(photos),
+608:             "photos": photos,
+609:         })
+610: 
+611:     job_id = uuid.uuid4().hex[:10]
+612:     job_dir = os.path.join(TMP_WORK_DIR, job_id)
+613:     os.makedirs(job_dir, exist_ok=True)
+614:     out_tmpl = os.path.join(job_dir, "media.%(ext)s")
+615: 
+616:     try:
+--- app.py Lineas 574..624 ---
+574:         return jsonify({"ok": False, "error": "Pega un enlace valido de TikTok."}), 400
+575: 
+576:     if fmt in ("photo", "photos", "carousel", "images"):
+577:         title, photos, _err_reason = _bpss_extract_carousel_solucion(url)
+578:         if not photos:
+579:         clean_title = safe_slug(title, "bpss_tiktok_fotos")
+580:         if len(photos) == 1:
+581:             mp4_url, mp4_name, mp4_err = _bpss_build_single_photo_mp4(url, photos[0], clean_title)
+582:             if mp4_url:
+583:                 return jsonify({
+584:                     "ok": True,
+585:                     "kind": "video",
+586:                     "title": clean_title,
+587:                     "ext": "mp4",
+588:                     "filename": mp4_name,
+589:                     "file_url": mp4_url,
+590:                     "thumbnail": photos[0],
+591:                 })
+592:             _reason_txt = mp4_err if mp4_err else "sin audio"
+593:             return jsonify({"ok": False, "error": f"Foto detectada, pero no se pudo generar MP4 con audio ({_reason_txt})."}), 400
+594: 
+595:         return jsonify({
+596:             "ok": True,
+597:             "kind": "carousel" if len(photos) > 1 else "photo",
+598:             "title": clean_title,
+599:             "count": len(photos),
+600:             "photos": photos,
+601:         })
+602: 
+603:         return jsonify({
+604:             "ok": True,
+605:             "kind": "carousel" if len(photos) > 1 else "photo",
+606:             "title": clean_title,
+607:             "count": len(photos),
+608:             "photos": photos,
+609:         })
+610: 
+611:     job_id = uuid.uuid4().hex[:10]
+612:     job_dir = os.path.join(TMP_WORK_DIR, job_id)
+613:     os.makedirs(job_dir, exist_ok=True)
+614:     out_tmpl = os.path.join(job_dir, "media.%(ext)s")
+615: 
+616:     try:
+617:         import yt_dlp
+618:         if fmt == "audio":
+619:             ydl_opts = {
+620:                 "quiet": True,
+621:                 "no_warnings": True,
+622:                 "noplaylist": True,
+623:                 "format": "bestaudio/best",
+624:                 "outtmpl": out_tmpl,
+--- app.py Lineas 673..723 ---
+673: 
+674: @app.route("/api/file/<job_id>/<filename>", methods=["GET"])
+675: def api_file(job_id, filename):
+676:     if not re.fullmatch(r"[a-f0-9]{10}", job_id):
+677:         return jsonify({"ok": False, "error": "ID invalido"}), 400
+678:     job_dir = os.path.join(TMP_WORK_DIR, job_id)
+679:     if not os.path.isdir(job_dir):
+680:         return jsonify({"ok": False, "error": "Archivo no disponible o expirado"}), 404
+681: 
+682:     candidates = [
+683:         os.path.join(job_dir, fn)
+684:         for fn in os.listdir(job_dir)
+685:         if os.path.isfile(os.path.join(job_dir, fn))
+686:     ]
+687:     if not candidates:
+688:         return jsonify({"ok": False, "error": "Archivo vacio"}), 404
+689: 
+690:     target_path = max(candidates, key=lambda p: os.path.getsize(p))
+691:     clean_name = safe_slug(os.path.splitext(filename)[0], "bpss_tiktok") + os.path.splitext(target_path)[1]
+692:     return send_file(target_path, as_attachment=True, download_name=clean_name)
+693: 
+694: 
+695: @app.route("/api/photo-proxy", methods=["GET"])
+696: def api_photo_proxy():
+697:     img_url = (request.args.get("url") or "").strip()
+698:     idx = (request.args.get("n") or "1").strip()
+699:     if not is_safe_media_url(img_url):
+700:         return jsonify({"ok": False, "error": "URL de imagen no permitida"}), 400
+701:     try:
+702:         r = requests.get(img_url, headers=UA_HEADERS, timeout=25)
+703:         r.raise_for_status()
+704:         ctype = r.headers.get("Content-Type") or "image/jpeg"
+705:         ext = ".png" if "png" in ctype.lower() else (".webp" if "webp" in ctype.lower() else ".jpg")
+706:         num_clean = re.sub(r"[^0-9]+", "", idx) or "1"
+707:         fname = f"bpss_tiktok_foto_{num_clean}{ext}"
+708:         return Response(
+709:             r.content,
+710:             content_type=ctype,
+711:             headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+712:         )
+713:     except Exception as exc:
+714:         return jsonify({"ok": False, "error": f"Error al bajar foto: {str(exc)}"}), 502
+715: 
+716: 
+717: @app.errorhandler(404)
+718: def not_found(_err):
+719:     if request.path.startswith("/api/"):
+720:         return jsonify({"ok": False, "error": "Ruta no encontrada"}), 404
+721:     return render_template("404.html"), 404
+722: 
+723: 
+
+[5] FRAGMENTOS CLAVE DE templates\index.html
+------------------------------------------------------------
+--- index.html Lineas 331..368 ---
+331:     }
+332: 
+333:     function showGallery(photos, count) {
+334:       if (!box) return;
+335:       box.classList.add("show");
+336:       box.innerHTML = "";
+337:       const header = document.createElement("div");
+338:       header.textContent = "Fotos encontradas: " + count;
+339:       header.style.fontWeight = "700";
+340:       box.appendChild(header);
+341: 
+342:       const grid = document.createElement("div");
+343:       grid.className = "gallery-grid";
+344: 
+345:       photos.forEach(function (rawPhoto, idx) {
+346:         const card = document.createElement("div");
+347:         card.className = "photo-card";
+348: 
+349:         const proxied = "/api/photo-proxy?url=" + encodeURIComponent(rawPhoto) + "&n=" + (idx + 1);
+350:         const img = document.createElement("img");
+351:         img.src = proxied;
+352:         img.alt = "Foto " + (idx + 1);
+353:         img.loading = "lazy";
+354: 
+355:         const dl = document.createElement("a");
+356:         dl.href = proxied;
+357:         dl.textContent = "Bajar #" + (idx + 1);
+358:         dl.setAttribute("download", "bpss_tiktok_foto_" + (idx + 1) + ".jpg");
+359: 
+360:         card.appendChild(img);
+361:         card.appendChild(dl);
+362:         grid.appendChild(card);
+363:       });
+364: 
+365:       box.appendChild(grid);
+366:     }
+367: 
+368:     async function runKind(kind) {
+--- index.html Lineas 366..403 ---
+366:     }
+367: 
+368:     async function runKind(kind) {
+369:       syncButton();
+370:       if (!navigator.onLine) {
+371:         renderText("No hay conexion");
+372:         return;
+373:       }
+374:       const link = input ? input.value.trim() : "";
+375:       if (!link) {
+376:         if (input) input.focus();
+377:         renderText("Pega o escribe un enlace de TikTok primero.");
+378:         return;
+379:       }
+380: 
+381:       const labelMap = {
+382:         video: "video",
+383:         audio: "audio MP3",
+384:         carousel: "fotos / carrusel"
+385:       };
+386:       renderText("Procesando " + (labelMap[kind] || kind) + "...");
+387: 
+388:       try {
+389:         const res = await fetch("/api/download", {
+390:           method: "POST",
+391:           headers: { "Content-Type": "application/json" },
+392:           body: JSON.stringify({ url: link, format: kind })
+393:         });
+394:         const data = await res.json().catch(function () { return {}; });
+395: 
+396:         if (!res.ok || !data.ok) {
+397:           renderText(data.error || "No se pudo completar la solicitud.");
+398:           return;
+399:         }
+400: 
+401:         if (Array.isArray(data.photos) && data.photos.length > 0) {
+402:           showGallery(data.photos, data.count || data.photos.length);
+403:           return;
+--- index.html Lineas 399..436 ---
+399:         }
+400: 
+401:         if (Array.isArray(data.photos) && data.photos.length > 0) {
+402:           showGallery(data.photos, data.count || data.photos.length);
+403:           return;
+404:         }
+405: 
+406:         if (data.file_url) {
+407:           box.classList.add("show");
+408:           box.innerHTML = "";
+409:           const info = document.createElement("div");
+410:           info.textContent = "Listo: " + (data.filename || "archivo");
+411:           info.style.fontWeight = "700";
+412: 
+413:           const a = document.createElement("a");
+414:           a.className = "dl-link";
+415:           a.href = data.file_url;
+416:           a.textContent = "Guardar archivo";
+417:           a.rel = "noopener noreferrer";
+418:           if (data.filename) a.setAttribute("download", data.filename);
+419: 
+420:           box.appendChild(info);
+421:           box.appendChild(a);
+422:           }
+423:       } catch (err) {
+424:         renderText(!navigator.onLine ? "No hay conexion" : ("Error de red: " + err.message));
+425:       }
+426:     }
+427: 
+428:     if (videoBtn) videoBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("video"); });
+429:     if (audioBtn) audioBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("audio"); });
+430:     if (photosBtn) photosBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("carousel"); });
+431: 
+432:     setInterval(syncButton, 200);
+433:     syncButton();
+434:   })();
+435:   </script>
+436: <script>
+--- index.html Lineas 404..441 ---
+404:         }
+405: 
+406:         if (data.file_url) {
+407:           box.classList.add("show");
+408:           box.innerHTML = "";
+409:           const info = document.createElement("div");
+410:           info.textContent = "Listo: " + (data.filename || "archivo");
+411:           info.style.fontWeight = "700";
+412: 
+413:           const a = document.createElement("a");
+414:           a.className = "dl-link";
+415:           a.href = data.file_url;
+416:           a.textContent = "Guardar archivo";
+417:           a.rel = "noopener noreferrer";
+418:           if (data.filename) a.setAttribute("download", data.filename);
+419: 
+420:           box.appendChild(info);
+421:           box.appendChild(a);
+422:           }
+423:       } catch (err) {
+424:         renderText(!navigator.onLine ? "No hay conexion" : ("Error de red: " + err.message));
+425:       }
+426:     }
+427: 
+428:     if (videoBtn) videoBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("video"); });
+429:     if (audioBtn) audioBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("audio"); });
+430:     if (photosBtn) photosBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("carousel"); });
+431: 
+432:     setInterval(syncButton, 200);
+433:     syncButton();
+434:   })();
+435:   </script>
+436: <script>
+437: (function() {
+438:   var btn = document.getElementById("apkDownloadBtn");
+439:   if (!btn) return;
+440:   var params = new URLSearchParams(window.location.search);
+441:   var ua = navigator.userAgent || "";

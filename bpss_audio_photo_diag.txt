@@ -1,0 +1,12 @@
+﻿python : Traceback (most recent call last):
+En línea: 1 Carácter: 8
++ $res = python $tmpPy $u 2>&1 | Out-String
++        ~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::S 
+   tring) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "C:\Users\User\bpss-tiktoks\_d_audio.py", line 3, in <module>
+    url = sys.argv[1].strip()
+          ~~~~~~~~^^^
+IndexError: list index out of range
