@@ -446,8 +446,8 @@ def inicio():
     tpl_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), templates, index.html)
     if os.path.exists(tpl_path):
         with open(tpl_path, r, encoding=utf-8) as tf:
-                return Response(tf.read(), mimetype=text/html; charset=utf-8)
-    return Response(HTML_PAGE, mimetype=text/html; charset=utf-8)
+                return Response(tf.read(), mimetype="text/html; charset=utf-8")
+    return Response(HTML_PAGE, mimetype="text/html; charset=utf-8")
 
 @app.route("/bpss-hdy", methods=["GET"])
 def salud():
