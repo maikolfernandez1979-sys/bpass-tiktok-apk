@@ -351,5 +351,41 @@
 })();
 </script>
 
+<!-- BPSS_APP_HIDE_START -->
+<script>
+(() => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("app") === "1") {
+    try { localStorage.setItem("bpss_is_app", "1"); } catch (e) {}
+  }
+
+  const ua = navigator.userAgent || "";
+  const isWebView = /;\s*wv\)|WebView|Android.*Version\/[\d.]+.*Chrome\/[\d.]+ Mobile/i.test(ua) ||
+                    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  let storedApp = false;
+  try { storedApp = localStorage.getItem("bpss_is_app") === "1"; } catch (e) {}
+
+  const shouldHideApk = params.get("app") === "1" || isWebView || storedApp;
+  if (!shouldHideApk) return;
+
+  const hideApkButtons = () => {
+    document.querySelectorAll("a, button").forEach((el) => {
+      const txt = (el.textContent || "").toUpperCase();
+      if (txt.includes("APK")) {
+        el.style.setProperty("display", "none", "important");
+      }
+    });
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", hideApkButtons);
+  } else {
+    hideApkButtons();
+  }
+  setTimeout(hideApkButtons, 500);
+})();
+</script>
+<!-- BPSS_APP_HIDE_END -->
 </body>
 </html>
+
