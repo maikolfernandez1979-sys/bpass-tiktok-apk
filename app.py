@@ -263,6 +263,190 @@ def _bpss_extract_carousel_all(url):
     return title, photos
 # === BPSS_CAROUSEL_FALLBACK_END ===
 
+# === BPSS_CAROUSEL_SOLUCION_START ===
+_BPSS_MOBILE_UA = {
+    "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+    "Referer": "https://www.tiktok.com/",
+    "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
+}
+
+def _bpss_resolve_tiktok_url(raw_url):
+    u = (raw_url or "").strip()
+    if not u:
+        return u
+    for hdrs in (UA_HEADERS, _BPSS_MOBILE_UA):
+        try:
+            r = requests.get(u, headers=hdrs, allow_redirects=True, timeout=18, stream=True)
+            final_u = r.url or u
+            r.close()
+            if final_u and final_u != u:
+                return final_u
+        except Exception:
+            pass
+    return u
+
+def _bpss_collect_carousel_from_obj(obj, out_list, title_ref):
+    if isinstance(obj, dict):
+        if not title_ref[0]:
+            for tk in ("desc", "description", "title"):
+                tv = obj.get(tk)
+                if isinstance(tv, str) and tv.strip():
+                    title_ref[0] = tv.strip()
+                    break
+
+        if "imagePost" in obj and isinstance(obj["imagePost"], dict):
+            imgs = obj["imagePost"].get("images") or []
+            if isinstance(imgs, list):
+                for item in imgs:
+                    if not isinstance(item, dict):
+                        continue
+                    for ck in ("imageURL", "displayImage"):
+                        c = item.get(ck)
+                        if isinstance(c, dict):
+                            ulist = c.get("urlList") or []
+                            if isinstance(ulist, list) and ulist:
+                                for cand in reversed(ulist):
+                                    if isinstance(cand, str) and cand.startswith("http"):
+                                        if is_safe_media_url(cand) and cand not in out_list:
+                                            out_list.append(cand)
+                                            break
+
+        for v in obj.values():
+            _bpss_collect_carousel_from_obj(v, out_list, title_ref)
+    elif isinstance(obj, list):
+        for item in obj:
+            _bpss_collect_carousel_from_obj(item, out_list, title_ref)
+
+def _bpss_extract_carousel_solucion(url):
+    resolved = _bpss_resolve_tiktok_url(url)
+    photos = []
+    title_ref = [""]
+    last_reason = ""
+
+    def add_img(candidate):
+        if not isinstance(candidate, str):
+            return
+        c = candidate.replace("\\u002F", "/").replace("\\/", "/").replace("&amp;", "&").strip()
+        if not c.startswith("http"):
+            return
+        low = c.lower()
+        if any(bad in low for bad in ("avatar", "1652", "musically_maliva_obj/1652", ".mp4", ".mp3", ".m3u8", ".js", ".css")):
+            return
+        if is_safe_media_url(c) and c not in photos:
+            photos.append(c)
+
+    for target_u in (resolved, url):
+        if photos:
+            break
+        for hdrs in (UA_HEADERS, _BPSS_MOBILE_UA):
+            if photos:
+                break
+            try:
+                resp = requests.get(target_u, headers=hdrs, timeout=22, allow_redirects=True)
+                if not resp.ok:
+                    last_reason = f"TikTok respondio HTTP {resp.status_code}"
+                    continue
+                html_txt = resp.text or ""
+                if not title_ref[0]:
+                    m_t = re.search(r"<title[^>]*>(.*?)</title>", html_txt, flags=re.I | re.S)
+                    if m_t:
+                        tc = " ".join(m_t.group(1).split()).strip()
+                        if tc and "tiktok" not in tc.lower():
+                            title_ref[0] = tc
+
+                for script_pat in (
+                    r'<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>',
+                    r'<script id="SIGI_STATE"[^>]*>(.*?)</script>',
+                ):
+                    m_s = re.search(script_pat, html_txt, flags=re.S)
+                    if m_s:
+                        try:
+                            parsed = json.loads(m_s.group(1).strip())
+                            _bpss_collect_carousel_from_obj(parsed, photos, title_ref)
+                        except Exception:
+                            pass
+                    if photos:
+                        break
+
+                if not photos:
+                    raw_matches = re.findall(r'https?:\\?/\\?/[^"\'<>\\s]+', html_txt)
+                    for ru in raw_matches:
+                        clean_u = ru.replace("\\/", "/").replace("\\u002F", "/").replace("&amp;", "&").strip('"\'')
+                        low_u = clean_u.lower()
+                        if any(ext in low_u for ext in (".jpeg", ".jpg", ".webp", ".png")):
+                            if any(tag in low_u for tag in ("tos-useast", "tos-maliva", "p16-sign", "p19-sign", "p77-sign", "tiktokcdn")):
+                                add_img(clean_u)
+            except Exception as exc:
+                last_reason = str(exc)
+
+    if not photos:
+        for target_u in (resolved, url):
+            if photos:
+                break
+            try:
+                proc = subprocess.run(
+                    ["gallery-dl", "--dump-json", "--no-download", target_u],
+                    capture_output=True,
+                    text=True,
+                    timeout=40,
+                )
+                if proc.returncode == 0 and proc.stdout:
+                    for line in proc.stdout.splitlines():
+                        line = line.strip()
+                        if not line:
+                            continue
+                        try:
+                            obj = json.loads(line)
+                        except Exception:
+                            continue
+                        if isinstance(obj, list) and len(obj) >= 2:
+                            kind = obj[0]
+                            payload = obj[1]
+                            extra = obj[2] if len(obj) >= 3 else None
+                            if kind == 2:
+                                if isinstance(payload, str):
+                                    add_img(payload)
+                                if isinstance(extra, str):
+                                    add_img(extra)
+                                if isinstance(extra, dict):
+                                    for k in ("url", "display_url", "image_url", "src"):
+                                        add_img(extra.get(k))
+                            elif isinstance(payload, dict) and not title_ref[0]:
+                                for k in ("description", "title", "post_id"):
+                                    if payload.get(k):
+                                        title_ref[0] = str(payload.get(k))
+                                        break
+                elif proc.stderr and not last_reason:
+                    last_reason = proc.stderr.strip().splitlines()[-1][:140]
+            except Exception as exc:
+                if not last_reason:
+                    last_reason = str(exc)
+
+    if not photos:
+        try:
+            import yt_dlp
+            ydl_opts = {"quiet": True, "no_warnings": True, "skip_download": True, "noplaylist": True}
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                info = ydl.extract_info(resolved, download=False) or {}
+            if not title_ref[0] and info.get("title"):
+                title_ref[0] = str(info.get("title"))
+            for entry in (info.get("entries") or []):
+                if isinstance(entry, dict):
+                    add_img(entry.get("url"))
+                    add_img(entry.get("thumbnail"))
+            for fmt in (info.get("formats") or []):
+                if isinstance(fmt, dict):
+                    ext = str(fmt.get("ext") or "").lower()
+                    if ext in ("jpg", "jpeg", "png", "webp"):
+                        add_img(fmt.get("url"))
+        except Exception as exc:
+            if not last_reason:
+                last_reason = str(exc)
+
+    final_title = safe_slug(title_ref[0], "bpss_tiktok_fotos")
+    return final_title, photos, last_reason
+# === BPSS_CAROUSEL_SOLUCION_END ===
+
 @app.route("/")
 def index():
     return render_template("index.html")
@@ -280,7 +464,7 @@ def api_inspect():
     if not is_valid_tiktok_url(url):
         return jsonify({"ok": False, "error": "Ingresa un enlace valido de TikTok."}), 400
 
-    title, photos = _bpss_extract_carousel_all(url)
+    title, photos, _err_reason = _bpss_extract_carousel_solucion(url)
 
     if photos:
         return jsonify({
@@ -291,7 +475,7 @@ def api_inspect():
             "photos": photos,
         })
 
-    return jsonify({"ok": False, "error": "No se detectaron fotos ni carrusel en este enlace."}), 404
+    return jsonify({"ok": False, "error": f"No se detectaron fotos ni carrusel en este enlace. ({_err_reason})" if _err_reason else "No se detectaron fotos ni carrusel en este enlace."}), 404
 
 
 @app.route("/api/download", methods=["POST"])
@@ -304,9 +488,9 @@ def api_download():
         return jsonify({"ok": False, "error": "Pega un enlace valido de TikTok."}), 400
 
     if fmt in ("photo", "photos", "carousel", "images"):
-        title, photos = _bpss_extract_carousel_all(url)
+        title, photos, _err_reason = _bpss_extract_carousel_solucion(url)
         if not photos:
-            return jsonify({"ok": False, "error": "No se encontraron fotos o carrusel en ese enlace."}), 404
+            return jsonify({"ok": False, "error": f"No se encontraron fotos o carrusel en ese enlace. ({_err_reason})" if _err_reason else "No se encontraron fotos o carrusel en ese enlace."}), 404
         return jsonify({
             "ok": True,
             "kind": "carousel" if len(photos) > 1 else "photo",
@@ -463,5 +647,6 @@ def api_preview():
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))
     app.run(host="0.0.0.0", port=port)
+
 
 
