@@ -202,6 +202,19 @@
       background: var(--accent-hover);
     }
 
+    .btn-secondary {
+      width: 100%;
+      padding: 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
     .msg-box {
       margin-top: 12px;
       padding: 11px 13px;
@@ -240,7 +253,7 @@
       <div class="bp-logo" aria-label="Logo BP">BP</div>
       <div>
         <h1 class="brand-title">BPSS Descargas</h1>
-        <p class="brand-sub">Enlace y formato.</p>
+        <p id="subText" class="brand-sub">Enlace y formato.</p>
       </div>
     </header>
 
@@ -271,6 +284,7 @@
       </div>
 
       <button type="submit" class="btn-primary">Iniciar Descarga</button>
+      <button id="retryBtn" type="button" class="btn-secondary" style="display:none;" onclick="reintentarConexion()">Reintentar conexion</button>
     </form>
 
     <div id="msgBox" class="msg-box"></div>
@@ -280,6 +294,7 @@
     const THEME_KEY = "bpss_theme_mode";
     const MOON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
     const SUN_SVG  = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>';
+    const IS_OFFLINE = window.location.protocol === "file:";
 
     function applyTheme(mode) {
       const cleanMode = mode === "light" ? "light" : "dark";
@@ -340,12 +355,25 @@
       box.textContent = text;
     }
 
+    function reintentarConexion() {
+      if (window.AndroidBridge && typeof window.AndroidBridge.retryLoad === "function") {
+        window.AndroidBridge.retryLoad();
+      } else {
+        location.reload();
+      }
+    }
+
     function handleSubmit(ev) {
       const input = document.getElementById("urlInput");
       const val = input ? input.value.trim() : "";
       if (!val) {
         ev.preventDefault();
         showMsg("err", "Pega o escribe un enlace de TikTok antes de descargar.");
+        return false;
+      }
+      if (IS_OFFLINE) {
+        ev.preventDefault();
+        showMsg("err", "Error: debes conectarte a internet para descargar.");
         return false;
       }
       showMsg("ok", "Procesando solicitud...");
@@ -357,6 +385,13 @@
       try { saved = localStorage.getItem(THEME_KEY) || "dark"; } catch (e) {}
       applyTheme(saved);
       syncUrlButton();
+      if (IS_OFFLINE) {
+        const sub = document.getElementById("subText");
+        const retry = document.getElementById("retryBtn");
+        if (sub) sub.textContent = "Sin conexion a internet.";
+        if (retry) retry.style.display = "block";
+        showMsg("err", "Sin conexion en los primeros 5 segundos.");
+      }
     });
   </script>
 </body>
