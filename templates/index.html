@@ -228,7 +228,7 @@
           <div class="brand-sub">Alta resolución · Liquid Glass</div>
         </div>
       </div>
-      <button type="button" class="pill-btn" id="themeToggle" onclick="toggleTheme()"> / </button>
+      <button type="button" class="pill-btn" id="themeToggle" onclick="toggleTheme()">/ </button>
     </header>
 
     <main class="liquid-glass card">
@@ -241,8 +241,7 @@
       <input id="videoUrl" class="url-box" type="url" placeholder="Pega aquí el enlace de TikTok..." autocomplete="off" oninput="detectLink()" />
 
       <div class="utility-row">
-        <button type="button" class="btn" id="pasteBtn" onclick="pasteLink()"> Pegar</button>
-        <button type="button" class="btn" id="clearBtn" onclick="clearLink()"> Borrar</button>
+        <button type="button" id="pasteClearBtn" class="btn-url-action">Pegar / Borrar</button>
       </div>
 
       <div class="download-grid">
@@ -254,12 +253,10 @@
         </button>
       </div>
 
-      <div class="status-box" id="statusBox">Listo: pega un enlace o toca Pegar para empezar.</div>
+      
     </main>
 
-    <section class="liquid-glass reels-card">
-      <div class="reels-top">
-        <div class="reels-title"> Ganchos para Reels (sin #9)</div>
+    
         <div class="reels-actions">
           <button type="button" class="pill-btn" onclick="copyCurrentHook()">Copiar</button>
           <button type="button" class="pill-btn" onclick="nextHook()">Siguiente</button>
@@ -352,7 +349,7 @@
       const val = document.getElementById("videoUrl").value.trim();
       const status = document.getElementById("statusBox");
       if (!val) {
-        status.textContent = "Listo: pega un enlace o toca Pegar para empezar.";
+        status.textContent = "";
         return;
       }
       if (/tiktok\.com/i.test(val)) {
