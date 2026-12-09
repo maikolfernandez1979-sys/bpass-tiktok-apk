@@ -461,8 +461,77 @@
 })();
 </script>
 <!-- BPSS_DIRECT_DL_END -->
+<!-- BPSS_COVER_PREVIEW_START -->
+<div id="bpssCoverBox" style="display:none;margin-top:14px;text-align:center;">
+  <div id="bpssCoverTitle" style="font-size:12px;opacity:0.85;margin-bottom:8px;word-break:break-word;"></div>
+  <img id="bpssCoverImg" src="" alt="Portada del video" style="max-width:100%;max-height:260px;border-radius:12px;object-fit:cover;border:1px solid rgba(255,255,255,0.18);" />
+</div>
+<script>
+(() => {
+  const box = document.getElementById("bpssCoverBox");
+  const img = document.getElementById("bpssCoverImg");
+  const ttl = document.getElementById("bpssCoverTitle");
+  if (!box || !img) return;
+
+  window.bpssShowCover = function(thumbUrl, titleText) {
+    if (!thumbUrl) return;
+    img.src = thumbUrl;
+    if (ttl && titleText) ttl.textContent = titleText;
+    box.style.display = "block";
+  };
+
+  const urlInput = document.querySelector('input[type="url"], input[name="url"], #url');
+  let lastChecked = "";
+  let timer = null;
+
+  async function fetchPreview(u) {
+    if (!u || !u.includes("tiktok") || u === lastChecked) return;
+    lastChecked = u;
+    try {
+      const r = await fetch("/api/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: u })
+      });
+      const d = await r.json();
+      if (d && d.ok && d.thumbnail) {
+        window.bpssShowCover(d.thumbnail, d.title || "");
+      }
+    } catch (e) {}
+  }
+
+  if (urlInput) {
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => fetchPreview(urlInput.value.trim()), 450);
+    };
+    urlInput.addEventListener("input", schedule);
+    urlInput.addEventListener("paste", schedule);
+    urlInput.addEventListener("change", () => fetchPreview(urlInput.value.trim()));
+  }
+
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async (...args) => {
+    const resp = await origFetch(...args);
+    try {
+      const reqUrl = typeof args[0] === "string" ? args[0] : (args[0] && args[0].url) || "";
+      if (reqUrl.includes("/api/download") || reqUrl.includes("/api/inspect")) {
+        const clone = resp.clone();
+        const data = await clone.json().catch(() => null);
+        if (data && data.ok) {
+          const thumb = data.thumbnail || (Array.isArray(data.photos) && data.photos[0]) || "";
+          if (thumb) window.bpssShowCover(thumb, data.title || "");
+        }
+      }
+    } catch (e) {}
+    return resp;
+  };
+})();
+</script>
+<!-- BPSS_COVER_PREVIEW_END -->
 </body>
 </html>
+
 
 
 

@@ -1,3 +1,45 @@
+﻿# === BPSS_CAROUSEL_FALLBACK_START ===
+def _bpss_pick_thumbnail(info_obj):
+    if not isinstance(info_obj, dict):
+        return ""
+    thumb = info_obj.get("thumbnail") or ""
+    if isinstance(thumb, str) and thumb.startswith("http") and is_safe_media_url(thumb):
+        return thumb
+    thumbs = info_obj.get("thumbnails")
+    if isinstance(thumbs, list) and thumbs:
+        for t in reversed(thumbs):
+            if isinstance(t, dict):
+                tu = t.get("url") or ""
+                if isinstance(tu, str) and tu.startswith("http") and is_safe_media_url(tu):
+                    return tu
+    return ""
+
+def _bpss_extract_ytdlp_images(url):
+    imgs = []
+    title_out = ""
+    try:
+        import yt_dlp
+        ydl_opts = {"quiet": True, "no_warnings": True, "skip_download": True, "noplaylist": True}
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(url, download=False) or {}
+        title_out = str(info.get("title") or "")
+        for entry in (info.get("entries") or []):
+            if isinstance(entry, dict):
+                for key in ("url", "thumbnail"):
+                    val = entry.get(key)
+                    if isinstance(val, str) and val.startswith("http") and is_safe_media_url(val) and val not in imgs:
+                        imgs.append(val)
+        for fmt in (info.get("formats") or []):
+            if isinstance(fmt, dict):
+                fu = fmt.get("url") or ""
+                ext = str(fmt.get("ext") or "").lower()
+                if isinstance(fu, str) and ext in ("jpg", "jpeg", "png", "webp") and is_safe_media_url(fu) and fu not in imgs:
+                    imgs.append(fu)
+    except Exception:
+        pass
+    return title_out, imgs
+# === BPSS_CAROUSEL_FALLBACK_END ===
+
 import json
 import os
 import re
@@ -310,6 +352,29 @@ def serve_root_logo():
     if os.path.isfile(logo_file):
         return send_file(logo_file, mimetype="image/png")
     return jsonify({"ok": False, "error": "Logo no encontrado"}), 404
+
+
+
+@app.route("/api/preview", methods=["POST"])
+def api_preview():
+    data = request.get_json(silent=True) or {}
+    url = (data.get("url") or "").strip()
+    if not is_valid_tiktok_url(url):
+        return jsonify({"ok": False, "error": "Ingresa un enlace valido de TikTok."}), 400
+    try:
+        import yt_dlp
+        ydl_opts = {"quiet": True, "no_warnings": True, "skip_download": True, "noplaylist": True}
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(url, download=False) or {}
+        title = safe_slug(info.get("title") or "", "bpss_tiktok")
+        thumb = _bpss_pick_thumbnail(info)
+        return jsonify({
+            "ok": True,
+            "title": title,
+            "thumbnail": thumb,
+        })
+    except Exception as exc:
+        return jsonify({"ok": False, "error": f"No se pudo obtener vista previa: {str(exc)}"}), 400
 
 
 if __name__ == "__main__":
