@@ -30,172 +30,403 @@ DOWNLOAD_DIRS = [
 ]
 
 HTML_PAGE = """<!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>bpss tiktok</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b14' stroke='%23ef4444' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%233b82f6' stroke-width='4'/%3E%3Cpath d='M22 24h20M32 24v22' stroke='%23ffffff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <title>BPSS Descargas</title>
   <style>
-    * { box-sizing: border-box; }
-    @keyframes ttPan {
-      0% { transform: scale(1.04) translate3d(0, 0, 0); }
-      50% { transform: scale(1.10) translate3d(-14px, -10px, 0); }
-      100% { transform: scale(1.04) translate3d(0, 0, 0); }
+    :root[data-theme="dark"] {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #1f2937;
+      --border: #283548;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-text: #ffffff;
+      --err-bg: rgba(220, 38, 38, 0.14);
+      --err-border: rgba(248, 113, 113, 0.45);
+      --err-text: #fecaca;
+      --ok-bg: rgba(22, 163, 74, 0.14);
+      --ok-border: rgba(74, 222, 128, 0.45);
+      --ok-text: #bbf7d0;
+      --logo-bg: linear-gradient(135deg, #1d4ed8, #0f172a);
+      --logo-border: #3b82f6;
+      --logo-text: #ffffff;
+      --shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
     }
+
+    :root[data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-text: #ffffff;
+      --err-bg: rgba(220, 38, 38, 0.10);
+      --err-border: rgba(220, 38, 38, 0.35);
+      --err-text: #991b1b;
+      --ok-bg: rgba(22, 163, 74, 0.10);
+      --ok-border: rgba(22, 163, 74, 0.35);
+      --ok-text: #166534;
+      --logo-bg: linear-gradient(135deg, #1e3a8a, #2563eb);
+      --logo-border: #1d4ed8;
+      --logo-text: #ffffff;
+      --shadow: 0 12px 28px rgba(15, 23, 42, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
     body {
       margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
       min-height: 100vh;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      color: #f8fafc;
-      background: #070b14;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      padding: 18px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .card {
       position: relative;
-      overflow-x: hidden;
-    }
-    .tt-bg {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      background-image: url("https://encrypted-tbn0.gstatic.com/licensed-image?q=tbn:ANd9GcR-dmf876eLYE8kqVyFFNHPBEW__WFKTCSlr0ZsxgZY-F3T2ZTcNMAm5q_Be_EDDDu4gxz3xYYYjfYFBxs");
-      background-size: cover;
-      background-position: center 20%;
-      opacity: 0.36;
-      animation: ttPan 15s ease-in-out infinite;
-    }
-    .tt-shade {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      background: linear-gradient(180deg, rgba(7, 11, 20, 0.72) 0%, rgba(7, 11, 20, 0.92) 100%);
-    }
-    .tt-card {
-      position: relative;
-      z-index: 1;
       width: 100%;
-      max-width: 560px;
-      background: rgba(12, 18, 34, 0.90);
-      border: 1px solid rgba(59, 130, 246, 0.55);
-      border-top: 4px solid #ef4444;
-      border-radius: 16px;
-      padding: 26px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
     }
-    .tt-top {
+
+    .theme-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .theme-btn svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .brand-header {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 12px;
-      margin-bottom: 14px;
-    }
-    .tt-thumb {
-      width: 64px;
-      height: 64px;
-      border-radius: 10px;
-      object-fit: cover;
-      object-position: top center;
-      border: 2px solid #ef4444;
-      flex-shrink: 0;
-    }
-    h1 { margin: 0; font-size: 30px; line-height: 1.1; }
-    p.sub { margin: 0 0 20px; color: #cbd5e1; font-size: 14px; line-height: 1.5; }
-    label { display: block; font-size: 13px; font-weight: 600; color: #93c5fd; margin-bottom: 8px; }
-    input[type="url"], select {
-      width: 100%;
-      padding: 13px 14px;
-      border-radius: 10px;
-      border: 1px solid rgba(59, 130, 246, 0.45);
-      background: rgba(12, 18, 34, 0.94);
-      color: #ffffff;
-      font-size: 14px;
+      padding-right: 48px;
       margin-bottom: 16px;
     }
-    button {
+
+    .bp-logo {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: var(--logo-bg);
+      border: 1.5px solid var(--logo-border);
+      color: var(--logo-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: 1px;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    .brand-sub {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .field-wrap {
+      margin-bottom: 14px;
+    }
+
+    input[type="url"],
+    select {
       width: 100%;
-      padding: 14px 18px;
-      border: none;
-      border-radius: 10px;
+      padding: 12px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    input[type="url"] {
+      margin-bottom: 8px;
+    }
+
+    input[type="url"]:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-clip {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      border: 0;
+      border-radius: 11px;
+      background: var(--accent);
+      color: var(--accent-text);
       font-size: 15px;
       font-weight: 700;
-      color: #ffffff;
       cursor: pointer;
-      background: linear-gradient(135deg, #2563eb 0%, #ef4444 100%);
+      margin-top: 6px;
     }
-    #status { margin-top: 18px; font-size: 14px; line-height: 1.5; min-height: 22px; }
-    .download-link {
-      display: inline-block;
-      margin-top: 10px;
-      padding: 10px 14px;
-      border-radius: 8px;
-      background: rgba(37, 99, 235, 0.28);
-      border: 1px solid rgba(147, 197, 253, 0.5);
-      color: #ffffff;
-      text-decoration: none;
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
       font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .msg-box {
+      margin-top: 12px;
+      padding: 11px 13px;
+      border-radius: 11px;
+      font-size: 13px;
+      line-height: 1.4;
+      display: none;
+    }
+
+    .msg-box.err {
+      display: block;
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-text);
+    }
+
+    .msg-box.ok {
+      display: block;
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-border);
+      color: var(--ok-text);
     }
   </style>
 </head>
 <body>
-  <div class="tt-bg" aria-hidden="true"></div>
-  <div class="tt-shade" aria-hidden="true"></div>
-  <main class="tt-card">
-    <div class="tt-top">
+  <main class="card">
+    <button
+      id="themeToggle"
+      type="button"
+      class="theme-btn"
+      aria-label="Cambiar tema"
+      onclick="toggleTheme()"
+    ></button>
+
+    <header class="brand-header">
+      <div class="bp-logo" aria-label="Logo BP">BP</div>
       <div>
-          <h1>bpss tiktok</h1>
+        <h1 class="brand-title">BPSS Descargas</h1>
+        <p id="subText" class="brand-sub">Enlace y formato.</p>
       </div>
-      <img class="tt-thumb" src="https://encrypted-tbn0.gstatic.com/licensed-image?q=tbn:ANd9GcR-dmf876eLYE8kqVyFFNHPBEW__WFKTCSlr0ZsxgZY-F3T2ZTcNMAm5q_Be_EDDDu4gxz3xYYYjfYFBxs" alt="Jovenes Titanes" />
-    </div>
-    <p class="sub">Enlace y formato.</p>
-    <form id="dlForm">
-      <label for="url">Enlace de TikTok</label>
-      <input id="url" name="url" type="url" placeholder="https://www.tiktok.com/@usuario/video/..." required />
-      <label for="formato">Formato de salida</label>
-      <select id="formato" name="formato">
-        <option value="video">Video HD sin marca de agua (MP4)</option>
-        <option value="audio">Solo audio de alta calidad (MP3)</option>
-      </select>
-      <button type="submit" id="btnSubmit">Iniciar Descarga</button>
+    </header>
+
+    <form id="dlForm" method="POST" action="/download" onsubmit="return handleSubmit(event)">
+      <div class="field-wrap">
+        <label for="urlInput">Enlace de TikTok</label>
+        <input
+          id="urlInput"
+          name="url"
+          type="url"
+          placeholder="https://www.tiktok.com/@usuario/video/..."
+          oninput="syncUrlButton()"
+        />
+        <button
+          id="clipActionBtn"
+          type="button"
+          class="btn-clip"
+          onclick="handleClipboardButton()"
+        >Pegar URL</button>
+      </div>
+
+      <div class="field-wrap">
+        <label for="formatSelect">Formato de salida</label>
+        <select id="formatSelect" name="format">
+          <option value="mp4">Video HD sin marca de agua (MP4)</option>
+          <option value="mp3">Audio (MP3)</option>
+        </select>
+      </div>
+
+      <button id="submitBtn" type="submit" class="btn-primary">Iniciar Descarga</button>
+      <button id="retryBtn" type="button" class="btn-secondary" style="display:none;" onclick="reintentarConexion()">Reintentar conexion</button>
     </form>
-    <div id="status"></div>
+
+    <div id="msgBox" class="msg-box"></div>
   </main>
+
   <script>
-    const form = document.getElementById("dlForm");
-    const statusEl = document.getElementById("status");
-    const btnEl = document.getElementById("btnSubmit");
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const url = document.getElementById("url").value.trim();
-      const formato = document.getElementById("formato").value;
-      if (!url) return;
-      btnEl.disabled = true;
-      statusEl.innerHTML = "Procesando enlace...";
-      try {
-        const res = await fetch("/api/download", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url, formato })
-        });
-        const data = await res.json();
-        if (!res.ok || !data.ok) {
-          statusEl.innerHTML = "Error: " + ((data.error || "").includes("10231") ? "TikTok bloqueo la solicitud desde el servidor (codigo 10231). Revisa el enlace o configura TIKTOK_COOKIES_B64." : (data.error || "No se pudo completar la descarga."));
-        } else if (data.download_url) {
-          statusEl.innerHTML = "Listo: <a class='download-link' href='" + data.download_url + "'>Descargar archivo</a>";
-        } else {
-          statusEl.innerHTML = "Completado.";
+    const THEME_KEY = "bpss_theme_mode";
+    const MOON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+    const SUN_SVG  = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>';
+    const IS_OFFLINE = window.location.protocol === "file:" || navigator.onLine === false;
+
+    function applyTheme(mode) {
+      const cleanMode = mode === "light" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", cleanMode);
+      const btn = document.getElementById("themeToggle");
+      if (btn) {
+        btn.innerHTML = cleanMode === "dark" ? MOON_SVG : SUN_SVG;
+        btn.setAttribute("title", cleanMode === "dark" ? "Modo oscuro (cambiar a claro)" : "Modo claro (cambiar a oscuro)");
+      }
+      try { localStorage.setItem(THEME_KEY, cleanMode); } catch (e) {}
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute("data-theme") || "dark";
+      applyTheme(current === "dark" ? "light" : "dark");
+    }
+
+    function syncUrlButton() {
+      const input = document.getElementById("urlInput");
+      const btn = document.getElementById("clipActionBtn");
+      if (!input || !btn) return;
+      btn.textContent = input.value.trim().length > 0 ? "Borrar URL" : "Pegar URL";
+    }
+
+    function handleClipboardButton() {
+      const input = document.getElementById("urlInput");
+      if (!input) return;
+
+      if (input.value.trim().length > 0) {
+        input.value = "";
+        syncUrlButton();
+        return;
+      }
+
+      if (window.AndroidBridge && typeof window.AndroidBridge.getClipboardText === "function") {
+        const clipText = window.AndroidBridge.getClipboardText();
+        if (clipText && clipText.trim().length > 0) {
+          input.value = clipText.trim();
+          syncUrlButton();
+          return;
         }
-      } catch (err) {
-        statusEl.innerHTML = "Error de red al conectar con el servidor.";
-      } finally {
-        btnEl.disabled = false;
+      }
+
+      if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
+        navigator.clipboard.readText().then(txt => {
+          if (txt && txt.trim().length > 0) {
+            input.value = txt.trim();
+            syncUrlButton();
+          }
+        }).catch(() => {});
+      }
+    }
+
+    function showMsg(type, text) {
+      const box = document.getElementById("msgBox");
+      if (!box) return;
+      box.className = "msg-box " + type;
+      box.textContent = text;
+    }
+
+    function reintentarConexion() {
+      if (window.AndroidBridge && typeof window.AndroidBridge.retryLoad === "function") {
+        window.AndroidBridge.retryLoad();
+      } else {
+        location.reload();
+      }
+    }
+
+    function handleSubmit(ev) {
+      if (IS_OFFLINE || navigator.onLine === false) {
+        ev.preventDefault();
+        showMsg("err", "No hay conexion a internet.");
+        return false;
+      }
+      const input = document.getElementById("urlInput");
+      const val = input ? input.value.trim() : "";
+      if (!val) {
+        ev.preventDefault();
+        showMsg("err", "Pega o escribe un enlace de TikTok antes de descargar.");
+        return false;
+      }
+      showMsg("ok", "Procesando solicitud...");
+      return true;
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      let saved = "dark";
+      try { saved = localStorage.getItem(THEME_KEY) || "dark"; } catch (e) {}
+      applyTheme(saved);
+      syncUrlButton();
+      if (IS_OFFLINE) {
+        const sub = document.getElementById("subText");
+        const retry = document.getElementById("retryBtn");
+        if (sub) sub.textContent = "No hay conexion a internet.";
+        if (retry) retry.style.display = "block";
+        showMsg("err", "No hay conexion a internet.");
       }
     });
   </script>
 </body>
-</html>
-"""
+</html>"""
 
 
 
