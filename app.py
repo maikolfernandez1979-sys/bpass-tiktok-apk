@@ -303,6 +303,15 @@ def not_found(_err):
     return render_template("404.html"), 404
 
 
+
+@app.route("/logo.png")
+def serve_root_logo():
+    logo_file = os.path.join(BASE_DIR, "logo.png")
+    if os.path.isfile(logo_file):
+        return send_file(logo_file, mimetype="image/png")
+    return jsonify({"ok": False, "error": "Logo no encontrado"}), 404
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))
     app.run(host="0.0.0.0", port=port)
