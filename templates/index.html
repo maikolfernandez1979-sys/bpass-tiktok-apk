@@ -138,7 +138,8 @@
     </div>
 
     <section id="resultBox" class="result-box" aria-live="polite"></section>
-    <a id="apkDownloadBtn" href="https://github.com/bpss-tiktoks/bpss-tiktoks/releases/latest/download/BPASS%20-%20TIKTOK.apk" download="BPASS - TIKTOK.apk" style="display:block;text-align:center;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.16);color:#f3f6fc;text-decoration:none;font-size:13px;font-weight:700;">Descargar BPASS - TIKTOK APK</a>
+    <a id="apkDownloadBtn" href="/static/BPASS%20-%20TIKTOK.apk" download="BPASS - TIKTOK.apk" style="display:block;text-align:center;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.16);color:#f3f6fc;text-decoration:none;font-size:13px;font-weight:700;">Descargar BPASS - TIKTOK APK</a>
+    
     
   </main>
 
@@ -337,5 +338,17 @@
     syncButton();
   })();
   </script>
+<script>
+(function() {
+  var btn = document.getElementById("apkDownloadBtn");
+  if (!btn) return;
+  var params = new URLSearchParams(window.location.search);
+  var ua = navigator.userAgent || "";
+  var isApp = params.get("app") === "1" || ua.indexOf("BPASS_APP") !== -1;
+  if (isApp) {
+    btn.style.display = "none";
+  }
+})();
+</script>
 </body>
 </html>
