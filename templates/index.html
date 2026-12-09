@@ -211,123 +211,121 @@
   </main>
 
   <script>
-    const htmlEl = document.documentElement;
-const urlInput = document.getElementById("urlInput");
-    const smartBtn = document.getElementById("smartActionBtn");
+  (function () {
+    const urlInput = document.getElementById("urlInput") || document.querySelector("input[type='text'], input[type='url'], input");
+    const pasteClearBtn = document.getElementById("pasteClearBtn") || document.getElementById("pasteBtn");
+    const downloadVideoBtn = document.getElementById("downloadVideoBtn");
+    const downloadAudioBtn = document.getElementById("downloadAudioBtn");
     const resultBox = document.getElementById("resultBox");
-applyTheme(localStorage.getItem("") || "dark");
-function syncSmartButton() {
-      const hasText = urlInput.value.trim().length > 0;
-      if (hasText) {
-        smartBtn.textContent = "Borrar";
-        smartBtn.classList.add("is-clear");
-      } else {
-        smartBtn.textContent = "Pegar";
-        smartBtn.classList.remove("is-clear");
-      }
+
+    function showStatus(msg) {
+      if (!resultBox) return;
+      resultBox.style.display = "block";
+      resultBox.classList.add("show");
+      resultBox.textContent = msg;
     }
 
-    urlInput.addEventListener("input", syncSmartButton);
+    function syncPasteClearButton() {
+      if (!pasteClearBtn || !urlInput) return;
+      const hasText = urlInput.value.trim().length > 0;
+      pasteClearBtn.textContent = hasText ? "Borrar" : "Pegar";
+    }
 
-    smartBtn.addEventListener("click", async () => {
-      if (urlInput.value.trim().length > 0) {
-        urlInput.value = "";
-        resultBox.classList.remove("show");
-        resultBox.textContent = "";
-        syncSmartButton();
-        urlInput.focus();
-        return;
-      }
-      try {
-        const text = await navigator.clipboard.readText();
-        if (text) {
-          urlInput.value = text.trim();
-          syncSmartButton();
+    if (urlInput) {
+      urlInput.addEventListener("input", syncPasteClearButton);
+      urlInput.addEventListener("change", syncPasteClearButton);
+    }
+
+    if (pasteClearBtn && urlInput) {
+      pasteClearBtn.addEventListener("click", async function (e) {
+        e.preventDefault();
+        if (urlInput.value.trim().length > 0) {
+          urlInput.value = "";
+          urlInput.focus();
+          syncPasteClearButton();
+          return;
         }
-      } catch (_) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            const clip = await navigator.clipboard.readText();
+            if (clip) {
+              urlInput.value = clip.trim();
+              syncPasteClearButton();
+              return;
+            }
+          }
+        } catch (_) {}
         urlInput.focus();
-      }
-    });
+        showStatus("Toca el campo y pega el enlace manualmente.");
+      });
+    }
 
-    async function handleAction(kind) {
+    async function startDownload(kind) {
       if (!navigator.onLine) {
-        if (typeof syncConnectionState === "function") syncConnectionState();
-        resultBox.classList.add("show");
-        resultBox.textContent = "No hay conexión";
+        showStatus("No hay conexión");
         return;
       }
-
-      const link = urlInput.value.trim();
+      const link = urlInput ? urlInput.value.trim() : "";
       if (!link) {
-        urlInput.focus();
-        resultBox.classList.add("show");
-        resultBox.textContent = "Primero pega o escribe un enlace de TikTok.";
+        if (urlInput) urlInput.focus();
+        showStatus("Pega o escribe un enlace de TikTok primero.");
         return;
       }
 
-      const labelTipo = kind === "audio" ? "audio" : "video";
-      resultBox.classList.add("show");
-      resultBox.textContent = `Obteniendo ${labelTipo}...`;
+      const tipoLabel = kind === "audio" ? "audio" : "video";
+      showStatus("Preparando " + tipoLabel + "...");
 
       try {
-        const res = await fetch("/api/download", {
+        const resp = await fetch("/api/download", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ url: link, format: kind })
         });
-        const data = await res.json().catch(() => ({}));
-        const target = data.download_url || data.url;
+        const data = await resp.json().catch(function () { return {}; });
+        const rawUrl = data.download_url || data.url;
 
-        if (res.ok && target) {
-          const safeName = String(data.title || `bpss_tiktok_${kind}`)
-            .replace(/[^a-zA-Z0-9_-]+/g, "_")
-            .replace(/^_+|_+$/g, "") || `bpss_tiktok_${kind}`;
+        if (resp.ok && rawUrl) {
           const ext = data.ext || (kind === "audio" ? "mp3" : "mp4");
+          const baseName = String(data.title || ("bpss_tiktok_" + kind))
+            .replace(/[^A-Za-z0-9_-]+/g, "_")
+            .replace(/^_+|_+$/g, "") || ("bpss_tiktok_" + kind);
+          const fullName = baseName + "." + ext;
+          const streamHref = "/api/stream?url=" + encodeURIComponent(rawUrl) + "&filename=" + encodeURIComponent(fullName);
 
-          resultBox.innerHTML = "";
-          const wrap = document.createElement("div");
-          wrap.style.display = "flex";
-          wrap.style.alignItems = "center";
-          wrap.style.justifyContent = "space-between";
-          wrap.style.gap = "10px";
-          wrap.style.flexWrap = "wrap";
-
-          const msg = document.createElement("span");
-          msg.style.fontWeight = "600";
-          msg.textContent = data.message || "Enlace listo";
-
-          const dlLink = document.createElement("a");
-          dlLink.href = target;
-          dlLink.download = `${safeName}.${ext}`;
-          dlLink.target = "_blank";
-          dlLink.rel = "noopener noreferrer";
-          dlLink.textContent = `Descargar ${labelTipo.toUpperCase()}`;
-          dlLink.style.padding = "8px 14px";
-          dlLink.style.borderRadius = "10px";
-          dlLink.style.background = "#2563eb";
-          dlLink.style.color = "#ffffff";
-          dlLink.style.textDecoration = "none";
-          dlLink.style.fontWeight = "700";
-
-          wrap.appendChild(msg);
-          wrap.appendChild(dlLink);
-          resultBox.appendChild(wrap);
-
-          dlLink.click();
+          showStatus("Descargando " + tipoLabel + "...");
+          const a = document.createElement("a");
+          a.href = streamHref;
+          a.download = fullName;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          showStatus("Descarga iniciada: " + fullName);
         } else {
-          resultBox.textContent = data.error || data.message || "No se pudo obtener la descarga.";
+          showStatus(data.error || data.message || "No se pudo obtener el enlace de descarga.");
         }
       } catch (err) {
-        resultBox.textContent = !navigator.onLine
-          ? "No hay conexión"
-          : `Error de red: ${err.message}`;
+        showStatus(!navigator.onLine ? "No hay conexión" : ("Error: " + err.message));
       }
     }
 
-    document.getElementById("downloadVideoBtn").addEventListener("click", () => handleAction("video"));
-    document.getElementById("downloadAudioBtn").addEventListener("click", () => handleAction("audio"));
+    if (downloadVideoBtn) {
+      downloadVideoBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        startDownload("video");
+      });
+    }
 
-    syncSmartButton();
-  </script>
+    if (downloadAudioBtn) {
+      downloadAudioBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        startDownload("audio");
+      });
+    }
+
+    syncPasteClearButton();
+  })();
+</script>
 </body>
 </html>

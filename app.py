@@ -1,3 +1,4 @@
+import requests
 import os
 import subprocess
 import time
@@ -584,6 +585,36 @@ def logo_bp_png():
         with open(p_png, "rb") as f:
             return Response(f.read(), mimetype="image/png")
     return ("", 404)
+
+@app.route("/api/stream", methods=["GET"])
+def api_stream():
+    media_url = (request.args.get("url") or "").strip()
+    filename = (request.args.get("filename") or "bpss_tiktok.mp4").strip()
+    if not media_url.startswith(("http://", "https://")):
+        return jsonify({"ok": False, "error": "URL invalida"}), 400
+    try:
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            "Referer": "https://www.tiktok.com/"
+        }
+        upstream = requests.get(media_url, headers=headers, stream=True, timeout=30)
+        upstream.raise_for_status()
+        content_type = upstream.headers.get("Content-Type") or "application/octet-stream"
+
+        def generate():
+            for chunk in upstream.iter_content(chunk_size=65536):
+                if chunk:
+                    yield chunk
+
+        safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", filename) or "bpss_tiktok.mp4"
+        return Response(
+            generate(),
+            content_type=content_type,
+            headers={"Content-Disposition": f'attachment; filename="{safe_name}"'}
+        )
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"Error al descargar archivo: {str(e)}"}), 502
+
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
