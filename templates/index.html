@@ -386,6 +386,51 @@
 })();
 </script>
 <!-- BPSS_APP_HIDE_END -->
+<!-- BPSS_DIRECT_DL_START -->
+<script>
+(() => {
+  const cleanDownloadTargets = () => {
+    document.querySelectorAll("a[href]").forEach((a) => {
+      const href = a.getAttribute("href") || "";
+      const isDownloadLink = a.hasAttribute("download") || href.includes("/api/file") || href.includes("download");
+      if (isDownloadLink) {
+        a.removeAttribute("target");
+        if (!a.hasAttribute("download")) {
+          a.setAttribute("download", "");
+        }
+      }
+    });
+  };
+
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest("a[href]");
+    if (!link) return;
+    const href = link.getAttribute("href") || "";
+    const isDownloadLink = link.hasAttribute("download") || href.includes("/api/file") || href.includes("download");
+    if (!isDownloadLink) return;
+
+    link.removeAttribute("target");
+    if (!href.startsWith("http") || href.startsWith(window.location.origin)) {
+      e.preventDefault();
+      const tempA = document.createElement("a");
+      tempA.href = href;
+      tempA.download = link.getAttribute("download") || "";
+      tempA.style.display = "none";
+      document.body.appendChild(tempA);
+      tempA.click();
+      tempA.remove();
+    }
+  }, true);
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", cleanDownloadTargets);
+  } else {
+    cleanDownloadTargets();
+  }
+})();
+</script>
+<!-- BPSS_DIRECT_DL_END -->
 </body>
 </html>
+
 
