@@ -568,6 +568,23 @@ def servir_archivo_descarga(filename):
     resp.headers["Expires"] = "0"
     return resp
 
+
+@app.route("/favicon.ico", methods=["GET"])
+def favicon_bp():
+    p_ico = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "favicon.ico")
+    if os.path.exists(p_ico):
+        with open(p_ico, "rb") as f:
+            return Response(f.read(), mimetype="image/x-icon")
+    return ("", 204)
+
+@app.route("/logo-bp.png", methods=["GET"])
+def logo_bp_png():
+    p_png = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "logo-bp.png")
+    if os.path.exists(p_png):
+        with open(p_png, "rb") as f:
+            return Response(f.read(), mimetype="image/png")
+    return ("", 404)
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
