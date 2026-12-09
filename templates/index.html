@@ -169,6 +169,72 @@
     </div>
 
     <section id="resultBox" class="result-box" aria-live="polite"></section>
+<!-- BPSS_COVER_PREVIEW_START -->
+<div id="bpssCoverBox" style="display:none;margin-top:12px;text-align:center;border:1px solid var(--border);background:var(--input-bg);border-radius:16px;padding:12px;">
+  <div id="bpssCoverTitle" style="font-size:12px;color:var(--muted);margin-bottom:8px;word-break:break-word;"></div>
+  <img id="bpssCoverImg" src="" alt="Portada del contenido" style="max-width:100%;max-height:240px;border-radius:12px;object-fit:cover;display:block;margin:0 auto;" />
+</div>
+<script>
+(() => {
+  const box = document.getElementById("bpssCoverBox");
+  const img = document.getElementById("bpssCoverImg");
+  const ttl = document.getElementById("bpssCoverTitle");
+  const input = document.getElementById("urlInput");
+  if (!box || !img) return;
+
+  window.bpssShowCover = function(thumbUrl, titleText) {
+    if (!thumbUrl) return;
+    img.src = thumbUrl;
+    if (ttl && titleText) ttl.textContent = titleText;
+    box.style.display = "block";
+  };
+
+  let lastChecked = "";
+  let timer = null;
+
+  async function fetchPreview(u) {
+    if (!u || !u.includes("tiktok") || u === lastChecked) return;
+    lastChecked = u;
+    try {
+      const r = await fetch("/api/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: u })
+      });
+      const d = await r.json().catch(() => null);
+      if (d && d.ok && d.thumbnail) {
+        window.bpssShowCover(d.thumbnail, d.title || "");
+      }
+    } catch (e) {}
+  }
+
+  if (input) {
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => fetchPreview(input.value.trim()), 400);
+    };
+    ["input", "change", "paste", "keyup"].forEach((ev) => input.addEventListener(ev, schedule));
+  }
+
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async (...args) => {
+    const resp = await origFetch(...args);
+    try {
+      const reqUrl = typeof args[0] === "string" ? args[0] : (args[0] && args[0].url) || "";
+      if (reqUrl.includes("/api/download") || reqUrl.includes("/api/inspect")) {
+        const clone = resp.clone();
+        const data = await clone.json().catch(() => null);
+        if (data && data.ok) {
+          const thumb = data.thumbnail || (Array.isArray(data.photos) && data.photos[0]) || "";
+          if (thumb) window.bpssShowCover(thumb, data.title || "");
+        }
+      }
+    } catch (e) {}
+    return resp;
+  };
+})();
+</script>
+<!-- BPSS_COVER_PREVIEW_END -->
     <a id="apkDownloadBtn" href="/static/BPASS%20-%20TIKTOK.apk" download="BPASS - TIKTOK.apk" style="display:block;text-align:center;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.16);color:#f3f6fc;text-decoration:none;font-size:13px;font-weight:700;">Descargar BPASS - TIKTOK APK</a>
     
     
@@ -348,14 +414,12 @@
           a.className = "dl-link";
           a.href = data.file_url;
           a.textContent = "Guardar archivo";
-          a.target = "_blank";
           a.rel = "noopener noreferrer";
           if (data.filename) a.setAttribute("download", data.filename);
 
           box.appendChild(info);
           box.appendChild(a);
-          window.open(data.file_url, "_blank", "noopener,noreferrer");
-        }
+          }
       } catch (err) {
         renderText(!navigator.onLine ? "No hay conexion" : ("Error de red: " + err.message));
       }
@@ -461,76 +525,9 @@
 })();
 </script>
 <!-- BPSS_DIRECT_DL_END -->
-<!-- BPSS_COVER_PREVIEW_START -->
-<div id="bpssCoverBox" style="display:none;margin-top:14px;text-align:center;">
-  <div id="bpssCoverTitle" style="font-size:12px;opacity:0.85;margin-bottom:8px;word-break:break-word;"></div>
-  <img id="bpssCoverImg" src="" alt="Portada del video" style="max-width:100%;max-height:260px;border-radius:12px;object-fit:cover;border:1px solid rgba(255,255,255,0.18);" />
-</div>
-<script>
-(() => {
-  const box = document.getElementById("bpssCoverBox");
-  const img = document.getElementById("bpssCoverImg");
-  const ttl = document.getElementById("bpssCoverTitle");
-  if (!box || !img) return;
-
-  window.bpssShowCover = function(thumbUrl, titleText) {
-    if (!thumbUrl) return;
-    img.src = thumbUrl;
-    if (ttl && titleText) ttl.textContent = titleText;
-    box.style.display = "block";
-  };
-
-  const urlInput = document.querySelector('input[type="url"], input[name="url"], #url');
-  let lastChecked = "";
-  let timer = null;
-
-  async function fetchPreview(u) {
-    if (!u || !u.includes("tiktok") || u === lastChecked) return;
-    lastChecked = u;
-    try {
-      const r = await fetch("/api/preview", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: u })
-      });
-      const d = await r.json();
-      if (d && d.ok && d.thumbnail) {
-        window.bpssShowCover(d.thumbnail, d.title || "");
-      }
-    } catch (e) {}
-  }
-
-  if (urlInput) {
-    const schedule = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => fetchPreview(urlInput.value.trim()), 450);
-    };
-    urlInput.addEventListener("input", schedule);
-    urlInput.addEventListener("paste", schedule);
-    urlInput.addEventListener("change", () => fetchPreview(urlInput.value.trim()));
-  }
-
-  const origFetch = window.fetch.bind(window);
-  window.fetch = async (...args) => {
-    const resp = await origFetch(...args);
-    try {
-      const reqUrl = typeof args[0] === "string" ? args[0] : (args[0] && args[0].url) || "";
-      if (reqUrl.includes("/api/download") || reqUrl.includes("/api/inspect")) {
-        const clone = resp.clone();
-        const data = await clone.json().catch(() => null);
-        if (data && data.ok) {
-          const thumb = data.thumbnail || (Array.isArray(data.photos) && data.photos[0]) || "";
-          if (thumb) window.bpssShowCover(thumb, data.title || "");
-        }
-      }
-    } catch (e) {}
-    return resp;
-  };
-})();
-</script>
-<!-- BPSS_COVER_PREVIEW_END -->
 </body>
 </html>
+
 
 
 
