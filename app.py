@@ -35,6 +35,7 @@ HTML_PAGE = """<!DOCTYPE html>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BPSS Descargas</title>
+  <link id="favIconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='system-ui,sans-serif' font-size='26' font-weight='800' fill='%23ffffff'%3EBP%3C/text%3E%3C/svg%3E" />
   <style>
     :root[data-theme="dark"] {
       --bg: #090d16;
@@ -183,6 +184,12 @@ HTML_PAGE = """<!DOCTYPE html>
       margin-bottom: 14px;
     }
 
+    .url-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
     input[type="url"],
     select {
       width: 100%;
@@ -195,8 +202,9 @@ HTML_PAGE = """<!DOCTYPE html>
       outline: none;
     }
 
-    input[type="url"] {
-      margin-bottom: 8px;
+    .url-row input[type="url"] {
+      flex: 1;
+      min-width: 0;
     }
 
     input[type="url"]:focus,
@@ -205,8 +213,7 @@ HTML_PAGE = """<!DOCTYPE html>
     }
 
     .btn-clip {
-      width: 100%;
-      padding: 11px 14px;
+      padding: 0 14px;
       border-radius: 11px;
       border: 1px solid var(--border);
       background: var(--surface-2);
@@ -214,6 +221,8 @@ HTML_PAGE = """<!DOCTYPE html>
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .btn-primary {
@@ -291,19 +300,21 @@ HTML_PAGE = """<!DOCTYPE html>
     <form id="dlForm" method="POST" action="/download" onsubmit="return handleSubmit(event)">
       <div class="field-wrap">
         <label for="urlInput">Enlace de TikTok</label>
-        <input
-          id="urlInput"
-          name="url"
-          type="url"
-          placeholder="https://www.tiktok.com/@usuario/video/..."
-          oninput="syncUrlButton()"
-        />
-        <button
-          id="clipActionBtn"
-          type="button"
-          class="btn-clip"
-          onclick="handleClipboardButton()"
-        >Pegar URL</button>
+        <div class="url-row">
+          <input
+            id="urlInput"
+            name="url"
+            type="url"
+            placeholder="https://www.tiktok.com/@usuario/video/..."
+            oninput="syncUrlButton()"
+          />
+          <button
+            id="clipActionBtn"
+            type="button"
+            class="btn-clip"
+            onclick="handleClipboardButton()"
+          >Pegar</button>
+        </div>
       </div>
 
       <div class="field-wrap">
@@ -347,7 +358,7 @@ HTML_PAGE = """<!DOCTYPE html>
       const input = document.getElementById("urlInput");
       const btn = document.getElementById("clipActionBtn");
       if (!input || !btn) return;
-      btn.textContent = input.value.trim().length > 0 ? "Borrar URL" : "Pegar URL";
+      btn.textContent = input.value.trim().length > 0 ? "Borrar" : "Pegar";
     }
 
     function handleClipboardButton() {
