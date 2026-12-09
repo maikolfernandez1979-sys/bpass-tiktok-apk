@@ -4,288 +4,51 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BPSS Descargas</title>
-  <link id="favIconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='system-ui,sans-serif' font-size='26' font-weight='800' fill='%23ffffff'%3EBP%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='system-ui,sans-serif' font-size='26' font-weight='800' fill='%23ffffff'%3EBP%3C/text%3E%3C/svg%3E" />
   <style>
-    :root[data-theme="dark"] {
-      --bg: #090d16;
-      --surface: #111827;
-      --surface-2: #1f2937;
-      --border: #283548;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
-      --accent-text: #ffffff;
-      --err-bg: rgba(220, 38, 38, 0.14);
-      --err-border: rgba(248, 113, 113, 0.45);
-      --err-text: #fecaca;
-      --ok-bg: rgba(22, 163, 74, 0.14);
-      --ok-border: rgba(74, 222, 128, 0.45);
-      --ok-text: #bbf7d0;
-      --logo-bg: linear-gradient(135deg, #1d4ed8, #0f172a);
-      --logo-border: #3b82f6;
-      --logo-text: #ffffff;
-      --shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
-    }
-
-    :root[data-theme="light"] {
-      --bg: #f1f5f9;
-      --surface: #ffffff;
-      --surface-2: #e2e8f0;
-      --border: #cbd5e1;
-      --text: #0f172a;
-      --muted: #475569;
-      --accent: #1d4ed8;
-      --accent-hover: #1e40af;
-      --accent-text: #ffffff;
-      --err-bg: rgba(220, 38, 38, 0.10);
-      --err-border: rgba(220, 38, 38, 0.35);
-      --err-text: #991b1b;
-      --ok-bg: rgba(22, 163, 74, 0.10);
-      --ok-border: rgba(22, 163, 74, 0.35);
-      --ok-text: #166534;
-      --logo-bg: linear-gradient(135deg, #1e3a8a, #2563eb);
-      --logo-border: #1d4ed8;
-      --logo-text: #ffffff;
-      --shadow: 0 12px 28px rgba(15, 23, 42, 0.10);
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-      transition: background-color 0.2s ease, color 0.2s ease;
-    }
-
-    .card {
-      position: relative;
-      width: 100%;
-      max-width: 440px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 22px;
-      box-shadow: var(--shadow);
-      transition: background-color 0.2s ease, border-color 0.2s ease;
-    }
-
-    .theme-btn {
-      position: absolute;
-      top: 16px;
-      right: 16px;
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-
-    .theme-btn svg {
-      width: 20px;
-      height: 20px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .brand-header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding-right: 48px;
-      margin-bottom: 16px;
-    }
-
-    .bp-logo {
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
-      background: var(--logo-bg);
-      border: 1.5px solid var(--logo-border);
-      color: var(--logo-text);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 20px;
-      letter-spacing: 1px;
-      flex-shrink: 0;
-      user-select: none;
-    }
-
-    .brand-title {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: -0.2px;
-    }
-
-    .brand-sub {
-      margin: 3px 0 0;
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    label {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    .field-wrap {
-      margin-bottom: 14px;
-    }
-
-    .url-row {
-      display: flex;
-      gap: 8px;
-      align-items: stretch;
-    }
-
-    input[type="url"],
-    select {
-      width: 100%;
-      padding: 12px 13px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 14px;
-      outline: none;
-    }
-
-    .url-row input[type="url"] {
-      flex: 1;
-      min-width: 0;
-    }
-
-    input[type="url"]:focus,
-    select:focus {
-      border-color: var(--accent);
-    }
-
-    .btn-clip {
-      padding: 0 14px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .btn-primary {
-      width: 100%;
-      padding: 13px;
-      border: 0;
-      border-radius: 11px;
-      background: var(--accent);
-      color: var(--accent-text);
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      margin-top: 6px;
-    }
-
-    .btn-primary:hover {
-      background: var(--accent-hover);
-    }
-
-    .btn-secondary {
-      width: 100%;
-      padding: 12px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      margin-top: 8px;
-    }
-
-    .msg-box {
-      margin-top: 12px;
-      padding: 11px 13px;
-      border-radius: 11px;
-      font-size: 13px;
-      line-height: 1.4;
-      display: none;
-    }
-
-    .msg-box.err {
-      display: block;
-      background: var(--err-bg);
-      border: 1px solid var(--err-border);
-      color: var(--err-text);
-    }
-
-    .msg-box.ok {
-      display: block;
-      background: var(--ok-bg);
-      border: 1px solid var(--ok-border);
-      color: var(--ok-text);
-    }
+    :root[data-theme="dark"] { --bg:#090d16; --surface:#111827; --surface-2:#1f2937; --border:#283548; --text:#f3f4f6; --muted:#9ca3af; --accent:#2563eb; --accent-hover:#1d4ed8; --err-bg:rgba(220,38,38,.14); --err-border:rgba(248,113,113,.45); --err-text:#fecaca; --ok-bg:rgba(22,163,74,.14); --ok-border:rgba(74,222,128,.45); --ok-text:#bbf7d0; }
+    :root[data-theme="light"] { --bg:#f1f5f9; --surface:#ffffff; --surface-2:#e2e8f0; --border:#cbd5e1; --text:#0f172a; --muted:#475569; --accent:#1d4ed8; --accent-hover:#1e40af; --err-bg:rgba(220,38,38,.10); --err-border:rgba(220,38,38,.35); --err-text:#991b1b; --ok-bg:rgba(22,163,74,.10); --ok-border:rgba(22,163,74,.35); --ok-text:#166534; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; align-items:center; justify-content:center; padding:18px; }
+    .card { position:relative; width:100%; max-width:440px; background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:22px; }
+    .theme-btn { position:absolute; top:16px; right:16px; width:40px; height:40px; border-radius:12px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+    .theme-btn svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; }
+    .brand-header { display:flex; align-items:center; gap:12px; padding-right:48px; margin-bottom:16px; }
+    .bp-logo { width:52px; height:52px; border-radius:14px; background:linear-gradient(135deg,#1d4ed8,#0f172a); border:1.5px solid #3b82f6; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:20px; flex-shrink:0; }
+    .brand-title { margin:0; font-size:20px; font-weight:700; }
+    .brand-sub { margin:3px 0 0; font-size:13px; color:var(--muted); }
+    label { display:block; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:6px; }
+    .field-wrap { margin-bottom:14px; }
+    .url-row { display:flex; gap:8px; }
+    input[type="url"], select { width:100%; padding:12px 13px; border-radius:11px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:14px; }
+    .url-row input[type="url"] { flex:1; min-width:0; }
+    .btn-clip { padding:0 14px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:14px; font-weight:600; cursor:pointer; white-space:nowrap; }
+    .btn-primary { width:100%; padding:13px; border:0; border-radius:11px; background:var(--accent); color:#fff; font-size:15px; font-weight:700; cursor:pointer; margin-top:6px; }
+    .btn-primary:hover { background:var(--accent-hover); }
+    .btn-secondary { width:100%; padding:12px; border-radius:11px; border:1px solid var(--border); background:transparent; color:var(--text); font-size:14px; font-weight:600; cursor:pointer; margin-top:8px; }
+    .msg-box { margin-top:12px; padding:11px 13px; border-radius:11px; font-size:13px; display:none; }
+    .msg-box.err { display:block; background:var(--err-bg); border:1px solid var(--err-border); color:var(--err-text); }
+    .msg-box.ok { display:block; background:var(--ok-bg); border:1px solid var(--ok-border); color:var(--ok-text); }
   </style>
 </head>
 <body>
   <main class="card">
-    <button
-      id="themeToggle"
-      type="button"
-      class="theme-btn"
-      aria-label="Cambiar tema"
-      onclick="toggleTheme()"
-    ></button>
-
+    <button id="themeToggle" type="button" class="theme-btn" aria-label="Cambiar tema" onclick="toggleTheme()"></button>
     <header class="brand-header">
-      <div class="bp-logo" aria-label="Logo BP">BP</div>
+      <div class="bp-logo">BP</div>
       <div>
         <h1 class="brand-title">BPSS Descargas</h1>
         <p id="subText" class="brand-sub">Enlace y formato.</p>
       </div>
     </header>
-
     <form id="dlForm" method="POST" action="/download" onsubmit="return handleSubmit(event)">
       <div class="field-wrap">
         <label for="urlInput">Enlace de TikTok</label>
         <div class="url-row">
-          <input
-            id="urlInput"
-            name="url"
-            type="url"
-            placeholder="https://www.tiktok.com/@usuario/video/..."
-            oninput="syncUrlButton()"
-          />
-          <button
-            id="clipActionBtn"
-            type="button"
-            class="btn-clip"
-            onclick="handleClipboardButton()"
-          >Pegar</button>
+          <input id="urlInput" name="url" type="url" placeholder="https://www.tiktok.com/@usuario/video/..." oninput="syncUrlButton()" />
+          <button id="clipActionBtn" type="button" class="btn-clip" onclick="handleClipboardButton()">Pegar</button>
         </div>
       </div>
-
       <div class="field-wrap">
         <label for="formatSelect">Formato de salida</label>
         <select id="formatSelect" name="format">
@@ -293,112 +56,65 @@
           <option value="mp3">Audio (MP3)</option>
         </select>
       </div>
-
-      <button id="submitBtn" type="submit" class="btn-primary">Iniciar Descarga</button>
+      <button type="submit" class="btn-primary">Iniciar Descarga</button>
       <button id="retryBtn" type="button" class="btn-secondary" style="display:none;" onclick="reintentarConexion()">Reintentar conexion</button>
     </form>
-
     <div id="msgBox" class="msg-box"></div>
   </main>
-
   <script>
     const THEME_KEY = "bpss_theme_mode";
-    const MOON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
-    const SUN_SVG  = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>';
+    const MOON_SVG = '<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+    const SUN_SVG  = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>';
     const IS_OFFLINE = window.location.protocol === "file:" || navigator.onLine === false;
 
     function applyTheme(mode) {
-      const cleanMode = mode === "light" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", cleanMode);
+      const m = mode === "light" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", m);
       const btn = document.getElementById("themeToggle");
-      if (btn) {
-        btn.innerHTML = cleanMode === "dark" ? MOON_SVG : SUN_SVG;
-        btn.setAttribute("title", cleanMode === "dark" ? "Modo oscuro (cambiar a claro)" : "Modo claro (cambiar a oscuro)");
-      }
-      try { localStorage.setItem(THEME_KEY, cleanMode); } catch (e) {}
+      if (btn) btn.innerHTML = m === "dark" ? MOON_SVG : SUN_SVG;
+      try { localStorage.setItem(THEME_KEY, m); } catch (e) {}
     }
-
     function toggleTheme() {
-      const current = document.documentElement.getAttribute("data-theme") || "dark";
-      applyTheme(current === "dark" ? "light" : "dark");
+      applyTheme((document.documentElement.getAttribute("data-theme") || "dark") === "dark" ? "light" : "dark");
     }
-
     function syncUrlButton() {
-      const input = document.getElementById("urlInput");
-      const btn = document.getElementById("clipActionBtn");
-      if (!input || !btn) return;
-      btn.textContent = input.value.trim().length > 0 ? "Borrar" : "Pegar";
+      const i = document.getElementById("urlInput"), b = document.getElementById("clipActionBtn");
+      if (i && b) b.textContent = i.value.trim().length > 0 ? "Borrar" : "Pegar";
     }
-
     function handleClipboardButton() {
-      const input = document.getElementById("urlInput");
-      if (!input) return;
-
-      if (input.value.trim().length > 0) {
-        input.value = "";
-        syncUrlButton();
-        return;
-      }
-
+      const i = document.getElementById("urlInput");
+      if (!i) return;
+      if (i.value.trim().length > 0) { i.value = ""; syncUrlButton(); return; }
       if (window.AndroidBridge && typeof window.AndroidBridge.getClipboardText === "function") {
-        const clipText = window.AndroidBridge.getClipboardText();
-        if (clipText && clipText.trim().length > 0) {
-          input.value = clipText.trim();
-          syncUrlButton();
-          return;
-        }
+        const t = window.AndroidBridge.getClipboardText();
+        if (t && t.trim().length > 0) { i.value = t.trim(); syncUrlButton(); return; }
       }
-
       if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
-        navigator.clipboard.readText().then(txt => {
-          if (txt && txt.trim().length > 0) {
-            input.value = txt.trim();
-            syncUrlButton();
-          }
-        }).catch(() => {});
+        navigator.clipboard.readText().then(t => { if (t && t.trim().length > 0) { i.value = t.trim(); syncUrlButton(); } }).catch(() => {});
       }
     }
-
     function showMsg(type, text) {
       const box = document.getElementById("msgBox");
-      if (!box) return;
-      box.className = "msg-box " + type;
-      box.textContent = text;
+      if (box) { box.className = "msg-box " + type; box.textContent = text; }
     }
-
     function reintentarConexion() {
-      if (window.AndroidBridge && typeof window.AndroidBridge.retryLoad === "function") {
-        window.AndroidBridge.retryLoad();
-      } else {
-        location.reload();
-      }
+      if (window.AndroidBridge && typeof window.AndroidBridge.retryLoad === "function") window.AndroidBridge.retryLoad();
+      else location.reload();
     }
-
     function handleSubmit(ev) {
-      if (IS_OFFLINE || navigator.onLine === false) {
-        ev.preventDefault();
-        showMsg("err", "No hay conexion a internet.");
-        return false;
-      }
-      const input = document.getElementById("urlInput");
-      const val = input ? input.value.trim() : "";
-      if (!val) {
-        ev.preventDefault();
-        showMsg("err", "Pega o escribe un enlace de TikTok antes de descargar.");
-        return false;
-      }
+      if (IS_OFFLINE || navigator.onLine === false) { ev.preventDefault(); showMsg("err", "No hay conexion a internet."); return false; }
+      const i = document.getElementById("urlInput");
+      if (!i || !i.value.trim()) { ev.preventDefault(); showMsg("err", "Pega o escribe un enlace de TikTok antes de descargar."); return false; }
       showMsg("ok", "Procesando solicitud...");
       return true;
     }
-
     window.addEventListener("DOMContentLoaded", () => {
-      let saved = "dark";
-      try { saved = localStorage.getItem(THEME_KEY) || "dark"; } catch (e) {}
-      applyTheme(saved);
+      let s = "dark";
+      try { s = localStorage.getItem(THEME_KEY) || "dark"; } catch (e) {}
+      applyTheme(s);
       syncUrlButton();
       if (IS_OFFLINE) {
-        const sub = document.getElementById("subText");
-        const retry = document.getElementById("retryBtn");
+        const sub = document.getElementById("subText"), retry = document.getElementById("retryBtn");
         if (sub) sub.textContent = "No hay conexion a internet.";
         if (retry) retry.style.display = "block";
         showMsg("err", "No hay conexion a internet.");
