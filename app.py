@@ -479,6 +479,8 @@ def api_inspect():
 
 
 
+
+
 # === BPSS_SINGLE_PHOTO_MP4_START ===
 def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
     try:
@@ -486,10 +488,10 @@ def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
         import yt_dlp
 
         if not shutil.which("ffmpeg"):
-            return "", ""
+            return "", "", "ffmpeg no disponible en el servidor"
 
         work_root = globals().get("TMP_WORK_DIR") or os.path.join(os.getcwd(), "tmp_work")
-        target_u = _bpss_resolve_tiktok_url(raw_url) if "_bpss_resolve_tiktok_url" in globals() else raw_url
+        resolved_u = _bpss_resolve_tiktok_url(raw_url) if "_bpss_resolve_tiktok_url" in globals() else raw_url
         job_id = uuid.uuid4().hex[:10]
         job_dir = os.path.join(work_root, job_id)
         os.makedirs(job_dir, exist_ok=True)
@@ -499,32 +501,42 @@ def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
         r_img = requests.get(photo_url, headers=hdrs_img, timeout=20)
         r_img.raise_for_status()
         if not r_img.content or len(r_img.content) < 200:
-            return "", ""
+            return "", "", "No se pudo descargar la imagen"
         with open(img_path, "wb") as f_img:
             f_img.write(r_img.content)
 
-        audio_tmpl = os.path.join(job_dir, "raw_audio.%(ext)s")
-        ydl_opts = {
-            "quiet": True,
-            "no_warnings": True,
-            "noplaylist": True,
-            "format": "bestaudio/best",
-            "outtmpl": audio_tmpl,
-        }
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(target_u, download=True) or {}
+        audio_files = []
+        info = {}
+        for candidate_u in (resolved_u, raw_url):
+            if not candidate_u:
+                continue
+            try:
+                audio_tmpl = os.path.join(job_dir, "raw_audio.%(ext)s")
+                ydl_opts = {
+                    "quiet": True,
+                    "no_warnings": True,
+                    "noplaylist": True,
+                    "format": "bestaudio/best",
+                    "outtmpl": audio_tmpl,
+                }
+                with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                    info = ydl.extract_info(candidate_u, download=True) or {}
+                audio_files = [
+                    os.path.join(job_dir, fn)
+                    for fn in os.listdir(job_dir)
+                    if os.path.isfile(os.path.join(job_dir, fn)) and fn.startswith("raw_audio.")
+                ]
+                if audio_files:
+                    break
+            except Exception:
+                pass
 
-        audio_files = [
-            os.path.join(job_dir, fn)
-            for fn in os.listdir(job_dir)
-            if os.path.isfile(os.path.join(job_dir, fn)) and fn.startswith("raw_audio.")
-        ]
         if not audio_files:
-            return "", ""
+            return "", "", "No se encontro audio en esta publicacion de foto"
 
         audio_path = max(audio_files, key=lambda p: os.path.getsize(p))
         if os.path.getsize(audio_path) <= 0:
-            return "", ""
+            return "", "", "Archivo de audio vacio"
 
         out_mp4 = os.path.join(job_dir, "photo_with_audio.mp4")
         cmd = [
@@ -544,12 +556,13 @@ def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
         ]
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
         if proc.returncode != 0 or not os.path.isfile(out_mp4) or os.path.getsize(out_mp4) <= 0:
-            return "", ""
+            err_tail = (proc.stderr or "").strip().splitlines()[-1] if proc.stderr else "Error en ffmpeg"
+            return "", "", err_tail[:120]
 
         clean_name = safe_slug((info.get("title") or base_title or "bpss_tiktok_foto_audio"), "bpss_tiktok_foto_audio") + ".mp4"
-        return f"/api/file/{job_id}/{clean_name}", clean_name
-    except Exception:
-        return "", ""
+        return f"/api/file/{job_id}/{clean_name}", clean_name, ""
+    except Exception as exc:
+        return "", "", str(exc)[:120]
 # === BPSS_SINGLE_PHOTO_MP4_END ===
 
 @app.route("/api/download", methods=["POST"])
@@ -564,10 +577,11 @@ def api_download():
     if fmt in ("photo", "photos", "carousel", "images"):
         title, photos, _err_reason = _bpss_extract_carousel_solucion(url)
         if not photos:
-            return jsonify({"ok": False, "error": f"No se encontraron fotos o carrusel en ese enlace. ({_err_reason})" if _err_reason else "No se encontraron fotos o carrusel en ese enlace."}), 404
+            _msg = f"No se detectaron fotos ni carrusel en este enlace. ({_err_reason})" if _err_reason else "No se detectaron fotos ni carrusel en este enlace."
+            return jsonify({"ok": False, "error": _msg}), 404
         clean_title = safe_slug(title, "bpss_tiktok_fotos")
         if len(photos) == 1:
-            mp4_url, mp4_name = _bpss_build_single_photo_mp4(url, photos[0], clean_title)
+            mp4_url, mp4_name, mp4_err = _bpss_build_single_photo_mp4(url, photos[0], clean_title)
             if mp4_url:
                 return jsonify({
                     "ok": True,
@@ -578,15 +592,15 @@ def api_download():
                     "file_url": mp4_url,
                     "thumbnail": photos[0],
                 })
-
+            _reason_txt = mp4_err if mp4_err else "sin audio"
+            return jsonify({"ok": False, "error": f"Foto detectada, pero no se pudo generar MP4 con audio ({_reason_txt})."}), 400
         return jsonify({
             "ok": True,
-            "kind": "carousel" if len(photos) > 1 else "photo",
+            "kind": "carousel",
             "title": clean_title,
             "count": len(photos),
             "photos": photos,
         })
-
     job_id = uuid.uuid4().hex[:10]
     job_dir = os.path.join(TMP_WORK_DIR, job_id)
     os.makedirs(job_dir, exist_ok=True)
@@ -735,6 +749,7 @@ def api_preview():
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))
     app.run(host="0.0.0.0", port=port)
+
 
 
 
