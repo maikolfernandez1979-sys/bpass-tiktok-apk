@@ -528,6 +528,7 @@
 
 <!-- BPSS_UI_PROGRESS_SAVE_START -->
 <style id="bpss-exact-center-style">
+  * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     width: 100%;
     max-width: 100%;
@@ -582,44 +583,32 @@
     font-size: 11.5px;
     color: #9aa6bf;
   }
-  .bpss-save-card-btn {
-    display: block;
-    width: fit-content;
-    margin: 10px auto 2px auto;
-    padding: 8px 16px;
-    border: none;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #10b981, #059669);
-    color: #ffffff;
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-    text-align: center;
-  }
 </style>
 <script>
 (function(){
   var shell = document.querySelector(".app-shell") || document.body;
-  var box = document.createElement("div");
-  box.id = "bpss-prog-box";
-  box.innerHTML =
-    '<div class="bpss-prog-top">' +
-      '<span id="bpss-prog-title">Listo</span>' +
-      '<strong id="bpss-prog-pct">0%</strong>' +
-    '</div>' +
-    '<div class="bpss-prog-track">' +
-      '<div id="bpss-prog-bar" class="bpss-prog-bar"></div>' +
-    '</div>' +
-    '<div class="bpss-prog-sub">' +
-      '<span id="bpss-prog-step">Proceso: en espera</span>' +
-      '<span id="bpss-prog-eta">Tiempo est.: --</span>' +
-    '</div>';
-
-  var actionsEl = document.querySelector(".actions");
-  if (actionsEl && actionsEl.parentNode) {
-    actionsEl.parentNode.insertBefore(box, actionsEl.nextSibling);
-  } else if (shell) {
-    shell.appendChild(box);
+  var box = document.getElementById("bpss-prog-box");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "bpss-prog-box";
+    box.innerHTML =
+      '<div class="bpss-prog-top">' +
+        '<span id="bpss-prog-title">Listo</span>' +
+        '<strong id="bpss-prog-pct">0%</strong>' +
+      '</div>' +
+      '<div class="bpss-prog-track">' +
+        '<div id="bpss-prog-bar" class="bpss-prog-bar"></div>' +
+      '</div>' +
+      '<div class="bpss-prog-sub">' +
+        '<span id="bpss-prog-step">Proceso: en espera</span>' +
+        '<span id="bpss-prog-eta">Tiempo est.: --</span>' +
+      '</div>';
+    var actionsEl = document.querySelector(".actions");
+    if (actionsEl && actionsEl.parentNode) {
+      actionsEl.parentNode.insertBefore(box, actionsEl.nextSibling);
+    } else if (shell) {
+      shell.appendChild(box);
+    }
   }
 
   var timer = null;
@@ -648,7 +637,7 @@
     if (p <= 0) return "Proceso: en espera";
     if (p < 35) return "Proceso 1/3: resolviendo enlace de TikTok";
     if (p < 78) return "Proceso 2/3: extrayendo medios sin audio";
-    if (p < 100) return "Proceso 3/3: preparando vista previa";
+    if (p < 100) return "Proceso 3/3: preparando resultado";
     return "Proceso 3/3: completado";
   }
 
@@ -696,72 +685,12 @@
     updateUI(100, titleVal || (succeeded ? "Descarga lista" : "Finalizado con aviso"), "Tiempo real: " + elapsedSec);
   }
 
-  function downloadViaProxy(rawUrl, btn){
-    if (!rawUrl) return;
-    var oldTxt = btn.textContent;
-    btn.textContent = "Guardando...";
-    var endpoint = "/api/photo-proxy?url=" + encodeURIComponent(rawUrl) + "&n=1";
-    fetch(endpoint)
-      .then(function(r){
-        if (!r.ok) return fetch("/api/proxy-img?url=" + encodeURIComponent(rawUrl));
-        return r;
-      })
-      .then(function(r){
-        if (!r || !r.ok) throw new Error("No se pudo guardar");
-        var cd = r.headers.get("Content-Disposition") || "";
-        var m = cd.match(/filename="?([^";]+)"?/i);
-        var fname = m ? m[1] : "bpss_tiktok_imagen.jpg";
-        return r.blob().then(function(blob){ return { blob: blob, fname: fname }; });
-      })
-      .then(function(res){
-        var u = URL.createObjectURL(res.blob);
-        var a = document.createElement("a");
-        a.href = u;
-        a.download = res.fname;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(function(){ URL.revokeObjectURL(u); }, 2000);
-        btn.textContent = oldTxt;
-      })
-      .catch(function(){
-        window.location.href = "/api/proxy-img?url=" + encodeURIComponent(rawUrl);
-        btn.textContent = oldTxt;
-      });
-  }
-
-  function ensureCardSaveButton(){
-    var coverBox = document.getElementById("bpssCoverBox");
-    var coverImg = document.getElementById("bpssCoverImg");
-    if (coverBox && coverImg && coverBox.style.display !== "none") {
-      var src = (coverImg.getAttribute("src") || "").trim();
-      if (src) {
-        var btn = coverBox.querySelector(".bpss-save-card-btn");
-        if (!btn) {
-          btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "bpss-save-card-btn";
-          btn.textContent = "Guardar imagen";
-          btn.addEventListener("click", function(ev){
-            ev.preventDefault();
-            ev.stopPropagation();
-            var cur = (coverImg.getAttribute("src") || btn.dataset.src || "").trim();
-            downloadViaProxy(cur, btn);
-          });
-          coverBox.appendChild(btn);
-        }
-        btn.dataset.src = src;
-      }
-    }
-  }
-
   var prevFetch = window.fetch;
   if (typeof prevFetch === "function") {
     window.fetch = function(){
       var arg0 = arguments[0];
       var reqUrl = typeof arg0 === "string" ? arg0 : (arg0 && arg0.url ? arg0.url : "");
       var isDownload = reqUrl.indexOf("/api/download") !== -1;
-      var isProxy = reqUrl.indexOf("/api/photo-proxy") !== -1 || reqUrl.indexOf("/api/proxy-img") !== -1;
 
       if (isDownload) {
         beginDownload("Procesando en servidor...");
@@ -770,10 +699,6 @@
       return prevFetch.apply(this, arguments).then(function(resp){
         if (isDownload) {
           finishDownload(resp.ok ? "Listo (100%)" : "Sin resultados", resp.ok);
-          setTimeout(ensureCardSaveButton, 80);
-          setTimeout(ensureCardSaveButton, 350);
-        } else if (!isProxy) {
-          setTimeout(ensureCardSaveButton, 120);
         }
         return resp;
       }).catch(function(err){
@@ -784,12 +709,6 @@
       });
     };
   }
-
-  var mo = new MutationObserver(function(){
-    ensureCardSaveButton();
-  });
-  mo.observe(shell, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "src"] });
-  document.addEventListener("DOMContentLoaded", ensureCardSaveButton);
 })();
 </script>
 <!-- BPSS_UI_PROGRESS_SAVE_END -->
