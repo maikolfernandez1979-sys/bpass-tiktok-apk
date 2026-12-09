@@ -484,173 +484,6 @@ def api_inspect():
 
 
 
-# === BPSS_SINGLE_PHOTO_MP4_START ===
-def _bpss_extract_photo_audio_url(raw_url, resolved_url):
-    import json
-    import re
-
-    hdrs = {
-        "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
-        "Referer": "https://www.tiktok.com/",
-        "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
-    }
-
-    candidates = []
-    seen = set()
-
-    def add_cand(val):
-        if not isinstance(val, str):
-            return
-        c = val.replace("\\u002F", "/").replace("\\/", "/").replace("&amp;", "&").strip()
-        if not c.startswith("http") or c in seen:
-            return
-        low = c.lower()
-        if any(bad in low for bad in (".js", ".css", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".woff", ".ttf", ".html", "avatar")):
-            return
-        if callable(is_safe_media_url) and not is_safe_media_url(c):
-            return
-        if any(tok in low for tok in (".mp3", ".m4a", ".aac", ".ogg", "play_url", "playurl", "music")):
-            seen.add(c)
-            candidates.append(c)
-
-    def scan_node(node):
-        if len(candidates) >= 5:
-            return
-        if isinstance(node, dict):
-            for k, v in node.items():
-                kl = str(k).lower()
-                if kl in ("playurl", "play_url", "music", "originalsoundinfo"):
-                    if isinstance(v, str):
-                        add_cand(v)
-                    elif isinstance(v, list):
-                        for item in v[:3]:
-                            if isinstance(item, str):
-                                add_cand(item)
-                            else:
-                                scan_node(item)
-                    elif isinstance(v, dict):
-                        for sub_k, sub_v in v.items():
-                            if str(sub_k).lower() in ("playurl", "play_url", "url", "uri", "mp3", "m4a") and isinstance(sub_v, str):
-                                add_cand(sub_v)
-                            scan_node(sub_v)
-                else:
-                    scan_node(v)
-        elif isinstance(node, list):
-            for item in node[:8]:
-                scan_node(item)
-
-    target = resolved_url or raw_url
-    if not target:
-        return candidates
-
-    try:
-        resp = requests.get(target, headers=hdrs, timeout=6, allow_redirects=True)
-        if resp.ok:
-            html = resp.text or ""
-            for pat in (
-                r'<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>',
-                r'<script id="SIGI_STATE"[^>]*>(.*?)</script>',
-            ):
-                m = re.search(pat, html, flags=re.S)
-                if m:
-                    try:
-                        scan_node(json.loads(m.group(1).strip()))
-                    except Exception:
-                        pass
-            for raw_u in re.findall(r'https?(?::|%3A)(?:/|\\/|%2F){2}[^\s"\'<>\\]+', html, flags=re.I)[:60]:
-                add_cand(raw_u)
-                if len(candidates) >= 5:
-                    break
-    except Exception:
-        pass
-
-    return candidates
-
-
-def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
-    import shutil
-    import time
-
-    deadline = time.monotonic() + 18.0
-    try:
-        if not shutil.which("ffmpeg"):
-            return "", "", "ffmpeg no disponible en el servidor"
-
-        work_root = TMP_WORK_DIR if "TMP_WORK_DIR" in globals() else os.path.join(os.getcwd(), "tmp_work")
-        resolved_u = raw_url if ("tiktok.com/" in (raw_url or "") and "/photo/" in (raw_url or "")) else _bpss_resolve_tiktok_url(raw_url)
-        job_id = uuid.uuid4().hex[:10]
-        job_dir = os.path.join(work_root, job_id)
-        os.makedirs(job_dir, exist_ok=True)
-
-        base_hdrs = {
-            "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
-            "Referer": "https://www.tiktok.com/",
-        }
-
-        img_path = os.path.join(job_dir, "cover_photo.jpg")
-        r_img = requests.get(photo_url, headers=base_hdrs, timeout=6)
-        r_img.raise_for_status()
-        if not r_img.content or len(r_img.content) < 200:
-            return "", "", "No se pudo descargar la imagen"
-        with open(img_path, "wb") as f_img:
-            f_img.write(r_img.content)
-
-        if time.monotonic() > deadline:
-            return "", "", "Tiempo agotado al procesar la foto"
-
-        audio_path = ""
-        audio_urls = _bpss_extract_photo_audio_url(raw_url, resolved_u)
-        for idx_a, a_url in enumerate(audio_urls[:3]):
-            if time.monotonic() > deadline:
-                break
-            rem = max(2.0, min(6.0, deadline - time.monotonic()))
-            try:
-                r_aud = requests.get(a_url, headers=base_hdrs, timeout=rem)
-                if not r_aud.ok or not r_aud.content or len(r_aud.content) < 1024:
-                    continue
-                ctype = (r_aud.headers.get("Content-Type") or "").lower()
-                if "text/html" in ctype or "application/json" in ctype or "image/" in ctype:
-                    continue
-                ext = ".m4a" if "m4a" in a_url.lower() or "mp4" in ctype else ".mp3"
-                cand_path = os.path.join(job_dir, f"direct_audio_{idx_a}{ext}")
-                with open(cand_path, "wb") as f_aud:
-                    f_aud.write(r_aud.content)
-                audio_path = cand_path
-                break
-            except Exception:
-                pass
-
-        if not audio_path or not os.path.isfile(audio_path) or os.path.getsize(audio_path) <= 0:
-            return "", "", "No se encontro audio disponible para esta foto"
-
-        rem_ff = max(3.0, min(12.0, deadline - time.monotonic()))
-        out_mp4 = os.path.join(job_dir, "photo_with_audio.mp4")
-        cmd = [
-            "ffmpeg", "-y",
-            "-loop", "1",
-            "-framerate", "12",
-            "-i", img_path,
-            "-i", audio_path,
-            "-c:v", "libx264",
-            "-preset", "ultrafast",
-            "-threads", "2",
-            "-c:a", "aac",
-            "-b:a", "128k",
-            "-pix_fmt", "yuv420p",
-            "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
-            "-shortest",
-            "-movflags", "+faststart",
-            out_mp4,
-        ]
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=rem_ff)
-        if proc.returncode != 0 or not os.path.isfile(out_mp4) or os.path.getsize(out_mp4) <= 0:
-            return "", "", "No se pudo unir la foto con el audio en MP4"
-
-        clean_name = safe_slug((base_title or "bpss_tiktok_foto_audio"), "bpss_tiktok_foto_audio") + ".mp4"
-        return f"/api/file/{job_id}/{clean_name}", clean_name, ""
-    except Exception as exc:
-        return "", "", str(exc)[:110]
-# === BPSS_SINGLE_PHOTO_MP4_END ===
 
 @app.route("/api/download", methods=["POST"])
 def api_download():
@@ -668,19 +501,13 @@ def api_download():
             return jsonify({"ok": False, "error": _msg}), 404
         clean_title = safe_slug(title, "bpss_tiktok_fotos")
         if len(photos) == 1:
-            mp4_url, mp4_name, mp4_err = _bpss_build_single_photo_mp4(url, photos[0], clean_title)
-            if mp4_url:
-                return jsonify({
-                    "ok": True,
-                    "kind": "video",
-                    "title": clean_title,
-                    "ext": "mp4",
-                    "filename": mp4_name,
-                    "file_url": mp4_url,
-                    "thumbnail": photos[0],
-                })
-            _reason_txt = mp4_err if mp4_err else "sin audio"
-            return jsonify({"ok": False, "error": f"Foto detectada, pero no se pudo generar MP4 con audio ({_reason_txt})."}), 400
+            return jsonify({
+                "ok": True,
+                "kind": "photo",
+                "title": clean_title,
+                "count": 1,
+                "photos": photos,
+            })
         return jsonify({
             "ok": True,
             "kind": "carousel",
