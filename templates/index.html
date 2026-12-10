@@ -730,30 +730,7 @@
       });
   }
 
-  function ensureCardSaveButton(){
-    var coverBox = document.getElementById("bpssCoverBox");
-    var coverImg = document.getElementById("bpssCoverImg");
-    if (coverBox && coverImg && coverBox.style.display !== "none") {
-      var src = (coverImg.getAttribute("src") || "").trim();
-      if (src) {
-        var btn = coverBox.querySelector(".bpss-save-card-btn");
-        if (!btn) {
-          btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "bpss-save-card-btn";
-          btn.textContent = "Guardar imagen";
-          btn.addEventListener("click", function(ev){
-            ev.preventDefault();
-            ev.stopPropagation();
-            var cur = (coverImg.getAttribute("src") || btn.dataset.src || "").trim();
-            downloadViaProxy(cur, btn);
-          });
-          coverBox.appendChild(btn);
-        }
-        btn.dataset.src = src;
-      }
-    }
-  }
+  
 
   var prevFetch = window.fetch;
   if (typeof prevFetch === "function") {
@@ -786,244 +763,50 @@
   }
 
   var mo = new MutationObserver(function(){
-    ensureCardSaveButton();
   });
   mo.observe(shell, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "src"] });
   document.addEventListener("DOMContentLoaded", ensureCardSaveButton);
 })();
 </script>
 <!-- BPSS_UI_PROGRESS_SAVE_END -->
-<!-- BPSS_DIRECT_PHONE_UI_START -->
-<style id="bpss-safe-ui-style">
-  html, body {
-    max-width: 100%;
-    overflow-x: hidden;
-  }
-  .app-shell {
-    width: 100%;
-    max-width: 580px;
-    margin: 0 auto;
-  }
-  #bpssOfflineBanner {
-    display: none;
-    width: 100%;
-    padding: 10px 12px;
-    border-radius: 12px;
-    border: 1px solid rgba(248, 113, 113, 0.5);
-    background: rgba(239, 68, 68, 0.16);
-    color: #fecaca;
-    font-size: 12.5px;
-    font-weight: 700;
-    text-align: center;
-  }
-  #bpssOfflineBanner.show {
-    display: block;
-  }
-  .bpss-direct-panel {
-    display: none;
-    flex-direction: column;
-    gap: 8px;
-    padding: 11px 13px;
-    border-radius: 14px;
-    border: 1px solid var(--border);
-    background: var(--input-bg);
-    font-size: 12.5px;
-    color: var(--text);
-  }
-  .bpss-direct-panel.show {
-    display: flex;
-  }
-  .bpss-direct-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .bpss-direct-link {
-    display: inline-block;
-    padding: 8px 12px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: rgba(59, 130, 246, 0.22);
-    color: #f3f6fc;
-    font-size: 12px;
-    font-weight: 700;
-    text-decoration: none;
-  }
-  .bpss-direct-hint {
-    font-size: 11px;
-    color: var(--muted);
-  }
-</style>
+<!-- BPSS_REMOVE_EXTRA_BTNS_START -->
 <script>
 (function () {
-  var shell = document.querySelector(".app-shell");
-  var actions = document.querySelector(".actions");
-  var input = document.getElementById("urlInput");
-  if (!shell || !actions || !input) return;
+  function purgeUnwantedButtons() {
+    var ids = ["bpssInspectBtn", "bpssDirectPanel"];
+    ids.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    });
 
-  // Aviso visible SOLO cuando no hay internet (misma apariencia base con internet)
-  var offlineBanner = document.getElementById("bpssOfflineBanner");
-  if (!offlineBanner) {
-    offlineBanner = document.createElement("div");
-    offlineBanner.id = "bpssOfflineBanner";
-    offlineBanner.setAttribute("role", "status");
-    offlineBanner.textContent = "Sin conexion a internet. Reconecta para buscar o descargar.";
-    shell.insertBefore(offlineBanner, shell.firstChild);
-  }
+    document.querySelectorAll(".bpss-save-card-btn").forEach(function (el) {
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    });
 
-  function refreshNetworkBanner() {
-    if (!offlineBanner) return;
-    if (navigator.onLine === false) {
-      offlineBanner.classList.add("show");
-    } else {
-      offlineBanner.classList.remove("show");
-    }
-  }
-
-  window.addEventListener("online", refreshNetworkBanner);
-  window.addEventListener("offline", refreshNetworkBanner);
-  refreshNetworkBanner();
-
-  // Boton y panel de calidades directas desde el telefono
-  var inspectBtn = document.getElementById("bpssInspectBtn");
-  if (!inspectBtn) {
-    inspectBtn = document.createElement("button");
-    inspectBtn.type = "button";
-    inspectBtn.id = "bpssInspectBtn";
-    inspectBtn.className = "action-btn";
-    inspectBtn.style.cssText = "grid-column: span 2; background: linear-gradient(135deg, #6366f1, #3b82f6);";
-    inspectBtn.textContent = "Ver calidades (Directo)";
-    actions.appendChild(inspectBtn);
-  }
-
-  var panel = document.getElementById("bpssDirectPanel");
-  if (!panel) {
-    panel = document.createElement("div");
-    panel.id = "bpssDirectPanel";
-    panel.className = "bpss-direct-panel";
-    actions.parentNode.insertBefore(panel, actions.nextSibling);
-  }
-
-  function cacheKeyForUrl(u) {
-    return "bpss_inspect_v1_" + encodeURIComponent((u || "").trim());
-  }
-
-  function saveInspectCache(u, data) {
-    try {
-      localStorage.setItem(cacheKeyForUrl(u), JSON.stringify({ ts: Date.now(), data: data }));
-    } catch (e) {}
-  }
-
-  function readInspectCache(u) {
-    try {
-      var raw = localStorage.getItem(cacheKeyForUrl(u));
-      if (!raw) return null;
-      var parsed = JSON.parse(raw);
-      if (!parsed || !parsed.data) return null;
-      if ((Date.now() - (parsed.ts || 0)) > 1800000) return null;
-      return parsed.data;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function renderDirectResult(data, fromCache) {
-    panel.classList.add("show");
-    panel.innerHTML = "";
-
-    var head = document.createElement("div");
-    head.style.fontWeight = "700";
-    head.textContent = (data.title || "Contenido listo") + (fromCache ? " (cache)" : "");
-    panel.appendChild(head);
-
-    var list = Array.isArray(data.direct_formats) ? data.direct_formats : [];
-    if (list.length > 0) {
-      var row = document.createElement("div");
-      row.className = "bpss-direct-list";
-      list.forEach(function (item) {
-        if (!item || !item.direct_url) return;
-        var linkEl = document.createElement("a");
-        linkEl.className = "bpss-direct-link";
-        linkEl.href = item.direct_url;
-        linkEl.target = "_self";
-        linkEl.rel = "noopener noreferrer";
-        linkEl.textContent = item.label || "Enlace directo";
-        row.appendChild(linkEl);
+    var coverBox = document.getElementById("bpssCoverBox");
+    if (coverBox) {
+      coverBox.querySelectorAll("button, a").forEach(function (node) {
+        var label = (node.textContent || "").trim().toLowerCase();
+        if (label === "guardar imagen" || label.indexOf("guardar imagen") !== -1) {
+          if (node.parentNode) node.parentNode.removeChild(node);
+        }
       });
-      panel.appendChild(row);
-    } else {
-      var emptyMsg = document.createElement("div");
-      emptyMsg.textContent = "Sin enlaces directos separados; usa Descargar Video o Descargar Audio.";
-      panel.appendChild(emptyMsg);
     }
 
-    var hint = document.createElement("div");
-    hint.className = "bpss-direct-hint";
-    hint.textContent = "Descarga directa desde el dispositivo sin pasar el archivo por el servidor.";
-    panel.appendChild(hint);
+    document.querySelectorAll("button").forEach(function (btn) {
+      var t = (btn.textContent || "").trim().toLowerCase();
+      if (t.indexOf("ver calidades") !== -1) {
+        if (btn.parentNode) btn.parentNode.removeChild(btn);
+      }
+    });
   }
 
-  inspectBtn.addEventListener("click", async function (ev) {
-    ev.preventDefault();
-    refreshNetworkBanner();
-
-    var link = (input.value || "").trim();
-    if (!link) {
-      panel.classList.add("show");
-      panel.textContent = "Pega un enlace primero.";
-      input.focus();
-      return;
-    }
-
-    if (navigator.onLine === false) {
-      var cachedOffline = readInspectCache(link);
-      if (cachedOffline) {
-        renderDirectResult(cachedOffline, true);
-      } else {
-        panel.classList.add("show");
-        panel.textContent = "Sin conexion a internet. No se puede consultar el enlace.";
-      }
-      return;
-    }
-
-    if (inspectBtn.dataset.busy === "1") return;
-    inspectBtn.dataset.busy = "1";
-    var originalText = inspectBtn.textContent;
-    inspectBtn.textContent = "Consultando...";
-    panel.classList.add("show");
-    panel.textContent = "Buscando enlaces directos...";
-
-    try {
-      var resp = await fetch("/api/inspect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: link })
-      });
-      var payload = await resp.json().catch(function () { return {}; });
-      if (!resp.ok || !payload.ok) {
-        panel.textContent = payload.error || "No se pudieron obtener calidades directas.";
-      } else {
-        saveInspectCache(link, payload);
-        renderDirectResult(payload, false);
-      }
-    } catch (err) {
-      refreshNetworkBanner();
-      var fallbackCached = readInspectCache(link);
-      if (fallbackCached) {
-        renderDirectResult(fallbackCached, true);
-      } else {
-        panel.textContent = navigator.onLine === false
-          ? "Sin conexion a internet."
-          : ("Error al consultar: " + err.message);
-      }
-    } finally {
-      inspectBtn.dataset.busy = "0";
-      inspectBtn.textContent = originalText;
-    }
-  });
+  purgeUnwantedButtons();
+  window.addEventListener("DOMContentLoaded", purgeUnwantedButtons);
+  window.addEventListener("load", purgeUnwantedButtons);
 })();
 </script>
-<!-- BPSS_DIRECT_PHONE_UI_END -->
+<!-- BPSS_REMOVE_EXTRA_BTNS_END -->
 </body>
 </html>
 
