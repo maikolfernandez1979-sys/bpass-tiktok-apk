@@ -942,6 +942,91 @@
 })();
 </script>
 <!-- BPSS_HOOK_CLEAN_RENDER_END -->
+<!-- BPSS_RESTORE_MAIN_DL_BTN_START -->
+<style id="bpss-main-dl-btn-style">
+  #smartActionBtn {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    margin-top: 12px;
+    padding: 13px 16px;
+    border-radius: 12px;
+    border: 0;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  #smartActionBtn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+</style>
+<script>
+(function () {
+  function ensureMainDownloadButton() {
+    var input = document.getElementById("urlInput");
+    if (!input) return null;
+
+    var btn = document.getElementById("smartActionBtn");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.id = "smartActionBtn";
+      btn.type = "button";
+      btn.textContent = "Descargar";
+
+      var parent = input.parentNode;
+      if (parent && parent.parentNode && parent.children.length <= 2) {
+        parent.parentNode.insertBefore(btn, parent.nextSibling);
+      } else if (parent) {
+        parent.appendChild(btn);
+      }
+    } else {
+      btn.textContent = btn.textContent && btn.textContent.trim() ? btn.textContent.trim() : "Descargar";
+      btn.style.display = "flex";
+    }
+
+    if (!btn.dataset.bpssBound) {
+      btn.dataset.bpssBound = "1";
+      btn.addEventListener("click", function () {
+        var rawUrl = (input.value || "").trim();
+        if (!rawUrl) {
+          input.focus();
+          return;
+        }
+        var oldTxt = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = "Procesando...";
+
+        fetch("/api/download", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: rawUrl })
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (typeof window.bpssRenderCleanResult === "function" && data && data.ok !== false) {
+              window.bpssRenderCleanResult(data);
+            }
+          })
+          .catch(function () {})
+          .finally(function () {
+            btn.disabled = false;
+            btn.textContent = oldTxt || "Descargar";
+          });
+      });
+    }
+    return btn;
+  }
+
+  ensureMainDownloadButton();
+  window.addEventListener("DOMContentLoaded", ensureMainDownloadButton);
+  window.addEventListener("load", ensureMainDownloadButton);
+})();
+</script>
+<!-- BPSS_RESTORE_MAIN_DL_BTN_END -->
 </body>
 </html>
 
