@@ -1110,8 +1110,8 @@ if (typeof ensureCardSaveButton === "undefined") {
 </script>
 <!-- BPSS_CLEAN_SSSTIK_UI_END -->
 <!-- BPSS_MID_COVER_START -->
-<style id="bpss-cover-clean-style">
-  #bpssCoverCleanBox {
+<style id="bpss-mid-cover-style">
+  #bpssCoverBox {
     display: none;
     width: 100%;
     margin: 12px 0;
@@ -1122,28 +1122,57 @@ if (typeof ensureCardSaveButton === "undefined") {
     box-shadow: 0 10px 24px rgba(3, 8, 20, 0.45);
     text-align: center;
   }
-  #bpssCoverCleanBox.visible {
+  #bpssCoverBox.show-real-cover {
     display: block;
   }
-  #bpssCoverCleanImg {
+  #bpssCoverImg {
     display: block;
     width: 100%;
     max-width: 100%;
-    max-height: 230px;
+    max-height: 240px;
     object-fit: cover;
     border-radius: 10px;
     margin: 0 auto;
   }
 </style>
-<script id="bpss-cover-clean-script">
+<script id="bpss-mid-cover-script">
 (function () {
   var syncing = false;
-  var latestThumb = "";
+  var realCoverUrl = "";
 
-  function toProxied(url) {
-    var u = (url || "").trim();
-    if (!u) return "";
-    if (u.indexOf("/api/proxy-img") === 0 || u.indexOf("/api/photo-proxy") === 0 || u.indexOf("/static/") === 0 || u.indexOf("/logo.png") === 0 || u.indexOf("data:image/") === 0) {
+  function isLogoOrEmpty(u) {
+    var s = (u || "").trim().toLowerCase();
+    if (!s) return true;
+    if (s.indexOf("logo") !== -1) return true;
+    if (s.indexOf("data:image/svg") === 0) return true;
+    return false;
+  }
+
+  function extractRealCover(payload) {
+    if (!payload || typeof payload !== "object") return "";
+    var cands = [];
+    if (typeof payload.thumbnail === "string") cands.push(payload.thumbnail);
+    if (typeof payload.cover === "string") cands.push(payload.cover);
+    if (Array.isArray(payload.photos) && payload.photos.length > 0) {
+      var p0 = payload.photos[0];
+      if (typeof p0 === "string") cands.push(p0);
+      else if (p0 && typeof p0 === "object") cands.push(p0.url || p0.src || p0.thumbnail || "");
+    }
+    if (payload.data && typeof payload.data === "object") {
+      var nested = extractRealCover(payload.data);
+      if (nested) cands.push(nested);
+    }
+    for (var i = 0; i < cands.length; i++) {
+      var val = (cands[i] || "").trim();
+      if (!isLogoOrEmpty(val)) return val;
+    }
+    return "";
+  }
+
+  function toProxyUrl(raw) {
+    var u = (raw || "").trim();
+    if (isLogoOrEmpty(u)) return "";
+    if (u.indexOf("/api/proxy-img") === 0 || u.indexOf("/api/photo-proxy") === 0 || u.indexOf("/static/") === 0 || u.indexOf("data:image/") === 0) {
       return u;
     }
     if (/^https?:\/\//i.test(u)) {
@@ -1152,9 +1181,9 @@ if (typeof ensureCardSaveButton === "undefined") {
     return u;
   }
 
-  function findButtonsAnchor() {
+  function getButtonsCard() {
     var els = Array.from(document.querySelectorAll("a[href], button")).filter(function (el) {
-      if (el.closest("#bpssCoverCleanBox")) return false;
+      if (el.closest("#bpssCoverBox")) return false;
       var txt = (el.textContent || "").toLowerCase();
       var href = (el.getAttribute && el.getAttribute("href")) || "";
       return (
@@ -1163,12 +1192,12 @@ if (typeof ensureCardSaveButton === "undefined") {
         txt.indexOf("descargar hd") !== -1 ||
         txt.indexOf("descargar mp3") !== -1 ||
         txt.indexOf("descargar video") !== -1 ||
-        txt.indexOf("descargar audio") !== -1
+        txt.indexOf("descargar audio") !== -1 ||
+        txt.indexOf("descargar fotos") !== -1
       );
     });
     if (!els.length) return null;
-    var first = els[0];
-    var cur = first.parentElement;
+    var cur = els[0].parentElement;
     var best = cur;
     while (cur && cur !== document.body) {
       var t = cur.textContent || "";
@@ -1176,92 +1205,56 @@ if (typeof ensureCardSaveButton === "undefined") {
       best = cur;
       cur = cur.parentElement;
     }
-    return best || first.parentElement;
+    return best || els[0].parentElement;
   }
 
-  function findProgressAnchor(btnAnchor) {
+  function getProgressCard(btnCard) {
     var divs = Array.from(document.querySelectorAll("div, section")).filter(function (el) {
-      if (!el || el.id === "bpssCoverCleanBox" || el.closest("#bpssCoverCleanBox")) return false;
-      if (btnAnchor && (el.contains(btnAnchor) || btnAnchor.contains(el))) return false;
+      if (!el || el.id === "bpssCoverBox" || el.closest("#bpssCoverBox")) return false;
+      if (btnCard && (el.contains(btnCard) || btnCard.contains(el))) return false;
       var t = el.textContent || "";
-      var hasProg = (t.indexOf("100%") !== -1 || t.indexOf("Listo") !== -1 || t.indexOf("Proceso") !== -1) && t.indexOf("BPSS TikTok") === -1;
-      if (!hasProg) return false;
+      var isProg = (t.indexOf("100%") !== -1 || t.indexOf("Listo") !== -1 || t.indexOf("Proceso") !== -1) && t.indexOf("BPSS TikTok") === -1;
+      if (!isProg) return false;
       var h = el.getBoundingClientRect().height;
-      return h > 20 && h < 400;
+      return h > 20 && h < 420;
     });
     return divs.length ? divs[divs.length - 1] : null;
   }
 
-  function pickThumb() {
-    if (latestThumb) return latestThumb;
-    var imgs = Array.from(document.querySelectorAll("img")).filter(function (im) {
-      if (!im || im.id === "bpssCoverCleanImg") return false;
-      var s = (im.getAttribute("src") || im.src || "").trim();
-      if (!s || s.indexOf("data:image/svg") === 0) return false;
-      if (s.toLowerCase().indexOf("logo") !== -1) return false;
-      return true;
-    });
-    if (imgs.length) {
-      var last = imgs[imgs.length - 1];
-      return (last.getAttribute("src") || last.src || "").trim();
-    }
-    return "";
-  }
-
-  function ensureBox() {
-    var box = document.getElementById("bpssCoverCleanBox");
-    var img = document.getElementById("bpssCoverCleanImg");
-    if (!box) {
-      box = document.createElement("div");
-      box.id = "bpssCoverCleanBox";
-    }
-    if (!img) {
-      img = document.createElement("img");
-      img.id = "bpssCoverCleanImg";
-      img.alt = "";
-      box.appendChild(img);
-    }
-    return { box: box, img: img };
-  }
-
-  function syncPlacement() {
+  function syncRealCover() {
     if (syncing) return;
     syncing = true;
     try {
-      var pair = ensureBox();
-      var box = pair.box;
-      var img = pair.img;
+      var box = document.getElementById("bpssCoverBox");
+      var img = document.getElementById("bpssCoverImg");
+      if (!box || !img) return;
 
-      var btnAnchor = findButtonsAnchor();
-      var progAnchor = findProgressAnchor(btnAnchor);
+      var btnCard = getButtonsCard();
+      var progCard = getProgressCard(btnCard);
+      var srcUrl = toProxyUrl(realCoverUrl);
 
-      if (!btnAnchor && !progAnchor) {
-        box.classList.remove("visible");
+      if ((!btnCard && !progCard) || !srcUrl) {
+        box.classList.remove("show-real-cover");
         return;
       }
 
-      var raw = pickThumb();
-      var srcUrl = toProxied(raw || "/logo.png");
-
       if (img.getAttribute("src") !== srcUrl) {
         img.onerror = function () {
-          if (srcUrl !== "/logo.png") {
-            img.setAttribute("src", "/logo.png");
-          }
+          box.classList.remove("show-real-cover");
         };
         img.setAttribute("src", srcUrl);
       }
 
-      if (progAnchor && progAnchor.parentNode) {
-        if (progAnchor.nextElementSibling !== box) {
-          progAnchor.parentNode.insertBefore(box, progAnchor.nextSibling);
+      if (progCard && progCard.parentNode) {
+        if (progCard.nextElementSibling !== box) {
+          progCard.parentNode.insertBefore(box, progCard.nextSibling);
         }
-        box.classList.add("visible");
-      } else if (btnAnchor && btnAnchor.parentNode) {
-        if (btnAnchor.previousElementSibling !== box) {
-          btnAnchor.parentNode.insertBefore(box, btnAnchor);
+        box.classList.add("show-real-cover");
+      } else if (btnCard && btnCard.parentNode) {
+        if (btnCard.previousElementSibling !== box) {
+          btnCard.parentNode.insertBefore(box, btnCard);
         }
-        box.classList.add("visible");
+        box.classList.add("show-real-cover");
       }
     } finally {
       syncing = false;
@@ -1269,19 +1262,17 @@ if (typeof ensureCardSaveButton === "undefined") {
   }
 
   var prevFetch = window.fetch;
-  if (typeof prevFetch === "function" && !window.__bpssCleanFetchV3) {
-    window.__bpssCleanFetchV3 = true;
+  if (typeof prevFetch === "function" && !window.__bpssRealCoverOnly) {
+    window.__bpssRealCoverOnly = true;
     window.fetch = function () {
-      var u = arguments[0] && arguments[0].url ? arguments[0].url : String(arguments[0] || "");
+      var reqUrl = arguments[0] && arguments[0].url ? arguments[0].url : String(arguments[0] || "");
       return prevFetch.apply(this, arguments).then(function (resp) {
-        if (u.indexOf("/api/download") !== -1 || u.indexOf("/api/preview") !== -1 || u.indexOf("/api/inspect") !== -1) {
-          resp.clone().json().then(function (d) {
-            if (d && typeof d === "object") {
-              var t = d.thumbnail || d.cover || (Array.isArray(d.photos) && d.photos[0]) || (d.data && (d.data.thumbnail || d.data.cover)) || "";
-              if (typeof t === "string" && t.trim()) {
-                latestThumb = t.trim();
-                window.requestAnimationFrame(syncPlacement);
-              }
+        if (reqUrl.indexOf("/api/download") !== -1 || reqUrl.indexOf("/api/preview") !== -1 || reqUrl.indexOf("/api/inspect") !== -1) {
+          resp.clone().json().then(function (payload) {
+            var found = extractRealCover(payload);
+            if (found) {
+              realCoverUrl = found;
+              window.requestAnimationFrame(syncRealCover);
             }
           }).catch(function () {});
         }
@@ -1291,10 +1282,10 @@ if (typeof ensureCardSaveButton === "undefined") {
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    syncPlacement();
-    setInterval(syncPlacement, 800);
+    syncRealCover();
+    setInterval(syncRealCover, 800);
     var mo = new MutationObserver(function () {
-      window.requestAnimationFrame(syncPlacement);
+      window.requestAnimationFrame(syncRealCover);
     });
     mo.observe(document.body, {
       childList: true,
