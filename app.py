@@ -816,7 +816,14 @@ def api_download():
                 }
             with yt_dlp.YoutubeDL(fallback_opts) as ydl:
                 info = ydl.extract_info(url, download=True)
-        title = safe_slug((info or {}).get("title") or "", "bpss_tiktok_" + ("audio" if fmt == "audio" else "video"))
+        _info = info if isinstance(info, dict) else {}
+        thumb_url = (_info.get("thumbnail") or "").strip()
+        if not thumb_url and isinstance(_info.get("thumbnails"), list):
+            for _t in reversed(_info["thumbnails"]):
+                if isinstance(_t, dict) and (_t.get("url") or "").strip():
+                    thumb_url = _t["url"].strip()
+                    break
+        title = safe_slug(_info.get("title") or "", "bpss_tiktok_" + ("audio" if fmt == "audio" else "video"))
 
         files_created = [
             os.path.join(job_dir, fn)
@@ -838,6 +845,7 @@ def api_download():
             "ext": ext,
             "filename": download_name,
             "file_url": f"/api/file/{job_id}/{download_name}",
+            "thumbnail": thumb_url,
         })
     except ModuleNotFoundError:
         shutil.rmtree(job_dir, ignore_errors=True)
