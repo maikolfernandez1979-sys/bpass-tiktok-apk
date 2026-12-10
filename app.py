@@ -747,6 +747,7 @@ def api_download():
                 "title": clean_title,
                 "count": 1,
                 "photos": photos,
+                "thumbnail": photos[0],
             })
         return jsonify({
             "ok": True,
@@ -754,6 +755,7 @@ def api_download():
             "title": clean_title,
             "count": len(photos),
             "photos": photos,
+            "thumbnail": photos[0],
         })
     job_id = uuid.uuid4().hex[:10]
     job_dir = os.path.join(TMP_WORK_DIR, job_id)
