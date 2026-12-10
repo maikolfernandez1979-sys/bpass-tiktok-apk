@@ -807,6 +807,14 @@
 })();
 </script>
 <!-- BPSS_REMOVE_EXTRA_BTNS_END -->
+<script id="bpss-ensure-card-guard">
+if (typeof window.ensureCardSaveButton !== "function") {
+  window.ensureCardSaveButton = function () {};
+}
+if (typeof ensureCardSaveButton === "undefined") {
+  var ensureCardSaveButton = window.ensureCardSaveButton;
+}
+</script>
 <!-- BPSS_CLEAN_SSSTIK_UI_START -->
 <style id="bpss-clean-ssstik-style">
   #bpssMainDownloadBtn {
