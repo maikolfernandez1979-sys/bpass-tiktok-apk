@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -867,6 +867,16 @@
     box.textContent = msg;
   }
 
+  function parseJsonSafe(resp) {
+    return resp.text().then(function (txt) {
+      try {
+        return { okHttp: resp.ok, status: resp.status, data: JSON.parse(txt), raw: txt };
+      } catch (e) {
+        return { okHttp: resp.ok, status: resp.status, data: null, raw: txt };
+      }
+    });
+  }
+
   function renderCleanCard(data, sourceUrl) {
     var box = document.getElementById("resultBox");
     if (!box || !data || data.ok === false) return;
@@ -930,16 +940,17 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: targetUrl, format: "audio" })
       })
-        .then(function (r) { return r.json(); })
-        .then(function (audioRes) {
+        .then(parseJsonSafe)
+        .then(function (resObj) {
+          var audioRes = resObj && resObj.data ? resObj.data : null;
           if (audioRes && audioRes.ok && audioRes.file_url) {
             window.open(audioRes.file_url, "_blank", "noopener,noreferrer");
           } else {
-            showMsg((audioRes && audioRes.error) || "No se pudo obtener el audio.");
+            showMsg((audioRes && audioRes.error) || ("Error HTTP " + (resObj ? resObj.status : 0) + " al solicitar el audio."));
           }
         })
-        .catch(function () {
-          showMsg("Error de red al solicitar el audio.");
+        .catch(function (err) {
+          showMsg(!navigator.onLine ? "Sin conexion a internet." : ("Fallo al solicitar audio: " + (err && err.message ? err.message : "conexion interrumpida")));
         })
         .finally(function () {
           btnMp3.disabled = false;
@@ -971,20 +982,23 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url: url, format: "video" })
     })
-      .then(function (r) { return r.json(); })
-      .then(function (data) {
+      .then(parseJsonSafe)
+      .then(function (dlRes) {
+        var data = dlRes && dlRes.data ? dlRes.data : null;
         if (data && data.ok && (data.file_url || (Array.isArray(data.photos) && data.photos.length > 0))) {
           renderCleanCard(data, url);
           return { handled: true };
         }
+        var dlErr = (data && data.error) || ("Error HTTP " + (dlRes ? dlRes.status : 0));
         return fetch("/api/inspect", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ url: url })
         })
-          .then(function (r2) { return r2.json(); })
-          .then(function (photoData) {
-            return { handled: false, videoErr: data && data.error ? data.error : "", photoData: photoData };
+          .then(parseJsonSafe)
+          .then(function (insRes) {
+            var photoData = insRes && insRes.data ? insRes.data : null;
+            return { handled: false, videoErr: dlErr, photoData: photoData, insStatus: insRes ? insRes.status : 0 };
           });
       })
       .then(function (res) {
@@ -992,12 +1006,13 @@
         if (res.photoData && res.photoData.ok) {
           renderCleanCard(res.photoData, url);
         } else {
-          var errMsg = (res.photoData && res.photoData.error) || res.videoErr || "No se pudo procesar el enlace.";
+          var errMsg = (res.photoData && res.photoData.error) || res.videoErr || ("Error HTTP " + (res.insStatus || 0));
           showMsg(errMsg);
         }
       })
-      .catch(function () {
-        showMsg("Error de red al procesar el enlace.");
+      .catch(function (err) {
+        var detail = err && err.message ? err.message : "conexion interrumpida";
+        showMsg(!navigator.onLine ? "Sin conexion a internet." : ("Fallo de conexion con el servidor: " + detail));
       })
       .finally(function () {
         if (btn) {
