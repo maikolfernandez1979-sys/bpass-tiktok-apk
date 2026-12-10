@@ -987,7 +987,7 @@ def api_proxy_img():
 
 @app.route("/robots.txt", methods=["GET"])
 def robots_txt():
-    body = "User-agent: *\nAllow: /\nSitemap: https://bpss-tiktoks.onrender.com/sitemap.xml\n"
+    body = "User-agent: *\nAllow: /\n\nSitemap: https://bpss-tiktoks.onrender.com/sitemap.xml\n"
     return Response(body, mimetype="text/plain; charset=utf-8")
 
 
