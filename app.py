@@ -1,4 +1,4 @@
-﻿
+
 import json
 import os
 import re
@@ -14,6 +14,25 @@ app = Flask(__name__)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TMP_WORK_DIR = os.path.join("/tmp", "bpss_work") if os.path.exists("/tmp") else os.path.join(BASE_DIR, "_bpss_work")
 os.makedirs(TMP_WORK_DIR, exist_ok=True)
+
+import time as _time
+
+def _bpss_cleanup_tmp(max_age_sec=1800):
+    try:
+        if not os.path.isdir(TMP_WORK_DIR):
+            return
+        now = _time.time()
+        for entry in os.listdir(TMP_WORK_DIR):
+            full = os.path.join(TMP_WORK_DIR, entry)
+            if os.path.isdir(full):
+                try:
+                    if (now - os.path.getmtime(full)) > max_age_sec:
+                        shutil.rmtree(full, ignore_errors=True)
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
 
 ALLOWED_HOSTS = {
     "tiktok.com",
@@ -187,7 +206,7 @@ def _bpss_extract_carousel_all(url):
                 ["gallery-dl", "--dump-json", "--no-download", target],
                 capture_output=True,
                 text=True,
-                timeout=8,
+                timeout=12,
             )
             if proc.returncode == 0 and proc.stdout:
                 for line in proc.stdout.splitlines():
@@ -388,7 +407,7 @@ def _bpss_extract_carousel_solucion(url):
                     ["gallery-dl", "--dump-json", "--no-download", target_u],
                     capture_output=True,
                     text=True,
-                    timeout=40,
+                    timeout=12,
                 )
                 if proc.returncode == 0 and proc.stdout:
                     for line in proc.stdout.splitlines():
@@ -485,8 +504,194 @@ def api_inspect():
 
 
 
+# === BPSS_SINGLE_PHOTO_MP4_START ===
+def _bpss_extract_photo_audio_url(raw_url, resolved_url):
+    import json
+    import re
+
+    hdrs = {
+        "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+        "Referer": "https://www.tiktok.com/",
+        "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
+    }
+
+    candidates = []
+    seen = set()
+
+    def add_cand(val):
+        if not isinstance(val, str):
+            return
+        c = val.replace("\\u002F", "/").replace("\\/", "/").replace("&amp;", "&").strip()
+        if not c.startswith("http") or c in seen:
+            return
+        low = c.lower()
+        if any(bad in low for bad in (".js", ".css", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".woff", ".ttf")):
+            return
+        safe_fn = globals().get("is_safe_media_url")
+        if callable(safe_fn) and not safe_fn(c):
+            return
+        if any(tok in low for tok in (".mp3", ".m4a", ".aac", ".ogg", "music", "audio", "play")):
+            seen.add(c)
+            candidates.append(c)
+
+    def scan_node(node):
+        if len(candidates) >= 6:
+            return
+        if isinstance(node, dict):
+            for k, v in node.items():
+                kl = str(k).lower()
+                if kl in ("playurl", "play_url", "music", "originalsoundinfo"):
+                    if isinstance(v, str):
+                        add_cand(v)
+                    elif isinstance(v, list):
+                        for item in v[:4]:
+                            if isinstance(item, str):
+                                add_cand(item)
+                            else:
+                                scan_node(item)
+                    elif isinstance(v, dict):
+                        for sub_k, sub_v in v.items():
+                            if str(sub_k).lower() in ("playurl", "play_url", "url", "uri", "mp3", "m4a") and isinstance(sub_v, str):
+                                add_cand(sub_v)
+                            scan_node(sub_v)
+                else:
+                    scan_node(v)
+        elif isinstance(node, list):
+            for item in node[:10]:
+                scan_node(item)
+
+    target = resolved_url or raw_url
+    if not target:
+        return candidates
+
+    try:
+        resp = requests.get(target, headers=hdrs, timeout=8, allow_redirects=True)
+        if resp.ok:
+            html = resp.text or ""
+            for pat in (
+                r'<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>',
+                r'<script id="SIGI_STATE"[^>]*>(.*?)</script>',
+            ):
+                m = re.search(pat, html, flags=re.S)
+                if m:
+                    try:
+                        scan_node(json.loads(m.group(1).strip()))
+                    except Exception:
+                        pass
+            for raw_u in re.findall(r'https?(?::|%3A)(?:/|\\/|%2F){2}[^\s"\'<>\\]+', html, flags=re.I)[:80]:
+                add_cand(raw_u)
+                if len(candidates) >= 8:
+                    break
+    except Exception:
+        pass
+
+    return candidates
+
+
+def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
+    try:
+        import shutil
+        import yt_dlp
+
+        if not shutil.which("ffmpeg"):
+            return "", "", "ffmpeg no disponible en el servidor"
+
+        work_root = globals().get("TMP_WORK_DIR") or os.path.join(os.getcwd(), "tmp_work")
+        resolved_u = _bpss_resolve_tiktok_url(raw_url) if "_bpss_resolve_tiktok_url" in globals() else raw_url
+        job_id = uuid.uuid4().hex[:10]
+        job_dir = os.path.join(work_root, job_id)
+        os.makedirs(job_dir, exist_ok=True)
+
+        base_hdrs = {
+            "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+            "Referer": "https://www.tiktok.com/",
+        }
+
+        img_path = os.path.join(job_dir, "cover_photo.jpg")
+        r_img = requests.get(photo_url, headers=base_hdrs, timeout=10)
+        r_img.raise_for_status()
+        if not r_img.content or len(r_img.content) < 200:
+            return "", "", "No se pudo descargar la imagen"
+        with open(img_path, "wb") as f_img:
+            f_img.write(r_img.content)
+
+        audio_path = ""
+        info = {}
+
+        audio_urls = _bpss_extract_photo_audio_url(raw_url, resolved_u)
+        for idx_a, a_url in enumerate(audio_urls[:5]):
+            try:
+                r_aud = requests.get(a_url, headers=base_hdrs, timeout=12)
+                if not r_aud.ok or not r_aud.content or len(r_aud.content) < 1024:
+                    continue
+                ctype = (r_aud.headers.get("Content-Type") or "").lower()
+                if "text/html" in ctype or "application/json" in ctype:
+                    continue
+                ext = ".m4a" if "m4a" in a_url.lower() or "mp4" in ctype else ".mp3"
+                cand_path = os.path.join(job_dir, f"direct_audio_{idx_a}{ext}")
+                with open(cand_path, "wb") as f_aud:
+                    f_aud.write(r_aud.content)
+                audio_path = cand_path
+                break
+            except Exception:
+                pass
+
+        if not audio_path and (resolved_u or raw_url):
+            try:
+                audio_tmpl = os.path.join(job_dir, "raw_audio.%(ext)s")
+                ydl_opts = {
+                    "quiet": True,
+                    "no_warnings": True,
+                    "noplaylist": True,
+                    "socket_timeout": 10,
+                    "format": "bestaudio/best",
+                    "outtmpl": audio_tmpl,
+                }
+                with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                    info = ydl.extract_info(resolved_u or raw_url, download=True) or {}
+                audio_files = [
+                    os.path.join(job_dir, fn)
+                    for fn in os.listdir(job_dir)
+                    if os.path.isfile(os.path.join(job_dir, fn)) and fn.startswith("raw_audio.")
+                ]
+                if audio_files:
+                    audio_path = max(audio_files, key=lambda p: os.path.getsize(p))
+            except Exception:
+                pass
+
+        if not audio_path or not os.path.isfile(audio_path) or os.path.getsize(audio_path) <= 0:
+            return "", "", "No se encontro audio en esta publicacion de foto"
+
+        out_mp4 = os.path.join(job_dir, "photo_with_audio.mp4")
+        cmd = [
+            "ffmpeg", "-y",
+            "-loop", "1",
+            "-framerate", "15",
+            "-i", img_path,
+            "-i", audio_path,
+            "-c:v", "libx264",
+            "-preset", "ultrafast",
+            "-threads", "2",
+            "-c:a", "aac",
+            "-shortest",
+            "-pix_fmt", "yuv420p",
+            out_mp4,
+        ]
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        if proc.returncode != 0 or not os.path.isfile(out_mp4) or os.path.getsize(out_mp4) <= 0:
+            err_tail = (proc.stderr or proc.stdout or "error ffmpeg").strip().splitlines()[-1] if (proc.stderr or proc.stdout) else "error ffmpeg"
+            return "", "", err_tail[:120]
+
+        clean_name = safe_slug((info.get("title") or base_title or "bpss_tiktok_foto_audio"), "bpss_tiktok_foto_audio") + ".mp4"
+        return f"/api/file/{job_id}/{clean_name}", clean_name, ""
+    except Exception as exc:
+        return "", "", str(exc)[:120]
+# === BPSS_SINGLE_PHOTO_MP4_END ===
+
+
 @app.route("/api/download", methods=["POST"])
 def api_download():
+    _bpss_cleanup_tmp()
     data = request.get_json(silent=True) or {}
     url = (data.get("url") or "").strip()
     fmt = (data.get("format") or "video").strip().lower()
@@ -501,6 +706,17 @@ def api_download():
             return jsonify({"ok": False, "error": _msg}), 404
         clean_title = safe_slug(title, "bpss_tiktok_fotos")
         if len(photos) == 1:
+            mp4_url, mp4_name, _mp4_err = _bpss_build_single_photo_mp4(url, photos[0], clean_title)
+            if mp4_url:
+                return jsonify({
+                    "ok": True,
+                    "kind": "video",
+                    "title": clean_title,
+                    "ext": "mp4",
+                    "filename": mp4_name,
+                    "file_url": mp4_url,
+                    "thumbnail": photos[0],
+                })
             return jsonify({
                 "ok": True,
                 "kind": "photo",
@@ -529,6 +745,8 @@ def api_download():
                 "quiet": True,
                 "no_warnings": True,
                 "noplaylist": True,
+                "socket_timeout": 15,
+                "retries": 2,
                 "format": "bestaudio/best",
                 "outtmpl": out_tmpl,
             }
@@ -543,6 +761,8 @@ def api_download():
                 "quiet": True,
                 "no_warnings": True,
                 "noplaylist": True,
+                "socket_timeout": 15,
+                "retries": 2,
                 "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
                 "merge_output_format": "mp4",
                 "outtmpl": out_tmpl,
