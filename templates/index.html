@@ -183,6 +183,63 @@
     background: linear-gradient(90deg, #745cf6 0%, #9b4dca 100%);
   }
 </style>
+<style id="bpss-img2-card-layout">
+  .result-box.show,
+  .bpss-result-wrap.show {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: linear-gradient(180deg, #2d587c 0%, #234562 100%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 18px;
+    padding: 12px;
+    box-shadow: 0 14px 32px rgba(4, 9, 20, 0.48);
+    color: #ffffff;
+  }
+  .result-box.show .bpss-clean-btn,
+  .result-box.show .bpss-clean-btn-hd,
+  .result-box.show .dl-link,
+  .result-box.show #bpssMainDownloadBtn {
+    order: 20;
+    width: 100%;
+    min-height: 46px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+    color: #ffffff;
+    background: linear-gradient(90deg, #439ce0 0%, #567ee5 100%);
+    box-sizing: border-box;
+  }
+  .result-box.show .bpss-clean-btn-mp3 {
+    order: 21;
+    width: 100%;
+    min-height: 46px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+    color: #ffffff;
+    background: linear-gradient(90deg, #745cf6 0%, #9b4dca 100%);
+    box-sizing: border-box;
+  }
+  .result-box.show img:not(.photo-card img) {
+    order: 1;
+    width: 100%;
+    max-height: 420px;
+    object-fit: cover;
+    border-radius: 14px;
+    background: #070b14;
+  }
+</style>
 </head>
 <body>
   <main class="app-shell">
