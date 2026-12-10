@@ -163,9 +163,9 @@
     </div>
 
     <div class="actions">
-      <button type="button" id="downloadVideoBtn" class="action-btn btn-video">Descargar Video</button>
-      <button type="button" id="downloadAudioBtn" class="action-btn btn-audio">Descargar Audio</button>
-      <button type="button" id="downloadPhotosBtn" class="action-btn btn-photos">Descargar Fotos / Carrusel</button>
+      <button type="button" id="downloadVideoBtn" style="display:none !important;" class="action-btn btn-video">Descargar Video</button>
+      <button type="button" id="downloadAudioBtn" style="display:none !important;" class="action-btn btn-audio">Descargar Audio</button>
+      <button type="button" id="downloadPhotosBtn" style="display:none !important;" class="action-btn btn-photos">Descargar Fotos / Carrusel</button>
     </div>
 
     <section id="resultBox" class="result-box" aria-live="polite"></section>
@@ -807,6 +807,141 @@
 })();
 </script>
 <!-- BPSS_REMOVE_EXTRA_BTNS_END -->
+<!-- BPSS_SSSTIK_CLEAN_FLOW_START -->
+<style id="bpss-ssstik-clean-style">
+  #bpssCleanActions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .bpss-btn-hd,
+  .bpss-btn-mp3 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 14px;
+    text-decoration: none;
+    color: #ffffff;
+    border: 0;
+    cursor: pointer;
+  }
+  .bpss-btn-hd {
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+  }
+  .bpss-btn-mp3 {
+    background: linear-gradient(135deg, #a855f7, #ec4899);
+  }
+</style>
+<script>
+(function () {
+  function buildCleanResult(payload) {
+    var box = document.getElementById("resultBox");
+    if (!box || !payload || typeof payload !== "object") return false;
+
+    var photos = Array.isArray(payload.photos) ? payload.photos.filter(Boolean) : [];
+    var isCarousel = photos.length > 0 || String(payload.kind || "").toLowerCase().indexOf("photo") !== -1 || String(payload.kind || "").toLowerCase().indexOf("carousel") !== -1 || String(payload.kind || "").toLowerCase().indexOf("image") !== -1;
+
+    var hdUrl = "";
+    if (isCarousel && photos.length > 0) {
+      hdUrl = photos[0];
+    } else if (payload.file_url) {
+      hdUrl = payload.file_url;
+    } else if (payload.download_url) {
+      hdUrl = payload.download_url;
+    }
+
+    var mp3Url = payload.mp3_url || payload.audio_url || "";
+    if (!mp3Url && typeof hdUrl === "string" && hdUrl.length > 0) {
+      mp3Url = hdUrl.replace(/\.(mp4|mov|webm)(\?.*)?$/i, ".mp3$2");
+    }
+    if (!mp3Url) {
+      mp3Url = "/api/download?format=mp3";
+    }
+
+    var titleEl = document.getElementById("bpssCoverTitle");
+    var coverBox = document.getElementById("bpssCoverBox");
+    if (payload.title && titleEl) {
+      titleEl.textContent = String(payload.title).slice(0, 90);
+    }
+    if (coverBox && (payload.cover || payload.thumbnail || (photos.length > 0))) {
+      var imgEl = document.getElementById("bpssCoverImg");
+      var srcImg = payload.cover || payload.thumbnail || photos[0] || "";
+      if (imgEl && srcImg) {
+        imgEl.src = srcImg;
+        coverBox.style.display = "";
+      }
+    }
+
+    box.classList.add("show");
+    box.style.display = "block";
+    box.innerHTML = "";
+
+    var wrap = document.createElement("div");
+    wrap.id = "bpssCleanActions";
+
+    if (hdUrl) {
+      var btnHd = document.createElement("a");
+      btnHd.className = "bpss-btn-hd";
+      btnHd.href = hdUrl;
+      btnHd.target = "_blank";
+      btnHd.rel = "noopener noreferrer";
+      btnHd.textContent = "Descargar HD";
+      if (payload.filename && !isCarousel) {
+        btnHd.setAttribute("download", payload.filename);
+      }
+      wrap.appendChild(btnHd);
+    }
+
+    var btnMp3 = document.createElement("a");
+    btnMp3.className = "bpss-btn-mp3";
+    btnMp3.href = mp3Url;
+    btnMp3.target = "_blank";
+    btnMp3.rel = "noopener noreferrer";
+    btnMp3.textContent = "Descargar MP3";
+    wrap.appendChild(btnMp3);
+
+    box.appendChild(wrap);
+    return true;
+  }
+
+  window.bpssRenderCleanResult = buildCleanResult;
+})();
+</script>
+<!-- BPSS_SSSTIK_CLEAN_FLOW_END -->
+<!-- BPSS_HOOK_CLEAN_RENDER_START -->
+<script>
+(function () {
+  if (typeof window.bpssRenderCleanResult !== "function") return;
+
+  var origFetch = window.fetch;
+  if (typeof origFetch === "function" && !window.__bpssCleanFetchHooked) {
+    window.__bpssCleanFetchHooked = true;
+    window.fetch = function () {
+      var args = arguments;
+      var urlArg = args[0] && typeof args[0] === "string" ? args[0] : (args[0] && args[0].url) || "";
+      return origFetch.apply(this, args).then(function (resp) {
+        try {
+          if (urlArg.indexOf("/api/inspect") !== -1 || urlArg.indexOf("/api/preview") !== -1 || urlArg.indexOf("/api/download") !== -1) {
+            var clone = resp.clone();
+            clone.json().then(function (data) {
+              if (data && data.ok !== false && (data.file_url || data.download_url || (Array.isArray(data.photos) && data.photos.length > 0))) {
+                window.bpssRenderCleanResult(data);
+              }
+            }).catch(function () {});
+          }
+        } catch (e) {}
+        return resp;
+      });
+    };
+  }
+})();
+</script>
+<!-- BPSS_HOOK_CLEAN_RENDER_END -->
 </body>
 </html>
 
