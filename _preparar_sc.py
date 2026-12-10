@@ -1,15 +1,16 @@
 ﻿import os
 import subprocess
 
-lines = ["=== LIMPIEZA FINAL Y ESTADO GIT ==="]
-aux = "_paso_google_sc.py"
+lines = ["=== PREPARACION Y PASOS PARA GOOGLE SEARCH CONSOLE ==="]
+aux = "_limpiar_final.py"
+
 if os.path.isfile(aux):
     os.remove(aux)
-    lines.append(f"Borrado: {aux}")
+    lines.append(f"Borrado archivo temporal: {aux}")
 
 for cmd in [
     ["git", "add", "-A"],
-    ["git", "commit", "-m", "chore(clean): quitar _paso_google_sc.py"],
+    ["git", "commit", "-m", "chore(clean): eliminar _limpiar_final.py"],
     ["git", "push", "origin", "main"],
     ["git", "status", "-s"],
 ]:
@@ -20,5 +21,11 @@ for cmd in [
     if r.stderr.strip():
         lines.append(r.stderr.strip())
 
-open("_resumen_final.txt", "w", encoding="utf-8").write("\n".join(lines))
+lines.extend([
+    "",
+    "URL a registrar: https://bpss-tiktoks.onrender.com/",
+    "Sitemap a enviar: sitemap.xml",
+])
+
+open("_resumen_sc_pasos.txt", "w", encoding="utf-8").write("\n".join(lines))
 print("\n".join(lines))
