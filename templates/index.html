@@ -1155,12 +1155,9 @@ if (typeof ensureCardSaveButton === "undefined") {
     if (typeof payload.thumbnail === "string") candidates.push(payload.thumbnail);
     if (typeof payload.cover === "string") candidates.push(payload.cover);
     if (Array.isArray(payload.photos) && payload.photos.length > 0) {
-      var firstPhoto = payload.photos[0];
-      if (typeof firstPhoto === "string") {
-        candidates.push(firstPhoto);
-      } else if (firstPhoto && typeof firstPhoto === "object") {
-        candidates.push(firstPhoto.url || firstPhoto.src || firstPhoto.thumbnail || "");
-      }
+      var p0 = payload.photos[0];
+      if (typeof p0 === "string") candidates.push(p0);
+      else if (p0 && typeof p0 === "object") candidates.push(p0.url || p0.src || p0.thumbnail || "");
     }
     if (payload.data && typeof payload.data === "object") {
       var sub = extractThumb(payload.data);
