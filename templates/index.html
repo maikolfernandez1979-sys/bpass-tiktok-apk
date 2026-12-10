@@ -398,6 +398,25 @@
           return;
         }
 
+        if (data.file_url && String(data.kind || "").toLowerCase() === "video") {
+          box.classList.add("show");
+          box.innerHTML = "";
+          const info = document.createElement("div");
+          info.textContent = "Listo: " + (data.filename || "archivo.mp4");
+          info.style.fontWeight = "700";
+
+          const a = document.createElement("a");
+          a.className = "dl-link";
+          a.href = data.file_url;
+          a.textContent = "Guardar archivo";
+          a.rel = "noopener noreferrer";
+          if (data.filename) a.setAttribute("download", data.filename);
+
+          box.appendChild(info);
+          box.appendChild(a);
+          return;
+        }
+
         if (Array.isArray(data.photos) && data.photos.length > 0) {
           showGallery(data.photos, data.count || data.photos.length);
           return;

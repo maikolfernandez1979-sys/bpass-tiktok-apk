@@ -591,7 +591,9 @@ def _bpss_extract_photo_audio_url(raw_url, resolved_url):
 def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
     try:
         import shutil
-        import yt_dlp
+        import subprocess
+        import uuid
+        import requests
 
         if not shutil.which("ffmpeg"):
             return "", "", "ffmpeg no disponible en el servidor"
@@ -608,7 +610,7 @@ def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
         }
 
         img_path = os.path.join(job_dir, "cover_photo.jpg")
-        r_img = requests.get(photo_url, headers=base_hdrs, timeout=10)
+        r_img = requests.get(photo_url, headers=base_hdrs, timeout=12)
         r_img.raise_for_status()
         if not r_img.content or len(r_img.content) < 200:
             return "", "", "No se pudo descargar la imagen"
@@ -616,12 +618,10 @@ def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
             f_img.write(r_img.content)
 
         audio_path = ""
-        info = {}
-
-        audio_urls = _bpss_extract_photo_audio_url(raw_url, resolved_u)
+        audio_urls = _bpss_extract_photo_audio_url(raw_url, resolved_u) if "_bpss_extract_photo_audio_url" in globals() else []
         for idx_a, a_url in enumerate(audio_urls[:5]):
             try:
-                r_aud = requests.get(a_url, headers=base_hdrs, timeout=12)
+                r_aud = requests.get(a_url, headers=base_hdrs, timeout=15)
                 if not r_aud.ok or not r_aud.content or len(r_aud.content) < 1024:
                     continue
                 ctype = (r_aud.headers.get("Content-Type") or "").lower()
@@ -634,55 +634,24 @@ def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
                 audio_path = cand_path
                 break
             except Exception:
-                pass
+                continue
 
-        if not audio_path and (resolved_u or raw_url):
-            try:
-                audio_tmpl = os.path.join(job_dir, "raw_audio.%(ext)s")
-                ydl_opts = {
-                    "quiet": True,
-                    "no_warnings": True,
-                    "noplaylist": True,
-                    "socket_timeout": 10,
-                    "format": "bestaudio/best",
-                    "outtmpl": audio_tmpl,
-                }
-                with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                    info = ydl.extract_info(resolved_u or raw_url, download=True) or {}
-                audio_files = [
-                    os.path.join(job_dir, fn)
-                    for fn in os.listdir(job_dir)
-                    if os.path.isfile(os.path.join(job_dir, fn)) and fn.startswith("raw_audio.")
-                ]
-                if audio_files:
-                    audio_path = max(audio_files, key=lambda p: os.path.getsize(p))
-            except Exception:
-                pass
-
-        if not audio_path or not os.path.isfile(audio_path) or os.path.getsize(audio_path) <= 0:
-            return "", "", "No se encontro audio en esta publicacion de foto"
+        if not audio_path or not os.path.isfile(audio_path):
+            return "", "", "No se pudo descargar el audio"
 
         out_mp4 = os.path.join(job_dir, "photo_with_audio.mp4")
         cmd = [
-            "ffmpeg", "-y",
-            "-loop", "1",
-            "-framerate", "15",
-            "-i", img_path,
-            "-i", audio_path,
-            "-c:v", "libx264",
-            "-preset", "ultrafast",
-            "-threads", "2",
-            "-c:a", "aac",
-            "-shortest",
-            "-pix_fmt", "yuv420p",
-            out_mp4,
+            "ffmpeg", "-y", "-loop", "1", "-i", img_path, "-i", audio_path,
+            "-c:v", "libx264", "-tune", "stillimage", "-c:a", "aac", "-b:a", "128k",
+            "-pix_fmt", "yuv420p", "-shortest", "-movflags", "+faststart", out_mp4
         ]
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
-        if proc.returncode != 0 or not os.path.isfile(out_mp4) or os.path.getsize(out_mp4) <= 0:
-            err_tail = (proc.stderr or proc.stdout or "error ffmpeg").strip().splitlines()[-1] if (proc.stderr or proc.stdout) else "error ffmpeg"
-            return "", "", err_tail[:120]
+        subprocess.run(cmd, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=90)
 
-        clean_name = safe_slug((info.get("title") or base_title or "bpss_tiktok_foto_audio"), "bpss_tiktok_foto_audio") + ".mp4"
+        if not os.path.isfile(out_mp4) or os.path.getsize(out_mp4) <= 0:
+            return "", "", "No se pudo generar el MP4"
+
+        slug_fn = globals().get("safe_slug")
+        clean_name = (slug_fn(base_title or "bpss_tiktok_foto_audio", "bpss_tiktok_foto_audio") if callable(slug_fn) else "bpss_tiktok_foto_audio") + ".mp4"
         return f"/api/file/{job_id}/{clean_name}", clean_name, ""
     except Exception as exc:
         return "", "", str(exc)[:120]
