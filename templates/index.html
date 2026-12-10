@@ -183,63 +183,6 @@
     background: linear-gradient(90deg, #745cf6 0%, #9b4dca 100%);
   }
 </style>
-<style id="bpss-img2-card-layout">
-  .result-box.show,
-  .bpss-result-wrap.show {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    background: linear-gradient(180deg, #2d587c 0%, #234562 100%);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 18px;
-    padding: 12px;
-    box-shadow: 0 14px 32px rgba(4, 9, 20, 0.48);
-    color: #ffffff;
-  }
-  .result-box.show .bpss-clean-btn,
-  .result-box.show .bpss-clean-btn-hd,
-  .result-box.show .dl-link,
-  .result-box.show #bpssMainDownloadBtn {
-    order: 20;
-    width: 100%;
-    min-height: 46px;
-    border-radius: 10px;
-    font-weight: 700;
-    font-size: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    text-decoration: none;
-    color: #ffffff;
-    background: linear-gradient(90deg, #439ce0 0%, #567ee5 100%);
-    box-sizing: border-box;
-  }
-  .result-box.show .bpss-clean-btn-mp3 {
-    order: 21;
-    width: 100%;
-    min-height: 46px;
-    border-radius: 10px;
-    font-weight: 700;
-    font-size: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    text-decoration: none;
-    color: #ffffff;
-    background: linear-gradient(90deg, #745cf6 0%, #9b4dca 100%);
-    box-sizing: border-box;
-  }
-  .result-box.show img:not(.photo-card img) {
-    order: 1;
-    width: 100%;
-    max-height: 420px;
-    object-fit: cover;
-    border-radius: 14px;
-    background: #070b14;
-  }
-</style>
 </head>
 <body>
   <main class="app-shell">
@@ -1175,6 +1118,298 @@ if (typeof ensureCardSaveButton === "undefined") {
 })();
 </script>
 <!-- BPSS_CLEAN_SSSTIK_UI_END -->
+<!-- BPSS_IMG2_CARD_START -->
+<style id="bpss-img2-exact-style">
+  #bpssImg2Exact {
+    display: none;
+    flex-direction: column;
+    width: 100%;
+    max-width: 440px;
+    margin: 14px auto 0;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #2f6692;
+    box-shadow: 0 14px 32px rgba(5, 11, 24, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    text-align: left;
+  }
+  #bpssImg2Exact.show {
+    display: flex;
+  }
+  .bpss-ex-top {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 11;
+    max-height: 290px;
+    background: #090d16;
+    overflow: hidden;
+  }
+  .bpss-ex-top img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .bpss-ex-dur {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(24, 30, 44, 0.72);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 5px;
+    letter-spacing: 0.3px;
+  }
+  .bpss-ex-play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+  }
+  .bpss-ex-play::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 54%;
+    transform: translate(-50%, -50%);
+    border-style: solid;
+    border-width: 10px 0 10px 17px;
+    border-color: transparent transparent transparent #2f6692;
+  }
+  .bpss-ex-bottom {
+    background: linear-gradient(180deg, #326b99 0%, #27567d 100%);
+    padding: 12px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .bpss-ex-head {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+  .bpss-ex-avatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #ffffff;
+    background: #17354e;
+    flex-shrink: 0;
+  }
+  .bpss-ex-userbox {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .bpss-ex-user {
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.15;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bpss-ex-metrics {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.9);
+    margin-top: 4px;
+  }
+  .bpss-ex-desc {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.96);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .bpss-ex-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .bpss-ex-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 42px;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff !important;
+    text-decoration: none !important;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+    box-sizing: border-box;
+    cursor: pointer;
+  }
+  .bpss-ex-btn-hd {
+    background: linear-gradient(90deg, #43a1e6 0%, #5482e8 100%);
+  }
+  .bpss-ex-btn-mp3 {
+    background: linear-gradient(90deg, #7d5cf0 0%, #a24cc9 100%);
+  }
+  .bpss-ex-ico {
+    position: absolute;
+    left: 14px;
+    font-size: 15px;
+  }
+  .bpss-ex-hide-old {
+    display: none !important;
+  }
+</style>
+<script id="bpss-img2-exact-script">
+(function () {
+  function findDownloadLinks(rootEl) {
+    var anchors = Array.from(document.querySelectorAll("a[href]")).filter(function (a) {
+      if (a.closest("#bpssImg2Exact")) return false;
+      var href = (a.getAttribute("href") || "").trim();
+      if (!href || href === "#" || href.startsWith("javascript:")) return false;
+      var txt = (a.textContent || "").toLowerCase();
+      return href.indexOf("/api/") !== -1 || a.hasAttribute("download") || txt.indexOf("descargar") !== -1 || txt.indexOf("hd") !== -1 || txt.indexOf("mp3") !== -1;
+    });
+
+    var videoA = anchors.find(function (a) {
+      var t = (a.textContent || "").toLowerCase();
+      return t.indexOf("mp3") === -1 && t.indexOf("audio") === -1;
+    }) || anchors[0] || null;
+
+    var audioA = anchors.find(function (a) {
+      var t = (a.textContent || "").toLowerCase();
+      return t.indexOf("mp3") !== -1 || t.indexOf("audio") !== -1;
+    }) || null;
+
+    return { videoA: videoA, audioA: audioA };
+  }
+
+  function findCoverSrc() {
+    var imgs = Array.from(document.querySelectorAll("img")).filter(function (im) {
+      if (!im.src || im.closest("#bpssImg2Exact") || im.closest(".photo-grid")) return false;
+      var s = im.src.toLowerCase();
+      if (s.indexOf("logo") !== -1 && im.width && im.width <= 48) return false;
+      return true;
+    });
+    return imgs.length ? imgs[imgs.length - 1].src : "/logo.png";
+  }
+
+  function ensureCard(anchorNode) {
+    var card = document.getElementById("bpssImg2Exact");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "bpssImg2Exact";
+      card.innerHTML =
+        '<div class="bpss-ex-top">' +
+          '<img id="bpssExCover" alt="Portada" />' +
+          '<span class="bpss-ex-dur" id="bpssExDur">00:15</span>' +
+          '<span class="bpss-ex-play"></span>' +
+        '</div>' +
+        '<div class="bpss-ex-bottom">' +
+          '<div class="bpss-ex-head">' +
+            '<img class="bpss-ex-avatar" id="bpssExAvatar" alt="Usuario" />' +
+            '<div class="bpss-ex-userbox">' +
+              '<span class="bpss-ex-user" id="bpssExUser">bpss_tiktok</span>' +
+              '<div class="bpss-ex-metrics">' +
+                '<span>&#128077; HD</span>' +
+                '<span>&#128172; Sin marca</span>' +
+                '<span>&#8599; MP3</span>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<p class="bpss-ex-desc" id="bpssExDesc">Video listo para descargar sin marca de agua</p>' +
+          '<div class="bpss-ex-btns">' +
+            '<a class="bpss-ex-btn bpss-ex-btn-hd" id="bpssExBtnHd" download><span class="bpss-ex-ico">&#8681;</span>Sin marca de agua</a>' +
+            '<a class="bpss-ex-btn bpss-ex-btn-mp3" id="bpssExBtnMp3" download><span class="bpss-ex-ico">&#9835;</span>Descargar MP3</a>' +
+          '</div>' +
+        '</div>';
+      if (anchorNode && anchorNode.parentNode) {
+        anchorNode.parentNode.insertBefore(card, anchorNode);
+      } else {
+        document.body.appendChild(card);
+      }
+    }
+    return card;
+  }
+
+  function syncExact() {
+    var pair = findDownloadLinks();
+    var card = document.getElementById("bpssImg2Exact");
+    if (!pair.videoA) {
+      if (card) card.classList.remove("show");
+      return;
+    }
+
+    var targetAnchor = pair.videoA.closest(".result-box") || pair.videoA.closest(".bpss-result-wrap") || pair.videoA.parentElement;
+    card = ensureCard(targetAnchor);
+
+    var coverUrl = findCoverSrc();
+    var cImg = document.getElementById("bpssExCover");
+    var aImg = document.getElementById("bpssExAvatar");
+    if (cImg) cImg.src = coverUrl;
+    if (aImg) aImg.src = coverUrl;
+
+    var dlName = pair.videoA.getAttribute("download") || "";
+    var cleanTitle = dlName.replace(/\.(mp4|mp3|webm|mov)$/i, "").replace(/[_-]+/g, " ").trim();
+    var descEl = document.getElementById("bpssExDesc");
+    if (descEl && cleanTitle) descEl.textContent = cleanTitle;
+
+    var btnHd = document.getElementById("bpssExBtnHd");
+    btnHd.href = pair.videoA.href;
+    if (dlName) btnHd.setAttribute("download", dlName);
+
+    var btnMp3 = document.getElementById("bpssExBtnMp3");
+    if (pair.audioA && pair.audioA.href) {
+      btnMp3.style.display = "flex";
+      btnMp3.href = pair.audioA.href;
+      var mp3Name = pair.audioA.getAttribute("download");
+      if (mp3Name) btnMp3.setAttribute("download", mp3Name);
+    } else {
+      btnMp3.style.display = "none";
+    }
+
+    // Ocultar bloques antiguos sueltos de resultados/preview para que solo se vea la tarjeta tipo imagen 2
+    Array.from(document.querySelectorAll(".result-box, .bpss-result-wrap")).forEach(function (box) {
+      if (box !== card && !box.contains(card)) {
+        box.classList.add("bpss-ex-hide-old");
+      }
+    });
+    document.querySelectorAll("img").forEach(function (im) {
+      if (!im.closest("#bpssImg2Exact") && !im.closest(".photo-grid") && im.src && im.src.indexOf("/api/") !== -1) {
+        var wrap = im.closest("div");
+        if (wrap && wrap !== document.body && !wrap.contains(card)) {
+          wrap.classList.add("bpss-ex-hide-old");
+        }
+      }
+    });
+
+    card.classList.add("show");
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    syncExact();
+    var mo = new MutationObserver(syncExact);
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["href", "src", "class", "style"] });
+  });
+})();
+</script>
+<!-- BPSS_IMG2_CARD_END -->
+
 </body>
 </html>
 
