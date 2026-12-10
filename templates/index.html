@@ -1175,6 +1175,163 @@ if (typeof ensureCardSaveButton === "undefined") {
 })();
 </script>
 <!-- BPSS_CLEAN_SSSTIK_UI_END -->
+<!-- BPSS_MID_COVER_START -->
+<style id="bpss-mid-cover-style">
+  #bpssMidCoverBox {
+    display: none;
+    width: 100%;
+    margin: 12px 0;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #0b1220;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 10px 24px rgba(3, 8, 20, 0.45);
+    text-align: center;
+  }
+  #bpssMidCoverBox.active {
+    display: block;
+  }
+  #bpssMidCoverBox img {
+    display: block;
+    width: 100%;
+    max-height: 240px;
+    object-fit: cover;
+  }
+</style>
+<script id="bpss-mid-cover-script">
+(function () {
+  var syncing = false;
+
+  function isElementVisible(el) {
+    if (!el) return false;
+    var st = window.getComputedStyle(el);
+    if (!st || st.display === "none" || st.visibility === "hidden" || parseFloat(st.opacity) === 0) {
+      return false;
+    }
+    return el.getBoundingClientRect().height > 0;
+  }
+
+  function findDownloadButtonsBlock() {
+    var links = Array.from(document.querySelectorAll("a[href]")).filter(function (a) {
+      if (a.closest("#bpssMidCoverBox")) return false;
+      var href = (a.getAttribute("href") || "").trim();
+      var txt = (a.textContent || "").toLowerCase();
+      var looksLikeDownload =
+        href.indexOf("/api/") !== -1 ||
+        a.hasAttribute("download") ||
+        txt.indexOf("descargar") !== -1 ||
+        txt.indexOf("hd") !== -1 ||
+        txt.indexOf("mp3") !== -1;
+      return looksLikeDownload && isElementVisible(a);
+    });
+    if (!links.length) return null;
+    var firstLink = links[0];
+    return firstLink.closest(".result-box") || firstLink.parentElement;
+  }
+
+  function findProgressBlock(buttonsBlock) {
+    var candidates = Array.from(document.querySelectorAll("div, section")).filter(function (el) {
+      if (!el || el.id === "bpssMidCoverBox" || el.closest("#bpssMidCoverBox")) return false;
+      if (buttonsBlock && (el.contains(buttonsBlock) || buttonsBlock.contains(el))) return false;
+      if (!isElementVisible(el)) return false;
+      var hasBar = !!el.querySelector("[role='progressbar'], progress, .progress, .progress-bar");
+      var txt = (el.textContent || "");
+      var hasPct = txt.indexOf("%") !== -1 && (txt.indexOf("Listo") !== -1 || txt.indexOf("Proceso") !== -1 || txt.indexOf("Tiempo") !== -1);
+      return hasBar || hasPct;
+    });
+    return candidates.length ? candidates[candidates.length - 1] : null;
+  }
+
+  function findCoverImageUrl() {
+    var imgs = Array.from(document.querySelectorAll("img")).filter(function (im) {
+      if (!im || im.id === "bpssMidCoverImg" || im.closest("#bpssMidCoverBox")) return false;
+      var src = (im.getAttribute("src") || im.src || "").trim();
+      if (!src) return false;
+      var low = src.toLowerCase();
+      if (low.indexOf("logo") !== -1 && (!im.naturalWidth || im.naturalWidth <= 80)) return false;
+      return true;
+    });
+
+    // Priorizar imagenes de proxy/portada/thumbnail si existen
+    var preferred = imgs.filter(function (im) {
+      var s = (im.getAttribute("src") || im.src || "").toLowerCase();
+      return s.indexOf("proxy") !== -1 || s.indexOf("cover") !== -1 || s.indexOf("thumb") !== -1 || s.indexOf("tiktok") !== -1;
+    });
+
+    var chosen = preferred.length ? preferred[preferred.length - 1] : (imgs.length ? imgs[imgs.length - 1] : null);
+    return chosen ? (chosen.getAttribute("src") || chosen.src || "").trim() : "";
+  }
+
+  function placeBetween(box, progEl, btnEl) {
+    if (progEl && progEl.parentNode) {
+      if (progEl.nextElementSibling !== box) {
+        progEl.parentNode.insertBefore(box, progEl.nextSibling);
+      }
+      return true;
+    }
+    if (btnEl && btnEl.parentNode) {
+      if (btnEl.previousElementSibling !== box) {
+        btnEl.parentNode.insertBefore(box, btnEl);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function syncMidCover() {
+    if (syncing) return;
+    syncing = true;
+    try {
+      var btnBlock = findDownloadButtonsBlock();
+      var progBlock = findProgressBlock(btnBlock);
+      var coverUrl = findCoverImageUrl();
+      var box = document.getElementById("bpssMidCoverBox");
+
+      if (!btnBlock || !coverUrl) {
+        if (box) box.classList.remove("active");
+        return;
+      }
+
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "bpssMidCoverBox";
+        var img = document.createElement("img");
+        img.id = "bpssMidCoverImg";
+        img.alt = "Portada de descarga";
+        box.appendChild(img);
+      }
+
+      var imgEl = document.getElementById("bpssMidCoverImg");
+      if (imgEl && imgEl.getAttribute("src") !== coverUrl) {
+        imgEl.setAttribute("src", coverUrl);
+      }
+
+      if (placeBetween(box, progBlock, btnBlock)) {
+        box.classList.add("active");
+      } else {
+        box.classList.remove("active");
+      }
+    } finally {
+      syncing = false;
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    syncMidCover();
+    var observer = new MutationObserver(function () {
+      window.requestAnimationFrame(syncMidCover);
+    });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["src", "href", "class", "style"]
+    });
+  });
+})();
+</script>
+<!-- BPSS_MID_COVER_END -->
+
 </body>
 </html>
 
