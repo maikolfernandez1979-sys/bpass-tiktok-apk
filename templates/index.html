@@ -1186,9 +1186,8 @@ if (typeof ensureCardSaveButton === "undefined") {
     background: #0b1220;
     border: 1px solid rgba(255, 255, 255, 0.16);
     box-shadow: 0 10px 24px rgba(3, 8, 20, 0.45);
-    text-align: center;
   }
-  #bpssMidCoverBox.active {
+  #bpssMidCoverBox.ready {
     display: block;
   }
   #bpssMidCoverBox img {
@@ -1201,8 +1200,9 @@ if (typeof ensureCardSaveButton === "undefined") {
 <script id="bpss-mid-cover-script">
 (function () {
   var syncing = false;
+  var lastGoodCover = "";
 
-  function isElementVisible(el) {
+  function isVisible(el) {
     if (!el) return false;
     var st = window.getComputedStyle(el);
     if (!st || st.display === "none" || st.visibility === "hidden" || parseFloat(st.opacity) === 0) {
@@ -1211,105 +1211,144 @@ if (typeof ensureCardSaveButton === "undefined") {
     return el.getBoundingClientRect().height > 0;
   }
 
-  function findDownloadButtonsBlock() {
+  function findButtonsCard() {
     var links = Array.from(document.querySelectorAll("a[href]")).filter(function (a) {
       if (a.closest("#bpssMidCoverBox")) return false;
       var href = (a.getAttribute("href") || "").trim();
       var txt = (a.textContent || "").toLowerCase();
-      var looksLikeDownload =
+      var isBtn =
         href.indexOf("/api/") !== -1 ||
         a.hasAttribute("download") ||
         txt.indexOf("descargar") !== -1 ||
         txt.indexOf("hd") !== -1 ||
         txt.indexOf("mp3") !== -1;
-      return looksLikeDownload && isElementVisible(a);
+      return isBtn && isVisible(a);
     });
     if (!links.length) return null;
     var firstLink = links[0];
-    return firstLink.closest(".result-box") || firstLink.parentElement;
+    // Subir hasta el contenedor externo de botones si existe
+    var cur = firstLink.parentElement;
+    var best = cur;
+    while (cur && cur !== document.body) {
+      var t = cur.textContent || "";
+      if (t.indexOf("100%") !== -1 || t.indexOf("Listo") !== -1 || t.indexOf("BPSS TikTok") !== -1) {
+        break;
+      }
+      best = cur;
+      cur = cur.parentElement;
+    }
+    return best || firstLink.parentElement;
   }
 
-  function findProgressBlock(buttonsBlock) {
-    var candidates = Array.from(document.querySelectorAll("div, section")).filter(function (el) {
+  function findProgressCard(buttonsCard) {
+    var divs = Array.from(document.querySelectorAll("div, section"));
+    var matches = divs.filter(function (el) {
       if (!el || el.id === "bpssMidCoverBox" || el.closest("#bpssMidCoverBox")) return false;
-      if (buttonsBlock && (el.contains(buttonsBlock) || buttonsBlock.contains(el))) return false;
-      if (!isElementVisible(el)) return false;
-      var hasBar = !!el.querySelector("[role='progressbar'], progress, .progress, .progress-bar");
-      var txt = (el.textContent || "");
-      var hasPct = txt.indexOf("%") !== -1 && (txt.indexOf("Listo") !== -1 || txt.indexOf("Proceso") !== -1 || txt.indexOf("Tiempo") !== -1);
-      return hasBar || hasPct;
+      if (buttonsCard && (el.contains(buttonsCard) || buttonsCard.contains(el))) return false;
+      if (!isVisible(el)) return false;
+      var txt = el.textContent || "";
+      var looksLikeProg =
+        (txt.indexOf("100%") !== -1 || txt.indexOf("Listo") !== -1 || txt.indexOf("Proceso") !== -1) &&
+        txt.indexOf("BPSS TikTok") === -1;
+      if (!looksLikeProg) return false;
+      // Evitar seleccionar un contenedor enorme que englobe todo el formulario
+      var h = el.getBoundingClientRect().height;
+      return h > 24 && h < 260;
     });
-    return candidates.length ? candidates[candidates.length - 1] : null;
+    return matches.length ? matches[matches.length - 1] : null;
   }
 
-  function findCoverImageUrl() {
-    var imgs = Array.from(document.querySelectorAll("img")).filter(function (im) {
-      if (!im || im.id === "bpssMidCoverImg" || im.closest("#bpssMidCoverBox")) return false;
-      var src = (im.getAttribute("src") || im.src || "").trim();
-      if (!src) return false;
-      var low = src.toLowerCase();
-      if (low.indexOf("logo") !== -1 && (!im.naturalWidth || im.naturalWidth <= 80)) return false;
-      return true;
+  function extractCoverUrl() {
+    // 1. Buscar en atributos data-* o src de elementos existentes (excluyendo logo y bpssMidCoverImg)
+    var candidates = [];
+    Array.from(document.querySelectorAll("img")).forEach(function (im) {
+      if (!im || im.id === "bpssMidCoverImg" || im.closest("#bpssMidCoverBox")) return;
+      var s = (im.getAttribute("src") || im.src || "").trim();
+      var low = s.toLowerCase();
+      if (!s || s.indexOf("data:image/svg") === 0) return;
+      if (low.indexOf("logo") !== -1) return;
+      if (im.complete && im.naturalWidth > 0) {
+        candidates.push(s);
+      } else if (s.indexOf("http") === 0 || s.indexOf("/api/") !== -1 || s.indexOf("cover") !== -1 || s.indexOf("thumb") !== -1) {
+        candidates.push(s);
+      }
     });
 
-    // Priorizar imagenes de proxy/portada/thumbnail si existen
-    var preferred = imgs.filter(function (im) {
-      var s = (im.getAttribute("src") || im.src || "").toLowerCase();
-      return s.indexOf("proxy") !== -1 || s.indexOf("cover") !== -1 || s.indexOf("thumb") !== -1 || s.indexOf("tiktok") !== -1;
+    // 2. Buscar URLs de portada en atributos data-cover / data-thumbnail si existen
+    Array.from(document.querySelectorAll("[data-cover], [data-thumbnail], [data-poster]")).forEach(function (el) {
+      var val = el.getAttribute("data-cover") || el.getAttribute("data-thumbnail") || el.getAttribute("data-poster") || "";
+      val = val.trim();
+      if (val) candidates.push(val);
     });
 
-    var chosen = preferred.length ? preferred[preferred.length - 1] : (imgs.length ? imgs[imgs.length - 1] : null);
-    return chosen ? (chosen.getAttribute("src") || chosen.src || "").trim() : "";
+    if (candidates.length) {
+      return candidates[candidates.length - 1];
+    }
+    return "";
   }
 
-  function placeBetween(box, progEl, btnEl) {
-    if (progEl && progEl.parentNode) {
-      if (progEl.nextElementSibling !== box) {
-        progEl.parentNode.insertBefore(box, progEl.nextSibling);
+  function placeBetweenCards(box, progCard, btnCard) {
+    // Asegurar que la caja nunca quede dentro de progCard ni btnCard
+    if (progCard && progCard.parentNode) {
+      if (progCard.nextElementSibling !== box) {
+        progCard.parentNode.insertBefore(box, progCard.nextSibling);
       }
       return true;
     }
-    if (btnEl && btnEl.parentNode) {
-      if (btnEl.previousElementSibling !== box) {
-        btnEl.parentNode.insertBefore(box, btnEl);
+    if (btnCard && btnCard.parentNode) {
+      if (btnCard.previousElementSibling !== box) {
+        btnCard.parentNode.insertBefore(box, btnCard);
       }
       return true;
     }
     return false;
   }
 
-  function syncMidCover() {
+  function syncCover() {
     if (syncing) return;
     syncing = true;
     try {
-      var btnBlock = findDownloadButtonsBlock();
-      var progBlock = findProgressBlock(btnBlock);
-      var coverUrl = findCoverImageUrl();
+      var btnCard = findButtonsCard();
+      var progCard = findProgressCard(btnCard);
       var box = document.getElementById("bpssMidCoverBox");
+      var imgEl = document.getElementById("bpssMidCoverImg");
 
-      if (!btnBlock || !coverUrl) {
-        if (box) box.classList.remove("active");
+      if (!btnCard && !progCard) {
+        if (box) box.classList.remove("ready");
         return;
       }
 
       if (!box) {
         box = document.createElement("div");
         box.id = "bpssMidCoverBox";
-        var img = document.createElement("img");
-        img.id = "bpssMidCoverImg";
-        img.alt = "Portada de descarga";
-        box.appendChild(img);
+        imgEl = document.createElement("img");
+        imgEl.id = "bpssMidCoverImg";
+        imgEl.alt = "";
+        imgEl.addEventListener("load", function () {
+          if (imgEl.naturalWidth > 0) {
+            lastGoodCover = imgEl.getAttribute("src") || "";
+            box.classList.add("ready");
+          }
+        });
+        imgEl.addEventListener("error", function () {
+          box.classList.remove("ready");
+        });
+        box.appendChild(imgEl);
       }
 
-      var imgEl = document.getElementById("bpssMidCoverImg");
+      var coverUrl = extractCoverUrl() || lastGoodCover;
+      if (!coverUrl) {
+        box.classList.remove("ready");
+        return;
+      }
+
       if (imgEl && imgEl.getAttribute("src") !== coverUrl) {
+        box.classList.remove("ready");
         imgEl.setAttribute("src", coverUrl);
       }
 
-      if (placeBetween(box, progBlock, btnBlock)) {
-        box.classList.add("active");
-      } else {
-        box.classList.remove("active");
+      if (placeBetweenCards(box, progCard, btnCard) && imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+        box.classList.add("ready");
       }
     } finally {
       syncing = false;
@@ -1317,11 +1356,11 @@ if (typeof ensureCardSaveButton === "undefined") {
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    syncMidCover();
-    var observer = new MutationObserver(function () {
-      window.requestAnimationFrame(syncMidCover);
+    syncCover();
+    var mo = new MutationObserver(function () {
+      window.requestAnimationFrame(syncCover);
     });
-    observer.observe(document.body, {
+    mo.observe(document.body, {
       childList: true,
       subtree: true,
       attributes: true,
