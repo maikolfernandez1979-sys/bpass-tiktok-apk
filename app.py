@@ -262,7 +262,7 @@ def _bpss_extract_carousel_all(url):
     if not photos:
         try:
             import yt_dlp
-            ydl_opts = {"quiet": True, "no_warnings": True, "skip_download": True, "noplaylist": True}
+            ydl_opts = _bpss_build_ydl_opts({"quiet": True, "no_warnings": True, "skip_download": True, "noplaylist": True})
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(resolved, download=False) or {}
             if info.get("title") and title == "bpss_tiktok_fotos":
@@ -444,7 +444,7 @@ def _bpss_extract_carousel_solucion(url):
     if not photos:
         try:
             import yt_dlp
-            ydl_opts = {"quiet": True, "no_warnings": True, "skip_download": True, "noplaylist": True}
+            ydl_opts = _bpss_build_ydl_opts({"quiet": True, "no_warnings": True, "skip_download": True, "noplaylist": True})
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(resolved, download=False) or {}
             if not title_ref[0] and info.get("title"):
@@ -465,6 +465,30 @@ def _bpss_extract_carousel_solucion(url):
     final_title = safe_slug(title_ref[0], "bpss_tiktok_fotos")
     return final_title, photos, last_reason
 # === BPSS_CAROUSEL_SOLUCION_END ===
+
+# === BPSS_YDL_OPTS_HELPER_START ===
+_BPSS_YDL_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+    "Referer": "https://www.tiktok.com/",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
+}
+
+def _bpss_build_ydl_opts(base_opts=None):
+    opts = {
+        "quiet": True,
+        "no_warnings": True,
+        "noplaylist": True,
+        "socket_timeout": 15,
+        "retries": 3,
+        "http_headers": dict(_BPSS_YDL_HEADERS),
+    }
+    if isinstance(base_opts, dict):
+        opts.update(base_opts)
+        if "http_headers" not in base_opts:
+            opts["http_headers"] = dict(_BPSS_YDL_HEADERS)
+    return opts
+# === BPSS_YDL_OPTS_HELPER_END ===
 
 @app.route("/")
 def index():
@@ -639,14 +663,14 @@ def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
         if not audio_path and (resolved_u or raw_url):
             try:
                 audio_tmpl = os.path.join(job_dir, "raw_audio.%(ext)s")
-                ydl_opts = {
+                ydl_opts = _bpss_build_ydl_opts({
                     "quiet": True,
                     "no_warnings": True,
                     "noplaylist": True,
                     "socket_timeout": 10,
                     "format": "bestaudio/best",
                     "outtmpl": audio_tmpl,
-                }
+                })
                 with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                     info = ydl.extract_info(resolved_u or raw_url, download=True) or {}
                 audio_files = [
@@ -741,7 +765,7 @@ def api_download():
         if fmt == "audio":
             import shutil as _shutil
             has_ffmpeg = bool(_shutil.which("ffmpeg"))
-            ydl_opts = {
+            ydl_opts = _bpss_build_ydl_opts({
                 "quiet": True,
                 "no_warnings": True,
                 "noplaylist": True,
@@ -749,7 +773,7 @@ def api_download():
                 "retries": 2,
                 "format": "bestaudio/best",
                 "outtmpl": out_tmpl,
-            }
+            })
             if has_ffmpeg:
                 ydl_opts["postprocessors"] = [{
                     "key": "FFmpegExtractAudio",
@@ -757,7 +781,7 @@ def api_download():
                     "preferredquality": "192",
                 }]
         else:
-            ydl_opts = {
+            ydl_opts = _bpss_build_ydl_opts({
                 "quiet": True,
                 "no_warnings": True,
                 "noplaylist": True,
@@ -766,7 +790,7 @@ def api_download():
                 "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
                 "merge_output_format": "mp4",
                 "outtmpl": out_tmpl,
-            }
+            })
 
         try:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -889,7 +913,7 @@ def api_preview():
         return jsonify({"ok": False, "error": "Ingresa un enlace valido de TikTok."}), 400
     try:
         import yt_dlp
-        ydl_opts = {"quiet": True, "no_warnings": True, "skip_download": True, "noplaylist": True}
+        ydl_opts = _bpss_build_ydl_opts({"quiet": True, "no_warnings": True, "skip_download": True, "noplaylist": True})
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url, download=False) or {}
         title = safe_slug(info.get("title") or "", "bpss_tiktok")

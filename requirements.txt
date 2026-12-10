@@ -1,5 +1,5 @@
 flask
-yt-dlp==2026.11.23
+yt-dlp>=2026.12.06
 gunicorn
 requests
 gallery-dl
