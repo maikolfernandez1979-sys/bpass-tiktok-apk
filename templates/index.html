@@ -859,6 +859,14 @@
     return document.getElementById("urlInput");
   }
 
+  function showMsg(msg) {
+    var box = document.getElementById("resultBox");
+    if (!box) return;
+    box.classList.add("show");
+    box.style.display = "block";
+    box.textContent = msg;
+  }
+
   function renderCleanCard(data, sourceUrl) {
     var box = document.getElementById("resultBox");
     if (!box || !data || data.ok === false) return;
@@ -872,7 +880,8 @@
     var coverImg = document.getElementById("bpssCoverImg");
 
     if (titleEl && data.title) {
-      titleEl.textContent = String(data.title).slice(0, 90);
+      var labelCount = isCarousel && photos.length > 0 ? " (" + photos.length + " fotos)" : "";
+      titleEl.textContent = (String(data.title) + labelCount).slice(0, 95);
     }
     if (coverBox && coverImg) {
       var thumb = data.cover || data.thumbnail || (photos.length > 0 ? photos[0] : "");
@@ -925,9 +934,13 @@
         .then(function (audioRes) {
           if (audioRes && audioRes.ok && audioRes.file_url) {
             window.open(audioRes.file_url, "_blank", "noopener,noreferrer");
+          } else {
+            showMsg((audioRes && audioRes.error) || "No se pudo obtener el audio.");
           }
         })
-        .catch(function () {})
+        .catch(function () {
+          showMsg("Error de red al solicitar el audio.");
+        })
         .finally(function () {
           btnMp3.disabled = false;
           btnMp3.textContent = "Descargar MP3";
@@ -962,27 +975,30 @@
       .then(function (data) {
         if (data && data.ok && (data.file_url || (Array.isArray(data.photos) && data.photos.length > 0))) {
           renderCleanCard(data, url);
-          return null;
+          return { handled: true };
         }
         return fetch("/api/inspect", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ url: url })
-        }).then(function (r2) { return r2.json(); });
+        })
+          .then(function (r2) { return r2.json(); })
+          .then(function (photoData) {
+            return { handled: false, videoErr: data && data.error ? data.error : "", photoData: photoData };
+          });
       })
-      .then(function (photoData) {
-        if (photoData && photoData.ok) {
-          renderCleanCard(photoData, url);
-        } else if (photoData && photoData.error) {
-          var box = document.getElementById("resultBox");
-          if (box) {
-            box.classList.add("show");
-            box.style.display = "block";
-            box.textContent = photoData.error;
-          }
+      .then(function (res) {
+        if (!res || res.handled) return;
+        if (res.photoData && res.photoData.ok) {
+          renderCleanCard(res.photoData, url);
+        } else {
+          var errMsg = (res.photoData && res.photoData.error) || res.videoErr || "No se pudo procesar el enlace.";
+          showMsg(errMsg);
         }
       })
-      .catch(function () {})
+      .catch(function () {
+        showMsg("Error de red al procesar el enlace.");
+      })
       .finally(function () {
         if (btn) {
           btn.disabled = false;

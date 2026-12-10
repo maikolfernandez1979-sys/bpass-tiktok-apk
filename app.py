@@ -523,18 +523,21 @@ def api_download():
     try:
         import yt_dlp
         if fmt == "audio":
+            import shutil as _shutil
+            has_ffmpeg = bool(_shutil.which("ffmpeg"))
             ydl_opts = {
                 "quiet": True,
                 "no_warnings": True,
                 "noplaylist": True,
                 "format": "bestaudio/best",
                 "outtmpl": out_tmpl,
-                "postprocessors": [{
+            }
+            if has_ffmpeg:
+                ydl_opts["postprocessors"] = [{
                     "key": "FFmpegExtractAudio",
                     "preferredcodec": "mp3",
                     "preferredquality": "192",
-                }],
-            }
+                }]
         else:
             ydl_opts = {
                 "quiet": True,
@@ -545,9 +548,29 @@ def api_download():
                 "outtmpl": out_tmpl,
             }
 
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=True)
-            title = safe_slug((info or {}).get("title") or "", "bpss_tiktok_" + ("audio" if fmt == "audio" else "video"))
+        try:
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                info = ydl.extract_info(url, download=True)
+        except Exception:
+            if fmt == "audio":
+                fallback_opts = {
+                    "quiet": True,
+                    "no_warnings": True,
+                    "noplaylist": True,
+                    "format": "bestaudio/best",
+                    "outtmpl": out_tmpl,
+                }
+            else:
+                fallback_opts = {
+                    "quiet": True,
+                    "no_warnings": True,
+                    "noplaylist": True,
+                    "format": "best[ext=mp4]/best",
+                    "outtmpl": out_tmpl,
+                }
+            with yt_dlp.YoutubeDL(fallback_opts) as ydl:
+                info = ydl.extract_info(url, download=True)
+        title = safe_slug((info or {}).get("title") or "", "bpss_tiktok_" + ("audio" if fmt == "audio" else "video"))
 
         files_created = [
             os.path.join(job_dir, fn)
