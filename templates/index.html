@@ -920,13 +920,16 @@ if (typeof ensureCardSaveButton === "undefined") {
     if (hdUrl) {
       var btnHd = document.createElement("a");
       btnHd.className = "bpss-clean-btn bpss-clean-btn-hd";
-      btnHd.href = hdUrl;
-      btnHd.target = "_blank";
-      btnHd.rel = "noopener noreferrer";
-      btnHd.textContent = "Descargar HD";
-      if (data.filename && !isCarousel) {
-        btnHd.setAttribute("download", data.filename);
+      if (isCarousel || (data.kind && data.kind.toLowerCase() in {"photo":1, "photos":1, "carousel":1})) {
+        btnHd.href = "/api/photo-proxy?url=" + encodeURIComponent(hdUrl) + "&n=1";
+        btnHd.setAttribute("download", data.filename || "bpss_tiktok_foto.jpg");
+      } else {
+        btnHd.href = hdUrl;
+        btnHd.target = "_blank";
+        btnHd.rel = "noopener noreferrer";
+        if (data.filename) btnHd.setAttribute("download", data.filename);
       }
+      btnHd.textContent = "Descargar HD";
       actions.appendChild(btnHd);
     }
 
