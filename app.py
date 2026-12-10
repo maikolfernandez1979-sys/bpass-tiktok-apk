@@ -985,6 +985,27 @@ def api_proxy_img():
 # === BPSS_PROXY_IMG_END ===
 
 
+@app.route("/robots.txt", methods=["GET"])
+def robots_txt():
+    body = "User-agent: *\nAllow: /\nSitemap: https://bpss-tiktoks.onrender.com/sitemap.xml\n"
+    return Response(body, mimetype="text/plain; charset=utf-8")
+
+
+@app.route("/sitemap.xml", methods=["GET"])
+def sitemap_xml():
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        '  <url>\n'
+        '    <loc>https://bpss-tiktoks.onrender.com/</loc>\n'
+        '    <changefreq>daily</changefreq>\n'
+        '    <priority>1.0</priority>\n'
+        '  </url>\n'
+        '</urlset>\n'
+    )
+    return Response(xml, mimetype="application/xml; charset=utf-8")
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))
     app.run(host="0.0.0.0", port=port)
