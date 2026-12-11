@@ -1,5 +1,5 @@
-
 import json
+import logging
 import os
 import re
 import shutil
@@ -10,6 +10,9 @@ import requests
 from flask import Flask, Response, jsonify, render_template, request, send_file
 
 app = Flask(__name__)
+
+logging.basicConfig(level=logging.INFO)
+log = logging.getLogger("bpss-tiktoks")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TMP_WORK_DIR = os.path.join("/tmp", "bpss_work") if os.path.exists("/tmp") else os.path.join(BASE_DIR, "_bpss_work")
@@ -518,14 +521,7 @@ def api_inspect():
             "photos": photos,
         })
 
-    return jsonify({"ok": False, "error": f"No se detectaron fotos ni carrusel en este enlace. ({_err_reason})" if _err_reason else "No se detectaron fotos ni carrusel en este enlace."}), 404
-
-
-
-
-
-
-
+    return jsonify({"ok": False, "error": "No se detectaron fotos ni carrusel en este enlace."}), 404
 
 
 # === BPSS_SINGLE_PHOTO_MP4_START ===
@@ -704,12 +700,14 @@ def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
         if proc.returncode != 0 or not os.path.isfile(out_mp4) or os.path.getsize(out_mp4) <= 0:
             err_tail = (proc.stderr or proc.stdout or "error ffmpeg").strip().splitlines()[-1] if (proc.stderr or proc.stdout) else "error ffmpeg"
-            return "", "", err_tail[:120]
+            log.warning("ffmpeg fallo en _bpss_build_single_photo_mp4: %s", err_tail)
+            return "", "", "No se pudo generar el video a partir de la foto"
 
         clean_name = safe_slug((info.get("title") or base_title or "bpss_tiktok_foto_audio"), "bpss_tiktok_foto_audio") + ".mp4"
         return f"/api/file/{job_id}/{clean_name}", clean_name, ""
     except Exception as exc:
-        return "", "", str(exc)[:120]
+        log.exception("Error en _bpss_build_single_photo_mp4")
+        return "", "", "No se pudo generar el video a partir de la foto"
 # === BPSS_SINGLE_PHOTO_MP4_END ===
 
 
@@ -726,8 +724,7 @@ def api_download():
     if fmt in ("photo", "photos", "carousel", "images"):
         title, photos, _err_reason = _bpss_extract_carousel_solucion(url)
         if not photos:
-            _msg = f"No se detectaron fotos ni carrusel en este enlace. ({_err_reason})" if _err_reason else "No se detectaron fotos ni carrusel en este enlace."
-            return jsonify({"ok": False, "error": _msg}), 404
+            return jsonify({"ok": False, "error": "No se detectaron fotos ni carrusel en este enlace."}), 404
         clean_title = safe_slug(title, "bpss_tiktok_fotos")
         if len(photos) == 1:
             mp4_url, mp4_name, _mp4_err = _bpss_build_single_photo_mp4(url, photos[0], clean_title)
@@ -849,10 +846,12 @@ def api_download():
         })
     except ModuleNotFoundError:
         shutil.rmtree(job_dir, ignore_errors=True)
-        return jsonify({"ok": False, "error": "Falta yt-dlp en el servidor."}), 500
-    except Exception as exc:
+        log.exception("Falta una dependencia en el servidor (ModuleNotFoundError)")
+        return jsonify({"ok": False, "error": "Error de configuracion del servidor."}), 500
+    except Exception:
         shutil.rmtree(job_dir, ignore_errors=True)
-        return jsonify({"ok": False, "error": f"No se pudo descargar: {str(exc)}"}), 400
+        log.exception("Error al descargar %s (formato=%s)", url, fmt)
+        return jsonify({"ok": False, "error": "No se pudo descargar este contenido. Verifica el enlace e intenta de nuevo."}), 400
 
 
 @app.route("/api/file/<job_id>/<filename>", methods=["GET"])
@@ -894,8 +893,9 @@ def api_photo_proxy():
             content_type=ctype,
             headers={"Content-Disposition": f'attachment; filename="{fname}"'},
         )
-    except Exception as exc:
-        return jsonify({"ok": False, "error": f"Error al bajar foto: {str(exc)}"}), 502
+    except Exception:
+        log.exception("Error al proxy-descargar foto: %s", img_url)
+        return jsonify({"ok": False, "error": "No se pudo descargar la foto."}), 502
 
 
 @app.errorhandler(404)
@@ -933,11 +933,9 @@ def api_preview():
             "title": title,
             "thumbnail": thumb,
         })
-    except Exception as exc:
-        return jsonify({"ok": False, "error": f"No se pudo obtener vista previa: {str(exc)}"}), 400
-
-
-
+    except Exception:
+        log.exception("Error al obtener vista previa: %s", url)
+        return jsonify({"ok": False, "error": "No se pudo obtener vista previa de este enlace."}), 400
 
 
 # === BPSS_PROXY_IMG_START ===
@@ -980,8 +978,9 @@ def api_proxy_img():
                 "Cache-Control": "no-store",
             },
         )
-    except Exception as exc:
-        return jsonify({"ok": False, "error": str(exc)[:120]}), 502
+    except Exception:
+        log.exception("Error en proxy-img: %s", target)
+        return jsonify({"ok": False, "error": "No se pudo descargar la imagen."}), 502
 # === BPSS_PROXY_IMG_END ===
 
 
@@ -1009,9 +1008,3 @@ def sitemap_xml():
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))
     app.run(host="0.0.0.0", port=port)
-
-
-
-
-
-

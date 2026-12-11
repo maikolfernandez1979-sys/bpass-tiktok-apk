@@ -21,3 +21,22 @@ diagnostico_completo.txt
 cookies.txt
 www.tiktok.com_cookies.txt
 respaldo_*
+
+# Certificados y claves privadas - NUNCA deben subirse al repo
+certs/
+ssl_local/
+*.key
+*.pem
+*.pfx
+*.p12
+
+# Backups locales
+Backups/
+
+# Entornos y secretos
+.env
+.env.*
+*.env
+
+# Carpeta de trabajo temporal
+_bpss_work/
