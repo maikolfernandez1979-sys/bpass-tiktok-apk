@@ -677,22 +677,41 @@
         allBtn.addEventListener("click", function () {
           allBtn.disabled = true;
           var original = allBtn.textContent;
-          allBtn.textContent = "Descargando...";
-          photos.forEach(function (rawPhoto, idx) {
-            setTimeout(function () {
-              var proxied = "/api/photo-proxy?url=" + encodeURIComponent(rawPhoto) + "&n=" + (idx + 1);
-              var a = document.createElement("a");
-              a.href = proxied;
-              a.setAttribute("download", "bpss_tiktok_foto_" + (idx + 1) + ".jpg");
-              a.style.display = "none";
-              document.body.appendChild(a);
-              a.click();
-              a.remove();
-              if (idx === photos.length - 1) {
-                setTimeout(function () { allBtn.disabled = false; allBtn.textContent = original; }, 300);
-              }
-            }, idx * 400);
-          });
+          var i = 0;
+
+          function downloadNext() {
+            if (i >= photos.length) {
+              allBtn.disabled = false;
+              allBtn.textContent = original;
+              return;
+            }
+            var currentIdx = i;
+            i++;
+            allBtn.textContent = "Descargando " + currentIdx + "/" + photos.length + "...";
+            var proxied = "/api/photo-proxy?url=" + encodeURIComponent(photos[currentIdx]) + "&n=" + (currentIdx + 1);
+            fetch(proxied)
+              .then(function (r) {
+                if (!r.ok) throw new Error("HTTP " + r.status);
+                return r.blob();
+              })
+              .then(function (blob) {
+                var u = URL.createObjectURL(blob);
+                var a = document.createElement("a");
+                a.href = u;
+                a.setAttribute("download", "bpss_tiktok_foto_" + (currentIdx + 1) + ".jpg");
+                a.style.display = "none";
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+              })
+              .catch(function () {})
+              .finally(function () {
+                setTimeout(downloadNext, 700);
+              });
+          }
+
+          downloadNext();
         });
         body.appendChild(allBtn);
 
