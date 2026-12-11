@@ -510,7 +510,7 @@ def api_inspect():
     if not is_valid_tiktok_url(url):
         return jsonify({"ok": False, "error": "Ingresa un enlace valido de TikTok."}), 400
 
-    title, photos, _err_reason = _bpss_extract_carousel_solucion(url)
+    title, photos, _err_reason = _bpss_extract_carousel_cached(url)
 
     if photos:
         return jsonify({
@@ -522,6 +522,19 @@ def api_inspect():
         })
 
     return jsonify({"ok": False, "error": "No se detectaron fotos ni carrusel en este enlace."}), 404
+
+
+_BPSS_CAROUSEL_CACHE = {}
+
+def _bpss_extract_carousel_cached(url):
+    import time
+    now = time.time()
+    cached = _BPSS_CAROUSEL_CACHE.get(url)
+    if cached and (now - cached[0]) < 90:
+        return cached[1]
+    result = _bpss_extract_carousel_solucion(url)
+    _BPSS_CAROUSEL_CACHE[url] = (now, result)
+    return result
 
 
 # === BPSS_SINGLE_PHOTO_MP4_START ===
@@ -723,7 +736,7 @@ def api_download():
         return jsonify({"ok": False, "error": "Pega un enlace valido de TikTok."}), 400
 
     if fmt in ("photo", "photos", "carousel", "images"):
-        title, photos, _err_reason = _bpss_extract_carousel_solucion(url)
+        title, photos, _err_reason = _bpss_extract_carousel_cached(url)
         if not photos:
             return jsonify({"ok": False, "error": "No se detectaron fotos ni carrusel en este enlace."}), 404
         clean_title = safe_slug(title, "bpss_tiktok_fotos")
