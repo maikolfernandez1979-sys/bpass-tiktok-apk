@@ -956,15 +956,11 @@ def api_proxy_img():
     if not host_ok:
         return jsonify({"ok": False, "error": "Host de imagen no permitido"}), 403
     try:
-        base_headers = globals().get("UA_HEADERS")
-        if isinstance(base_headers, dict) and base_headers:
-            hdrs = dict(base_headers)
-        else:
-            hdrs = {
-                "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
-                "Referer": "https://www.tiktok.com/",
-            }
-        resp = requests.get(target, headers=hdrs, timeout=12)
+        hdrs = dict(UA_HEADERS) if isinstance(globals().get("UA_HEADERS"), dict) else {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+            "Referer": "https://www.tiktok.com/",
+        }
+        resp = requests.get(target, headers=hdrs, timeout=10)
         resp.raise_for_status()
         ctype = (resp.headers.get("Content-Type") or "image/jpeg").split(";")[0].strip().lower()
         if "webp" in ctype:
@@ -982,12 +978,19 @@ def api_proxy_img():
             mimetype=ctype,
             headers={
                 "Content-Disposition": f'attachment; filename="{fname}"',
-                "Cache-Control": "no-store",
+                "Cache-Control": "public, max-age=300",
             },
         )
     except Exception:
-        log.exception("Error en proxy-img: %s", target)
-        return jsonify({"ok": False, "error": "No se pudo descargar la imagen."}), 502
+        log.warning("Fallback en proxy-img para URL bloqueada o expirada: %s", target)
+        # GIF transparente 1x1 para evitar 502 e imagen rota en la vista previa
+        gif_1x1 = b"GIF89a\x01\x00\x01\x00\x80\x00\x00\xff\xff\xff\x00\x00\x00!\xf9\x04\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;"
+        return Response(
+            gif_1x1,
+            status=200,
+            mimetype="image/gif",
+            headers={"Cache-Control": "no-store"},
+        )
 # === BPSS_PROXY_IMG_END ===
 
 
@@ -1015,4 +1018,5 @@ def sitemap_xml():
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))
     app.run(host="0.0.0.0", port=port)
+
 
