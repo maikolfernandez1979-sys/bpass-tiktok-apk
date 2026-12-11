@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -379,9 +379,22 @@
 
         var thumb = document.createElement("img");
         thumb.className = "history-thumb";
-        thumb.src = item.cover || "";
+        var hSrc = bpssToPhotoProxy(item.cover || "", 1) || bpssToPhotoProxy(item.hdUrl || "", 1);
         thumb.alt = "";
-        thumb.onerror = function () { thumb.style.visibility = "hidden"; };
+        thumb.onerror = function () {
+          var fallbackSrc = bpssToPhotoProxy(item.hdUrl || "", 1);
+          if (fallbackSrc && thumb.getAttribute("data-alt") !== "1" && thumb.src !== fallbackSrc) {
+            thumb.setAttribute("data-alt", "1");
+            thumb.src = fallbackSrc;
+          } else {
+            thumb.style.visibility = "hidden";
+          }
+        };
+        if (hSrc) {
+          thumb.src = hSrc;
+        } else {
+          thumb.style.visibility = "hidden";
+        }
 
         var info = document.createElement("div");
         info.className = "history-info";
@@ -563,12 +576,25 @@
       if (s.indexOf("data:image/svg") === 0) return true;
       return false;
     }
-    function bpssProxyCover(raw) {
+    function bpssToPhotoProxy(raw, idxNum) {
       var u = (raw || "").trim();
-      if (bpssIsLogoOrBad(u)) return "";
-      if (u.indexOf("/api/proxy-img") === 0 || u.indexOf("/api/photo-proxy") === 0 || u.indexOf("/static/") === 0) return u;
-      if (/^https?:\/\//i.test(u)) return "/api/proxy-img?url=" + encodeURIComponent(u);
+      var n = idxNum || 1;
+      if (!u || bpssIsLogoOrBad(u)) return "";
+      if (u.indexOf("/static/") === 0) return u;
+      if (u.indexOf("/api/photo-proxy") === 0) return u;
+      if (u.indexOf("/api/proxy-img") === 0) {
+        var q = u.indexOf("url=");
+        if (q !== -1) {
+          var inner = decodeURIComponent(u.slice(q + 4).split("&")[0] || "");
+          if (/^https?:\/\//i.test(inner)) return "/api/photo-proxy?url=" + encodeURIComponent(inner) + "&n=" + n;
+        }
+        return "";
+      }
+      if (/^https?:\/\//i.test(u)) return "/api/photo-proxy?url=" + encodeURIComponent(u) + "&n=" + n;
       return u;
+    }
+    function bpssProxyCover(raw) {
+      return bpssToPhotoProxy(raw, 1);
     }
 
     function renderCleanCard(data, sourceUrl) {
@@ -586,16 +612,18 @@
       var card = document.createElement("div");
       card.className = "result-card";
 
-      var rawCover = data.cover || data.thumbnail || (photos.length > 0 ? photos[0] : "");
-      var prox = bpssProxyCover(rawCover);
+      var primaryCoverRaw = (photos.length > 0 ? photos[0] : "") || data.cover || data.thumbnail || "";
+      var secondaryCoverRaw = (data.cover || data.thumbnail || "");
+      var prox = bpssToPhotoProxy(primaryCoverRaw, 1);
       if (prox) {
         var img = document.createElement("img");
         img.className = "result-cover";
         img.alt = "";
         img.onerror = function () {
-          if (rawCover && img.getAttribute("data-tried-raw") !== "1" && /^https?:\/\//i.test(rawCover)) {
-            img.setAttribute("data-tried-raw", "1");
-            img.src = rawCover;
+          var altProx = bpssToPhotoProxy(secondaryCoverRaw, 1);
+          if (altProx && img.getAttribute("data-tried-alt") !== "1" && img.src !== altProx) {
+            img.setAttribute("data-tried-alt", "1");
+            img.src = altProx;
           } else {
             img.style.display = "none";
           }
@@ -675,6 +703,7 @@
         allBtn.className = "download-all-btn";
         allBtn.textContent = "Descargar todas (" + photos.length + ")";
         allBtn.addEventListener("click", function () {
+          if (!photos.length) return;
           allBtn.disabled = true;
           var original = allBtn.textContent;
           var i = 0;
@@ -685,30 +714,26 @@
               allBtn.textContent = original;
               return;
             }
-            var currentIdx = i;
+            var step = i + 1;
+            var proxied = bpssToPhotoProxy(photos[i], step);
             i++;
-            allBtn.textContent = "Descargando " + currentIdx + "/" + photos.length + "...";
-            var proxied = "/api/photo-proxy?url=" + encodeURIComponent(photos[currentIdx]) + "&n=" + (currentIdx + 1);
-            fetch(proxied)
-              .then(function (r) {
-                if (!r.ok) throw new Error("HTTP " + r.status);
-                return r.blob();
-              })
-              .then(function (blob) {
-                var u = URL.createObjectURL(blob);
-                var a = document.createElement("a");
-                a.href = u;
-                a.setAttribute("download", "bpss_tiktok_foto_" + (currentIdx + 1) + ".jpg");
-                a.style.display = "none";
-                document.body.appendChild(a);
+            allBtn.textContent = "Descargando " + step + "/" + photos.length + "...";
+            if (proxied) {
+              var a = document.createElement("a");
+              a.href = proxied;
+              a.setAttribute("download", "bpss_tiktok_foto_" + step + ".jpg");
+              a.style.display = "none";
+              document.body.appendChild(a);
+              try {
                 a.click();
-                a.remove();
-                setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
-              })
-              .catch(function () {})
-              .finally(function () {
-                setTimeout(downloadNext, 700);
-              });
+              } catch (e) {
+                try { window.open(proxied, "_blank", "noopener,noreferrer"); } catch (_) {}
+              }
+              setTimeout(function () {
+                if (a && a.parentNode) a.parentNode.removeChild(a);
+              }, 1000);
+            }
+            setTimeout(downloadNext, 1300);
           }
 
           downloadNext();
