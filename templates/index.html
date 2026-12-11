@@ -604,7 +604,7 @@
       var photos = Array.isArray(data.photos) ? data.photos.filter(Boolean) : [];
       var kindStr = String(data.kind || "").toLowerCase();
       var isCarousel = photos.length > 0 || kindStr.indexOf("photo") !== -1 || kindStr.indexOf("carousel") !== -1;
-      var multiGalleryMode = isCarousel && photos.length > 1 && isRunningInApp();
+      var multiGalleryMode = photos.length > 1;
 
       box.classList.add("show");
       box.innerHTML = "";
@@ -678,18 +678,25 @@
       if (multiGalleryMode) {
         var grid = document.createElement("div");
         grid.className = "photo-grid";
-        photos.forEach(function (rawPhoto, idx) {
+                photos.forEach(function (rawPhoto, idx) {
           var item = document.createElement("div");
           item.className = "photo-grid-item";
-          var proxied = "/api/photo-proxy?url=" + encodeURIComponent(rawPhoto) + "&n=" + (idx + 1);
+          var num = idx + 1;
+          var proxied = typeof bpssToPhotoProxy === "function"
+            ? bpssToPhotoProxy(rawPhoto, num)
+            : ("/api/photo-proxy?url=" + encodeURIComponent(rawPhoto) + "&n=" + num);
 
           var pimg = document.createElement("img");
-          pimg.src = proxied; pimg.alt = "Foto " + (idx + 1); pimg.loading = "lazy";
+          pimg.src = proxied;
+          pimg.alt = "Foto " + num;
+          pimg.loading = "lazy";
 
           var dlMini = document.createElement("a");
           dlMini.className = "dl-mini";
           dlMini.href = proxied;
-          dlMini.setAttribute("download", "bpss_tiktok_foto_" + (idx + 1) + ".jpg");
+          dlMini.setAttribute("download", "bpss_tiktok_foto_" + num + ".jpg");
+          dlMini.title = "Descargar foto " + num;
+          dlMini.setAttribute("aria-label", "Descargar foto " + num);
           dlMini.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>';
 
           item.appendChild(pimg);
