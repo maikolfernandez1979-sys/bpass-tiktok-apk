@@ -1049,38 +1049,30 @@ if (typeof ensureCardSaveButton === "undefined") {
       btn.textContent = "Procesando...";
     }
 
-    fetch("/api/download", {
+    fetch("/api/inspect", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: url, format: "video" })
+      body: JSON.stringify({ url: url })
     })
       .then(parseJsonSafe)
-      .then(function (dlRes) {
-        var data = dlRes && dlRes.data ? dlRes.data : null;
-        if (data && data.ok && (data.file_url || (Array.isArray(data.photos) && data.photos.length > 0))) {
-          renderCleanCard(data, url);
-          return { handled: true };
-        }
-        var dlErr = (data && data.error) || ("Error HTTP " + (dlRes ? dlRes.status : 0));
+      .then(function (insRes) {
+        var inspectData = insRes && insRes.data ? insRes.data : null;
+        var chosenFormat = (inspectData && inspectData.ok) ? "carousel" : "video";
         return fetch("/api/download", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: url, format: "carousel" })
+          body: JSON.stringify({ url: url, format: chosenFormat })
         })
           .then(parseJsonSafe)
-          .then(function (insRes) {
-            var photoData = insRes && insRes.data ? insRes.data : null;
-            return { handled: false, videoErr: dlErr, photoData: photoData, insStatus: insRes ? insRes.status : 0 };
+          .then(function (dlRes) {
+            var data = dlRes && dlRes.data ? dlRes.data : null;
+            if (data && data.ok) {
+              renderCleanCard(data, url);
+            } else {
+              var errMsg = (data && data.error) || ("Error HTTP " + (dlRes ? dlRes.status : 0));
+              showMsg(errMsg);
+            }
           });
-      })
-      .then(function (res) {
-        if (!res || res.handled) return;
-        if (res.photoData && res.photoData.ok) {
-          renderCleanCard(res.photoData, url);
-        } else {
-          var errMsg = (res.photoData && res.photoData.error) || res.videoErr || ("Error HTTP " + (res.insStatus || 0));
-          showMsg(errMsg);
-        }
       })
       .catch(function (err) {
         var detail = err && err.message ? err.message : "conexion interrumpida";
