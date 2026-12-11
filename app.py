@@ -1,4 +1,4 @@
-import json
+﻿import json
 import logging
 import os
 import re
@@ -956,10 +956,14 @@ def api_proxy_img():
     if not host_ok:
         return jsonify({"ok": False, "error": "Host de imagen no permitido"}), 403
     try:
-        hdrs = {
-            "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
-            "Referer": "https://www.tiktok.com/",
-        }
+        base_headers = globals().get("UA_HEADERS")
+        if isinstance(base_headers, dict) and base_headers:
+            hdrs = dict(base_headers)
+        else:
+            hdrs = {
+                "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+                "Referer": "https://www.tiktok.com/",
+            }
         resp = requests.get(target, headers=hdrs, timeout=12)
         resp.raise_for_status()
         ctype = (resp.headers.get("Content-Type") or "image/jpeg").split(";")[0].strip().lower()
@@ -1011,3 +1015,4 @@ def sitemap_xml():
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))
     app.run(host="0.0.0.0", port=port)
+
