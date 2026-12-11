@@ -1062,10 +1062,10 @@ if (typeof ensureCardSaveButton === "undefined") {
           return { handled: true };
         }
         var dlErr = (data && data.error) || ("Error HTTP " + (dlRes ? dlRes.status : 0));
-        return fetch("/api/inspect", {
+        return fetch("/api/download", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: url })
+          body: JSON.stringify({ url: url, format: "carousel" })
         })
           .then(parseJsonSafe)
           .then(function (insRes) {
