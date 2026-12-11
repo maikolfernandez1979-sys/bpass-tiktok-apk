@@ -1,0 +1,1271 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bpss TikToks - Descargador de videos y audio de TikTok</title>
+
+
+<style>
+    :root {
+      --bg: #0b0f19;
+      --card: rgba(20, 27, 45, 0.86);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f3f6fc;
+      --muted: #9aa6bf;
+      --input-bg: rgba(11, 15, 25, 0.78);
+      --accent: #3b82f6;
+      --danger: #f87171;
+      --btn-sec: rgba(255, 255, 255, 0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, rgba(59, 130, 246, 0.18), transparent 55%), var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .app-shell {
+      width: 100%;
+      max-width: 580px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #8b5cf6);
+      color: #fff; font-weight: 800; font-size: 15px;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .brand-title { font-size: 18px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+    .input-row { display: flex; align-items: center; gap: 8px; width: 100%; }
+    .url-input {
+      flex: 1; min-width: 0; height: 46px; border-radius: 14px;
+      border: 1px solid var(--border); background: var(--input-bg);
+      color: var(--text); padding: 0 14px; font-size: 14px; outline: none;
+    }
+    .url-input:focus { border-color: var(--accent); }
+    .smart-btn {
+      height: 46px; padding: 0 16px; border-radius: 14px;
+      border: 1px solid var(--border); background: var(--btn-sec);
+      color: var(--text); font-size: 13px; font-weight: 700;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .smart-btn.is-clear {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(248, 113, 113, 0.45);
+      color: var(--danger);
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .action-btn {
+      height: 44px; border: none; border-radius: 14px;
+      font-size: 13px; font-weight: 700; color: #fff; cursor: pointer;
+    }
+    .btn-video { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+    .btn-audio { background: linear-gradient(135deg, #8b5cf6, #ec4899); }
+    .btn-photos { background: linear-gradient(135deg, #10b981, #059669); grid-column: span 2; }
+    .action-btn:hover { filter: brightness(1.06); }
+    .result-box {
+      display: none; border: 1px solid var(--border); background: var(--input-bg);
+      border-radius: 16px; padding: 14px; flex-direction: column; gap: 12px;
+      font-size: 13px; color: var(--text); word-break: break-word;
+    }
+    .result-box.show { display: flex; }
+    .dl-link {
+      display: inline-block; padding: 9px 14px; border-radius: 10px;
+      background: #2563eb; color: #fff; text-decoration: none; font-weight: 700;
+    }
+    .gallery-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px;
+    }
+    .photo-card {
+      background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border);
+      border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .photo-card img {
+      width: 100%; height: 140px; object-fit: cover; border-radius: 8px; display: block;
+    }
+    .photo-card a {
+      text-align: center; padding: 6px 8px; border-radius: 8px;
+      background: #059669; color: #fff; text-decoration: none; font-size: 12px; font-weight: 700;
+    }
+  </style>
+  <link rel="icon" type="image/png" href="/static/logo-bp.png?v=3" />
+  <link rel="shortcut icon" type="image/png" href="/static/logo-bp.png?v=3" />
+  <link rel="apple-touch-icon" href="/static/logo-bp.png?v=3" />
+<!-- BPSS_NO_POPUP_START -->
+<script>
+(() => {
+  const origOpen = window.open.bind(window);
+  window.open = function(url, target, features) {
+    const u = String(url || "");
+    if (!u || u.includes("/api/file") || u.includes("download") || u.startsWith("blob:") || u.startsWith("/")) {
+      if (u) {
+        const a = document.createElement("a");
+        a.href = u;
+        a.download = "";
+        a.target = "_self";
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+      return null;
+    }
+    return origOpen(url, "_self", features);
+  };
+
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a");
+    if (a && a.getAttribute("target") === "_blank") {
+      a.setAttribute("target", "_self");
+    }
+  }, true);
+})();
+</script>
+<!-- BPSS_NO_POPUP_END -->
+  <meta name="description" content="Descarga videos sin marca de agua y audio MP3 de TikTok de forma rapida y sencilla desde Bpss TikToks." />
+<style id="bpss-visual-card-match">
+  .result-box.show {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: linear-gradient(180deg, #2d587c 0%, #244765 100%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 18px;
+    padding: 12px;
+    box-shadow: 0 14px 32px rgba(5, 10, 22, 0.45);
+    color: #ffffff;
+  }
+  .result-box.show img:not(.photo-card img) {
+    width: 100%;
+    max-height: 360px;
+    object-fit: cover;
+    border-radius: 14px;
+    background: #070b14;
+  }
+  .result-box.show .bpss-clean-btn,
+  .result-box.show .dl-link,
+  .result-box.show #bpssMainDownloadBtn {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    color: #ffffff;
+    box-sizing: border-box;
+  }
+  .result-box.show .bpss-clean-btn-hd,
+  .result-box.show .dl-link {
+    background: linear-gradient(90deg, #439ce0 0%, #567ee5 100%);
+  }
+  .result-box.show .bpss-clean-btn-mp3 {
+    background: linear-gradient(90deg, #745cf6 0%, #9b4dca 100%);
+  }
+</style>
+<style id="bpss-img2-card-layout">
+  .result-box.show,
+  .bpss-result-wrap.show {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: linear-gradient(180deg, #2d587c 0%, #234562 100%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 18px;
+    padding: 12px;
+    box-shadow: 0 14px 32px rgba(4, 9, 20, 0.48);
+    color: #ffffff;
+  }
+  .result-box.show .bpss-clean-btn,
+  .result-box.show .bpss-clean-btn-hd,
+  .result-box.show .dl-link,
+  .result-box.show #bpssMainDownloadBtn {
+    order: 20;
+    width: 100%;
+    min-height: 46px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+    color: #ffffff;
+    background: linear-gradient(90deg, #439ce0 0%, #567ee5 100%);
+    box-sizing: border-box;
+  }
+  .result-box.show .bpss-clean-btn-mp3 {
+    order: 21;
+    width: 100%;
+    min-height: 46px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+    color: #ffffff;
+    background: linear-gradient(90deg, #745cf6 0%, #9b4dca 100%);
+    box-sizing: border-box;
+  }
+  .result-box.show img:not(.photo-card img) {
+    order: 1;
+    width: 100%;
+    max-height: 420px;
+    object-fit: cover;
+    border-radius: 14px;
+    background: #070b14;
+  }
+</style>
+<link rel="canonical" href="https://bpss-tiktoks.onrender.com/">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="brand">
+      <div class="logo">BP</div>
+      <div>
+        <div class="brand-title">BPSS TikTok</div>
+        <div class="brand-sub">Video, audio, fotos y carrusel</div>
+      </div>
+    </header>
+
+    <div class="input-row">
+      <input
+        type="url"
+        id="urlInput"
+        class="url-input"
+        placeholder="Pega aqui el enlace de TikTok..."
+        autocomplete="off"
+      />
+      <button type="button" id="smartActionBtn" class="smart-btn">Pegar</button>
+    </div>
+
+    <div class="actions">
+      <button type="button" id="downloadVideoBtn" style="display:none !important;" class="action-btn btn-video">Descargar Video</button>
+      <button type="button" id="downloadAudioBtn" style="display:none !important;" class="action-btn btn-audio">Descargar Audio</button>
+      <button type="button" id="downloadPhotosBtn" style="display:none !important;" class="action-btn btn-photos">Descargar Fotos / Carrusel</button>
+    </div>
+
+    <section id="resultBox" class="result-box" aria-live="polite"></section>
+<a id="apkDownloadBtn" href="/static/BPASS%20-%20TIKTOK.apk" download="BPASS - TIKTOK.apk" style="display:block;text-align:center;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.16);color:#f3f6fc;text-decoration:none;font-size:13px;font-weight:700;">Descargar BPASS - TIKTOK APK</a>
+    
+    
+  </main>
+
+  <script>
+  (function () {
+    const input = document.getElementById("urlInput");
+    const smartBtn = document.getElementById("smartActionBtn");
+    const videoBtn = document.getElementById("downloadVideoBtn");
+    const audioBtn = document.getElementById("downloadAudioBtn");
+    const photosBtn = document.getElementById("downloadPhotosBtn");
+    const box = document.getElementById("resultBox");
+
+    function renderText(text) {
+      if (!box) return;
+      box.classList.add("show");
+      box.innerHTML = "";
+      const p = document.createElement("div");
+      p.textContent = text;
+      box.appendChild(p);
+    }
+
+    function syncButton() {
+      if (!input || !smartBtn) return;
+      const hasVal = input.value.trim().length > 0;
+      smartBtn.textContent = hasVal ? "Borrar" : "Pegar";
+      smartBtn.classList.toggle("is-clear", hasVal);
+    }
+
+    function setInputValue(val) {
+      if (!input) return;
+      const clean = String(val || "").trim();
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value");
+      if (setter && setter.set) {
+        setter.set.call(input, clean);
+      } else {
+        input.value = clean;
+      }
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      syncButton();
+    }
+
+    if (input) {
+      ["input", "change", "keyup", "paste", "cut", "focus", "blur"].forEach(function (ev) {
+        input.addEventListener(ev, function () {
+          syncButton();
+          setTimeout(syncButton, 20);
+        });
+      });
+    }
+
+    if (smartBtn && input) {
+      smartBtn.addEventListener("click", async function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        syncButton();
+
+        if (input.value.trim().length > 0) {
+          setInputValue("");
+          input.focus();
+          renderText("Campo limpio.");
+          return;
+        }
+
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
+            const clip = await navigator.clipboard.readText();
+            if (clip && clip.trim()) {
+              setInputValue(clip.trim());
+              renderText("Enlace pegado.");
+              return;
+            }
+          }
+        } catch (_) {}
+
+        input.focus();
+        if (typeof document.execCommand === "function") {
+          try {
+            document.execCommand("paste");
+            setTimeout(function () {
+              if (input.value.trim().length > 0) {
+                setInputValue(input.value);
+                renderText("Enlace pegado.");
+              }
+            }, 40);
+          } catch (_) {}
+        }
+        if (!input.value.trim()) {
+          renderText("Toca el campo y pega el enlace.");
+        }
+      });
+    }
+
+    function showGallery(photos, count) {
+      if (!box) return;
+      box.classList.add("show");
+      box.innerHTML = "";
+      const header = document.createElement("div");
+      header.textContent = "Fotos encontradas: " + count;
+      header.style.fontWeight = "700";
+      box.appendChild(header);
+
+      const grid = document.createElement("div");
+      grid.className = "gallery-grid";
+
+      photos.forEach(function (rawPhoto, idx) {
+        const card = document.createElement("div");
+        card.className = "photo-card";
+
+        const proxied = "/api/photo-proxy?url=" + encodeURIComponent(rawPhoto) + "&n=" + (idx + 1);
+        const img = document.createElement("img");
+        img.src = proxied;
+        img.alt = "Foto " + (idx + 1);
+        img.loading = "lazy";
+
+        const dl = document.createElement("a");
+        dl.href = proxied;
+        dl.textContent = "Bajar #" + (idx + 1);
+        dl.setAttribute("download", "bpss_tiktok_foto_" + (idx + 1) + ".jpg");
+
+        card.appendChild(img);
+        card.appendChild(dl);
+        grid.appendChild(card);
+      });
+
+      box.appendChild(grid);
+    }
+
+    async function runKind(kind) {
+      syncButton();
+      if (!navigator.onLine) {
+        renderText("No hay conexion");
+        return;
+      }
+      const link = input ? input.value.trim() : "";
+      if (!link) {
+        if (input) input.focus();
+        renderText("Pega o escribe un enlace de TikTok primero.");
+        return;
+      }
+
+      const labelMap = {
+        video: "video",
+        audio: "audio MP3",
+        carousel: "fotos / carrusel"
+      };
+      renderText("Procesando " + (labelMap[kind] || kind) + "...");
+
+      try {
+        const res = await fetch("/api/download", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: link, format: kind })
+        });
+        const data = await res.json().catch(function () { return {}; });
+
+        if (!res.ok || !data.ok) {
+          renderText(data.error || "No se pudo completar la solicitud.");
+          return;
+        }
+
+        if (data.file_url && String(data.kind || "").toLowerCase() === "video") {
+          box.classList.add("show");
+          box.innerHTML = "";
+          const info = document.createElement("div");
+          info.textContent = "Listo: " + (data.filename || "archivo.mp4");
+          info.style.fontWeight = "700";
+
+          const a = document.createElement("a");
+          a.className = "dl-link";
+          a.href = data.file_url;
+          a.textContent = "Guardar archivo";
+          a.rel = "noopener noreferrer";
+          if (data.filename) a.setAttribute("download", data.filename);
+
+          box.appendChild(info);
+          box.appendChild(a);
+          return;
+        }
+
+        if (Array.isArray(data.photos) && data.photos.length > 0) {
+          showGallery(data.photos, data.count || data.photos.length);
+          return;
+        }
+
+        if (data.file_url) {
+          box.classList.add("show");
+          box.innerHTML = "";
+          const info = document.createElement("div");
+          info.textContent = "Listo: " + (data.filename || "archivo");
+          info.style.fontWeight = "700";
+
+          const a = document.createElement("a");
+          a.className = "dl-link";
+          a.href = data.file_url;
+          a.textContent = "Guardar archivo";
+          a.rel = "noopener noreferrer";
+          if (data.filename) a.setAttribute("download", data.filename);
+
+          box.appendChild(info);
+          box.appendChild(a);
+          }
+      } catch (err) {
+        renderText(!navigator.onLine ? "No hay conexion" : ("Error de red: " + err.message));
+      }
+    }
+
+    if (videoBtn) videoBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("video"); });
+    if (audioBtn) audioBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("audio"); });
+    if (photosBtn) photosBtn.addEventListener("click", function (e) { e.preventDefault(); runKind("carousel"); });
+
+    setInterval(syncButton, 200);
+    syncButton();
+  })();
+  </script>
+<script>
+(function() {
+  var btn = document.getElementById("apkDownloadBtn");
+  if (!btn) return;
+  var params = new URLSearchParams(window.location.search);
+  var ua = navigator.userAgent || "";
+  var isApp = params.get("app") === "1" || ua.indexOf("BPASS_APP") !== -1;
+  if (isApp) {
+    btn.style.display = "none";
+  }
+})();
+</script>
+
+<!-- BPSS_APP_HIDE_START -->
+<script>
+(() => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("app") === "1") {
+    try { localStorage.setItem("bpss_is_app", "1"); } catch (e) {}
+  }
+
+  const ua = navigator.userAgent || "";
+  const isWebView = /;\s*wv\)|WebView|Android.*Version\/[\d.]+.*Chrome\/[\d.]+ Mobile/i.test(ua) ||
+                    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  let storedApp = false;
+  try { storedApp = localStorage.getItem("bpss_is_app") === "1"; } catch (e) {}
+
+  const shouldHideApk = params.get("app") === "1" || isWebView || storedApp;
+  if (!shouldHideApk) return;
+
+  const hideApkButtons = () => {
+    document.querySelectorAll("a, button").forEach((el) => {
+      const txt = (el.textContent || "").toUpperCase();
+      if (txt.includes("APK")) {
+        el.style.setProperty("display", "none", "important");
+      }
+    });
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", hideApkButtons);
+  } else {
+    hideApkButtons();
+  }
+  setTimeout(hideApkButtons, 500);
+})();
+</script>
+<!-- BPSS_APP_HIDE_END -->
+<!-- BPSS_DIRECT_DL_START -->
+<script>
+(() => {
+  const cleanDownloadTargets = () => {
+    document.querySelectorAll("a[href]").forEach((a) => {
+      const href = a.getAttribute("href") || "";
+      const isDownloadLink = a.hasAttribute("download") || href.includes("/api/file") || href.includes("download");
+      if (isDownloadLink) {
+        a.removeAttribute("target");
+        if (!a.hasAttribute("download")) {
+          a.setAttribute("download", "");
+        }
+      }
+    });
+  };
+
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest("a[href]");
+    if (!link) return;
+    const href = link.getAttribute("href") || "";
+    const isDownloadLink = link.hasAttribute("download") || href.includes("/api/file") || href.includes("download");
+    if (!isDownloadLink) return;
+
+    link.removeAttribute("target");
+    if (!href.startsWith("http") || href.startsWith(window.location.origin)) {
+      e.preventDefault();
+      const tempA = document.createElement("a");
+      tempA.href = href;
+      tempA.download = link.getAttribute("download") || "";
+      tempA.style.display = "none";
+      document.body.appendChild(tempA);
+      tempA.click();
+      tempA.remove();
+    }
+  }, true);
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", cleanDownloadTargets);
+  } else {
+    cleanDownloadTargets();
+  }
+})();
+</script>
+<!-- BPSS_DIRECT_DL_END -->
+
+<!-- BPSS_UI_PROGRESS_SAVE_START -->
+<style id="bpss-exact-center-style">
+  html, body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+  body {
+    justify-content: center !important;
+    align-items: center !important;
+  }
+  .app-shell {
+    width: 100% !important;
+    max-width: 580px !important;
+    margin: 0 auto !important;
+  }
+  #bpss-prog-box {
+    display: none;
+    width: 100%;
+    margin: 4px 0;
+    padding: 11px 13px;
+    border-radius: 14px;
+    background: rgba(11, 15, 25, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .bpss-prog-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    margin-bottom: 7px;
+  }
+  .bpss-prog-track {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+  }
+  .bpss-prog-bar {
+    width: 0%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #10b981, #3b82f6);
+    transition: width 0.16s linear;
+  }
+  .bpss-prog-sub {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: #9aa6bf;
+  }
+  .bpss-save-card-btn {
+    display: block;
+    width: fit-content;
+    margin: 10px auto 2px auto;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+</style>
+<script>
+(function(){
+  var shell = document.querySelector(".app-shell") || document.body;
+  var box = document.createElement("div");
+  box.id = "bpss-prog-box";
+  box.innerHTML =
+    '<div class="bpss-prog-top">' +
+      '<span id="bpss-prog-title">Listo</span>' +
+      '<strong id="bpss-prog-pct">0%</strong>' +
+    '</div>' +
+    '<div class="bpss-prog-track">' +
+      '<div id="bpss-prog-bar" class="bpss-prog-bar"></div>' +
+    '</div>' +
+    '<div class="bpss-prog-sub">' +
+      '<span id="bpss-prog-step">Proceso: en espera</span>' +
+      '<span id="bpss-prog-eta">Tiempo est.: --</span>' +
+    '</div>';
+
+  var actionsEl = document.querySelector(".actions");
+  if (actionsEl && actionsEl.parentNode) {
+    actionsEl.parentNode.insertBefore(box, actionsEl.nextSibling);
+  } else if (shell) {
+    shell.appendChild(box);
+  }
+
+  var timer = null;
+  var startTime = 0;
+  var currentPct = 0;
+  var running = false;
+  var avgMs = 5500;
+
+  try {
+    var saved = parseFloat(localStorage.getItem("bpss_dl_avg_ms") || "");
+    if (!isNaN(saved) && saved >= 700 && saved <= 60000) {
+      avgMs = saved;
+    }
+  } catch (e) {}
+
+  function formatEta(remMs){
+    var sec = Math.max(0, Math.ceil(remMs / 1000));
+    if (sec <= 0) return "Casi listo (<1s)";
+    if (sec < 60) return "Tiempo est.: ~" + sec + "s";
+    var min = Math.floor(sec / 60);
+    var remS = sec % 60;
+    return "Tiempo est.: ~" + min + "m " + remS + "s";
+  }
+
+  function stepLabel(p){
+    if (p <= 0) return "Proceso: en espera";
+    if (p < 35) return "Proceso 1/3: resolviendo enlace de TikTok";
+    if (p < 78) return "Proceso 2/3: extrayendo medios sin audio";
+    if (p < 100) return "Proceso 3/3: preparando vista previa";
+    return "Proceso 3/3: completado";
+  }
+
+  function updateUI(pctVal, titleVal, etaVal){
+    currentPct = Math.max(0, Math.min(100, Math.round(pctVal)));
+    var bar = document.getElementById("bpss-prog-bar");
+    var pctEl = document.getElementById("bpss-prog-pct");
+    var ttlEl = document.getElementById("bpss-prog-title");
+    var stpEl = document.getElementById("bpss-prog-step");
+    var etaEl = document.getElementById("bpss-prog-eta");
+    if (box) box.style.display = "block";
+    if (bar) bar.style.width = currentPct + "%";
+    if (pctEl) pctEl.textContent = currentPct + "%";
+    if (ttlEl && titleVal) ttlEl.textContent = titleVal;
+    if (stpEl) stpEl.textContent = stepLabel(currentPct);
+    if (etaEl && etaVal) etaEl.textContent = etaVal;
+  }
+
+  function beginDownload(titleVal){
+    clearInterval(timer);
+    startTime = performance.now();
+    running = true;
+    updateUI(4, titleVal || "Descargando...", formatEta(avgMs));
+
+    timer = setInterval(function(){
+      if (!running) return;
+      var elapsed = performance.now() - startTime;
+      var progressRatio = Math.min(0.95, elapsed / Math.max(1000, avgMs));
+      var targetPct = Math.round(95 * (1 - Math.pow(1 - progressRatio, 1.3)));
+      if (targetPct < currentPct) targetPct = currentPct;
+      var rem = Math.max(400, avgMs - elapsed);
+      updateUI(targetPct, titleVal || "Descargando...", formatEta(rem));
+    }, 120);
+  }
+
+  function finishDownload(titleVal, succeeded){
+    clearInterval(timer);
+    var elapsed = startTime > 0 ? (performance.now() - startTime) : 0;
+    if (running && succeeded && elapsed >= 350 && elapsed <= 60000) {
+      avgMs = Math.round(avgMs * 0.65 + elapsed * 0.35);
+      try { localStorage.setItem("bpss_dl_avg_ms", String(avgMs)); } catch (e) {}
+    }
+    running = false;
+    var elapsedSec = (elapsed / 1000).toFixed(1) + "s";
+    updateUI(100, titleVal || (succeeded ? "Descarga lista" : "Finalizado con aviso"), "Tiempo real: " + elapsedSec);
+  }
+
+  function downloadViaProxy(rawUrl, btn){
+    if (!rawUrl) return;
+    var oldTxt = btn.textContent;
+    btn.textContent = "Guardando...";
+    var endpoint = "/api/photo-proxy?url=" + encodeURIComponent(rawUrl) + "&n=1";
+    fetch(endpoint)
+      .then(function(r){
+        if (!r.ok) return fetch("/api/proxy-img?url=" + encodeURIComponent(rawUrl));
+        return r;
+      })
+      .then(function(r){
+        if (!r || !r.ok) throw new Error("No se pudo guardar");
+        var cd = r.headers.get("Content-Disposition") || "";
+        var m = cd.match(/filename="?([^";]+)"?/i);
+        var fname = m ? m[1] : "bpss_tiktok_imagen.jpg";
+        return r.blob().then(function(blob){ return { blob: blob, fname: fname }; });
+      })
+      .then(function(res){
+        var u = URL.createObjectURL(res.blob);
+        var a = document.createElement("a");
+        a.href = u;
+        a.download = res.fname;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(u); }, 2000);
+        btn.textContent = oldTxt;
+      })
+      .catch(function(){
+        window.location.href = "/api/proxy-img?url=" + encodeURIComponent(rawUrl);
+        btn.textContent = oldTxt;
+      });
+  }
+
+  
+
+  var prevFetch = window.fetch;
+  if (typeof prevFetch === "function") {
+    window.fetch = function(){
+      var arg0 = arguments[0];
+      var reqUrl = typeof arg0 === "string" ? arg0 : (arg0 && arg0.url ? arg0.url : "");
+      var isDownload = reqUrl.indexOf("/api/download") !== -1;
+      var isProxy = reqUrl.indexOf("/api/photo-proxy") !== -1 || reqUrl.indexOf("/api/proxy-img") !== -1;
+
+      if (isDownload) {
+        beginDownload("Procesando en servidor...");
+      }
+
+      return prevFetch.apply(this, arguments).then(function(resp){
+        if (isDownload) {
+          finishDownload(resp.ok ? "Listo (100%)" : "Sin resultados", resp.ok);
+          setTimeout(ensureCardSaveButton, 80);
+          setTimeout(ensureCardSaveButton, 350);
+        } else if (!isProxy) {
+          setTimeout(ensureCardSaveButton, 120);
+        }
+        return resp;
+      }).catch(function(err){
+        if (isDownload) {
+          finishDownload("Error de conexion", false);
+        }
+        throw err;
+      });
+    };
+  }
+
+  var mo = new MutationObserver(function(){
+  });
+  mo.observe(shell, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "src"] });
+  document.addEventListener("DOMContentLoaded", ensureCardSaveButton);
+})();
+</script>
+<!-- BPSS_UI_PROGRESS_SAVE_END -->
+<!-- BPSS_REMOVE_EXTRA_BTNS_START -->
+<script>
+(function () {
+  function purgeUnwantedButtons() {
+    var ids = ["bpssInspectBtn", "bpssDirectPanel"];
+    ids.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    });
+
+    document.querySelectorAll(".bpss-save-card-btn").forEach(function (el) {
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    });
+
+    var coverBox = document.getElementById("bpssCoverBox");
+    if (coverBox) {
+      coverBox.querySelectorAll("button, a").forEach(function (node) {
+        var label = (node.textContent || "").trim().toLowerCase();
+        if (label === "guardar imagen" || label.indexOf("guardar imagen") !== -1) {
+          if (node.parentNode) node.parentNode.removeChild(node);
+        }
+      });
+    }
+
+    document.querySelectorAll("button").forEach(function (btn) {
+      var t = (btn.textContent || "").trim().toLowerCase();
+      if (t.indexOf("ver calidades") !== -1) {
+        if (btn.parentNode) btn.parentNode.removeChild(btn);
+      }
+    });
+  }
+
+  purgeUnwantedButtons();
+  window.addEventListener("DOMContentLoaded", purgeUnwantedButtons);
+  window.addEventListener("load", purgeUnwantedButtons);
+})();
+</script>
+<!-- BPSS_REMOVE_EXTRA_BTNS_END -->
+<script id="bpss-ensure-card-guard">
+if (typeof window.ensureCardSaveButton !== "function") {
+  window.ensureCardSaveButton = function () {};
+}
+if (typeof ensureCardSaveButton === "undefined") {
+  var ensureCardSaveButton = window.ensureCardSaveButton;
+}
+</script>
+<!-- BPSS_CLEAN_SSSTIK_UI_START -->
+<style id="bpss-clean-ssstik-style">
+  #bpssMainDownloadBtn {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  #bpssMainDownloadBtn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+  .bpss-clean-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .bpss-clean-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 14px;
+    text-decoration: none;
+    color: #ffffff;
+    border: 0;
+    cursor: pointer;
+  }
+  .bpss-clean-btn-hd {
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+  }
+  .bpss-clean-btn-mp3 {
+    background: linear-gradient(135deg, #a855f7, #ec4899);
+  }
+</style>
+<script>
+(function () {
+  function getInput() {
+    return document.getElementById("urlInput");
+  }
+
+  function showMsg(msg) {
+    var box = document.getElementById("resultBox");
+    if (!box) return;
+    box.classList.add("show");
+    box.style.display = "block";
+    box.textContent = msg;
+  }
+
+  function parseJsonSafe(resp) {
+    return resp.text().then(function (txt) {
+      try {
+        return { okHttp: resp.ok, status: resp.status, data: JSON.parse(txt), raw: txt };
+      } catch (e) {
+        return { okHttp: resp.ok, status: resp.status, data: null, raw: txt };
+      }
+    });
+  }
+
+  function renderCleanCard(data, sourceUrl) {
+    var box = document.getElementById("resultBox");
+    if (!box || !data || data.ok === false) return;
+
+    var photos = Array.isArray(data.photos) ? data.photos.filter(Boolean) : [];
+    var kindStr = String(data.kind || "").toLowerCase();
+    var isCarousel = photos.length > 0 || kindStr.indexOf("photo") !== -1 || kindStr.indexOf("carousel") !== -1;
+
+    var titleEl = document.getElementById("bpssCoverTitle");
+    var coverBox = document.getElementById("bpssCoverBox");
+    var coverImg = document.getElementById("bpssCoverImg");
+
+    if (titleEl && data.title) {
+      var labelCount = isCarousel && photos.length > 0 ? " (" + photos.length + " fotos)" : "";
+      titleEl.textContent = (String(data.title) + labelCount).slice(0, 95);
+    }
+    if (coverBox && coverImg) {
+      var thumb = data.cover || data.thumbnail || (photos.length > 0 ? photos[0] : "");
+      if (thumb) {
+        coverImg.src = thumb;
+        coverBox.style.display = "";
+      }
+    }
+
+    box.classList.add("show");
+    box.style.display = "block";
+    box.innerHTML = "";
+
+    if (typeof window.__bpssBuildCoverElement === "function") {
+      var coverEl = window.__bpssBuildCoverElement(data, photos);
+      if (coverEl) {
+        box.appendChild(coverEl);
+      }
+    }
+
+    var actions = document.createElement("div");
+    actions.className = "bpss-clean-actions";
+
+    var hdUrl = isCarousel && photos.length > 0 ? photos[0] : (data.file_url || "");
+    if (hdUrl) {
+      var btnHd = document.createElement("a");
+      btnHd.className = "bpss-clean-btn bpss-clean-btn-hd";
+      if (isCarousel || (data.kind && data.kind.toLowerCase() in {"photo":1, "photos":1, "carousel":1})) {
+        btnHd.href = "/api/photo-proxy?url=" + encodeURIComponent(hdUrl) + "&n=1";
+        btnHd.setAttribute("download", data.filename || "bpss_tiktok_foto.jpg");
+      } else {
+        btnHd.href = hdUrl;
+        btnHd.target = "_blank";
+        btnHd.rel = "noopener noreferrer";
+        if (data.filename) btnHd.setAttribute("download", data.filename);
+      }
+      btnHd.textContent = "Descargar HD";
+      actions.appendChild(btnHd);
+    }
+
+    var btnMp3 = document.createElement("button");
+    btnMp3.type = "button";
+    btnMp3.className = "bpss-clean-btn bpss-clean-btn-mp3";
+    btnMp3.textContent = "Descargar MP3";
+    btnMp3.addEventListener("click", function () {
+      if (data.mp3_url) {
+        window.open(data.mp3_url, "_blank", "noopener,noreferrer");
+        return;
+      }
+      var targetUrl = sourceUrl || (getInput() ? getInput().value.trim() : "");
+      if (!targetUrl) return;
+      btnMp3.disabled = true;
+      btnMp3.textContent = "Preparando MP3...";
+      fetch("/api/download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: targetUrl, format: "audio" })
+      })
+        .then(parseJsonSafe)
+        .then(function (resObj) {
+          var audioRes = resObj && resObj.data ? resObj.data : null;
+          if (audioRes && audioRes.ok && audioRes.file_url) {
+            window.open(audioRes.file_url, "_blank", "noopener,noreferrer");
+          } else {
+            showMsg((audioRes && audioRes.error) || ("Error HTTP " + (resObj ? resObj.status : 0) + " al solicitar el audio."));
+          }
+        })
+        .catch(function (err) {
+          showMsg(!navigator.onLine ? "Sin conexion a internet." : ("Fallo al solicitar audio: " + (err && err.message ? err.message : "conexion interrumpida")));
+        })
+        .finally(function () {
+          btnMp3.disabled = false;
+          btnMp3.textContent = "Descargar MP3";
+        });
+    });
+
+    actions.appendChild(btnMp3);
+    box.appendChild(actions);
+  }
+
+  function runMainDownload() {
+    var input = getInput();
+    var btn = document.getElementById("bpssMainDownloadBtn");
+    if (!input) return;
+    var url = (input.value || "").trim();
+    if (!url) {
+      input.focus();
+      return;
+    }
+
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Procesando...";
+    }
+
+    fetch("/api/download", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: url, format: "video" })
+    })
+      .then(parseJsonSafe)
+      .then(function (dlRes) {
+        var data = dlRes && dlRes.data ? dlRes.data : null;
+        if (data && data.ok && (data.file_url || (Array.isArray(data.photos) && data.photos.length > 0))) {
+          renderCleanCard(data, url);
+          return { handled: true };
+        }
+        var dlErr = (data && data.error) || ("Error HTTP " + (dlRes ? dlRes.status : 0));
+        return fetch("/api/inspect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: url })
+        })
+          .then(parseJsonSafe)
+          .then(function (insRes) {
+            var photoData = insRes && insRes.data ? insRes.data : null;
+            return { handled: false, videoErr: dlErr, photoData: photoData, insStatus: insRes ? insRes.status : 0 };
+          });
+      })
+      .then(function (res) {
+        if (!res || res.handled) return;
+        if (res.photoData && res.photoData.ok) {
+          renderCleanCard(res.photoData, url);
+        } else {
+          var errMsg = (res.photoData && res.photoData.error) || res.videoErr || ("Error HTTP " + (res.insStatus || 0));
+          showMsg(errMsg);
+        }
+      })
+      .catch(function (err) {
+        var detail = err && err.message ? err.message : "conexion interrumpida";
+        showMsg(!navigator.onLine ? "Sin conexion a internet." : ("Fallo de conexion con el servidor: " + detail));
+      })
+      .finally(function () {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Descargar";
+        }
+      });
+  }
+
+  function mountButton() {
+    var inputRow = document.querySelector(".input-row");
+    if (!inputRow || !inputRow.parentNode) return;
+    var btn = document.getElementById("bpssMainDownloadBtn");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "bpssMainDownloadBtn";
+      btn.textContent = "Descargar";
+      inputRow.parentNode.insertBefore(btn, inputRow.nextSibling);
+    }
+    if (!btn.dataset.bound) {
+      btn.dataset.bound = "1";
+      btn.addEventListener("click", runMainDownload);
+    }
+  }
+
+  mountButton();
+  window.addEventListener("DOMContentLoaded", mountButton);
+  window.addEventListener("load", mountButton);
+})();
+</script>
+<!-- BPSS_CLEAN_SSSTIK_UI_END -->
+
+<style id="bpss-clean-cover-card-style">
+  .bpss-result-cover-wrap {
+    width: 100%;
+    margin: 10px 0 12px 0;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #0d182b;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 10px 22px rgba(3, 8, 20, 0.45);
+  }
+  .bpss-result-cover-img {
+    display: block;
+    width: 100%;
+    height: 220px;
+    max-height: 240px;
+    object-fit: cover;
+  }
+</style>
+
+<script id="bpss-clean-cover-helper">
+(function () {
+  function bpssIsLogoOrBad(u) {
+    var s = (u || "").trim().toLowerCase();
+    if (!s) return true;
+    if (s.indexOf("logo") !== -1) return true;
+    if (s.indexOf("data:image/svg") === 0) return true;
+    return false;
+  }
+  function bpssProxyCover(raw) {
+    var u = (raw || "").trim();
+    if (bpssIsLogoOrBad(u)) return "";
+    if (u.indexOf("/api/proxy-img") === 0 || u.indexOf("/api/photo-proxy") === 0 || u.indexOf("/static/") === 0) {
+      return u;
+    }
+    if (/^https?:\/\//i.test(u)) {
+      return "/api/proxy-img?url=" + encodeURIComponent(u);
+    }
+    return u;
+  }
+  window.__bpssBuildCoverElement = function (data, photos) {
+    var raw = "";
+    if (data && typeof data === "object") {
+      raw = data.cover || data.thumbnail || "";
+      if (!raw && data.data && typeof data.data === "object") {
+        raw = data.data.cover || data.data.thumbnail || "";
+      }
+    }
+    if (bpssIsLogoOrBad(raw) && Array.isArray(photos) && photos.length > 0) {
+      var p0 = photos[0];
+      raw = typeof p0 === "string" ? p0 : (p0 && (p0.url || p0.src || p0.thumbnail)) || "";
+    }
+    var prox = bpssProxyCover(raw);
+    if (!prox) return null;
+
+    var wrap = document.createElement("div");
+    wrap.className = "bpss-result-cover-wrap";
+    wrap.id = "bpssCoverBox";
+
+    var img = document.createElement("img");
+    img.className = "bpss-result-cover-img";
+    img.id = "bpssCoverImg";
+    img.alt = "";
+    img.onerror = function () {
+      if (raw && img.getAttribute("data-tried-raw") !== "1" && /^https?:\/\//i.test(raw)) {
+        img.setAttribute("data-tried-raw", "1");
+        img.src = raw;
+      } else if (wrap && wrap.parentNode) {
+        wrap.parentNode.removeChild(wrap);
+      }
+    };
+    img.src = prox;
+    wrap.appendChild(img);
+    return wrap;
+  };
+})();
+</script>
+
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+<script>
+// Soporte de YouTube desde el navegador del usuario (evita cargar Render)
+async function descargarConInstanciaCobalt(urlVideo, apiUrl = "https://TU-INSTANCIA-COBALT/api/") {
+  if (!urlVideo) {
+    throw new Error("Falta la URL del video");
+  }
+  const endpoint = apiUrl.endsWith("/") ? apiUrl : apiUrl + "/";
+  const respuesta = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Accept": "application/json",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      url: urlVideo,
+      downloadMode: "auto"
+    })
+  });
+
+  if (!respuesta.ok) {
+    throw new Error("No se pudo obtener el enlace de descarga");
+  }
+
+  const data = await respuesta.json();
+  if (data && data.url) {
+    window.open(data.url, "_blank");
+    return data.url;
+  }
+
+  throw new Error((data && data.error && data.error.code) ? data.error.code : "Respuesta sin enlace directo");
+}
+</script>
+
+
+
+<script>
+// Detector seguro de enlaces de YouTube para usar la instancia configurada desde el navegador
+function esUrlDeYouTube(urlTexto) {
+  if (!urlTexto || typeof urlTexto !== "string") return false;
+  try {
+    const parsed = new URL(urlTexto.trim());
+    const host = parsed.hostname.toLowerCase();
+    return host === "youtu.be" || host === "www.youtu.be" || host.endsWith(".youtube.com") || host === "youtube.com";
+  } catch (e) {
+    return false;
+  }
+}
+
+async function intentarDescargaYouTubeSiAplica(urlVideo, apiUrl = "https://TU-INSTANCIA-COBALT/api/") {
+  if (!esUrlDeYouTube(urlVideo)) {
+    return { manejado: false, motivo: "No es un enlace de YouTube" };
+  }
+  if (!apiUrl || apiUrl.includes("TU-INSTANCIA-COBALT")) {
+    return { manejado: false, motivo: "Falta configurar la URL real de la instancia Cobalt" };
+  }
+  if (typeof descargarConInstanciaCobalt !== "function") {
+    throw new Error("La funcion descargarConInstanciaCobalt no esta disponible");
+  }
+  const enlaceDescarga = await descargarConInstanciaCobalt(urlVideo.trim(), apiUrl.trim());
+  return { manejado: true, url: enlaceDescarga };
+}
+</script>
+
