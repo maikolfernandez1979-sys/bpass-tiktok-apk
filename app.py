@@ -741,17 +741,6 @@ def api_download():
             return jsonify({"ok": False, "error": "No se detectaron fotos ni carrusel en este enlace."}), 404
         clean_title = safe_slug(title, "bpss_tiktok_fotos")
         if len(photos) == 1:
-            mp4_url, mp4_name, _mp4_err = _bpss_build_single_photo_mp4(url, photos[0], clean_title)
-            if mp4_url:
-                return jsonify({
-                    "ok": True,
-                    "kind": "video",
-                    "title": clean_title,
-                    "ext": "mp4",
-                    "filename": mp4_name,
-                    "file_url": mp4_url,
-                    "thumbnail": photos[0],
-                })
             return jsonify({
                 "ok": True,
                 "kind": "photo",
