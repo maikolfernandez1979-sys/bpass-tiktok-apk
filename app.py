@@ -345,6 +345,13 @@ def _bpss_extract_carousel_solucion(url):
     title_ref = [""]
     last_reason = ""
 
+    _url_low = (url or "").lower()
+    _resolved_low = (resolved or "").lower()
+    _looks_like_video = ("/video/" in _url_low) or ("/video/" in _resolved_low)
+    _looks_like_photo = ("/photo/" in _url_low) or ("/photo/" in _resolved_low)
+    if _looks_like_video and not _looks_like_photo:
+        return safe_slug(title_ref[0], "bpss_tiktok_fotos"), [], "url de video, se omite deteccion de fotos"
+
     def add_img(candidate):
         if not isinstance(candidate, str):
             return
