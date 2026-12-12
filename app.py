@@ -357,14 +357,14 @@ def _bpss_extract_carousel_solucion(url):
         if is_safe_media_url(c) and c not in photos:
             photos.append(c)
 
-    for target_u in ((resolved,) if resolved == url else (resolved, url)):
+    for target_u in (resolved,):
         if photos:
             break
         for hdrs in (UA_HEADERS, _BPSS_MOBILE_UA):
             if photos:
                 break
             try:
-                resp = requests.get(target_u, headers=hdrs, timeout=8, allow_redirects=True)
+                resp = requests.get(target_u, headers=hdrs, timeout=4, allow_redirects=True)
                 if not resp.ok:
                     last_reason = f"TikTok respondio HTTP {resp.status_code}"
                     continue
@@ -402,7 +402,7 @@ def _bpss_extract_carousel_solucion(url):
                 last_reason = str(exc)
 
     if not photos:
-        for target_u in ((resolved,) if resolved == url else (resolved, url)):
+        for target_u in (resolved,):
             if photos:
                 break
             try:
@@ -410,7 +410,7 @@ def _bpss_extract_carousel_solucion(url):
                     ["gallery-dl", "--dump-json", "--no-download", target_u],
                     capture_output=True,
                     text=True,
-                    timeout=12,
+                    timeout=6,
                 )
                 if proc.returncode == 0 and proc.stdout:
                     for line in proc.stdout.splitlines():
@@ -447,7 +447,7 @@ def _bpss_extract_carousel_solucion(url):
     if not photos:
         try:
             import yt_dlp
-            ydl_opts = _bpss_build_ydl_opts({"quiet": True, "no_warnings": True, "skip_download": True, "noplaylist": True})
+            ydl_opts = _bpss_build_ydl_opts({"quiet": True, "no_warnings": True, "skip_download": True, "noplaylist": True, "socket_timeout": 6})
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(resolved, download=False) or {}
             if not title_ref[0] and info.get("title"):
