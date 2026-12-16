@@ -1158,3 +1158,10 @@ if __name__ == "__main__":
     app.run(host="0.0.0.0", port=port)
 
 
+
+try:
+    from test_bucle_render import bp_prueba_bucle
+    if 'app' in globals():
+        app.register_blueprint(bp_prueba_bucle)
+except Exception as _err_bucle:
+    print(f'[AVISO] No se registro bp_prueba_bucle: {_err_bucle}')
