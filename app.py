@@ -96,6 +96,23 @@ def safe_slug(text, fallback):
     return cleaned[:60] if cleaned else fallback
 
 
+_BPSS_FFMPEG_PATH_CACHE = {"path": None, "checked": False}
+
+def _bpss_get_ffmpeg_path():
+    if _BPSS_FFMPEG_PATH_CACHE["checked"]:
+        return _BPSS_FFMPEG_PATH_CACHE["path"]
+    _BPSS_FFMPEG_PATH_CACHE["checked"] = True
+    found = shutil.which("ffmpeg")
+    if not found:
+        try:
+            import imageio_ffmpeg
+            found = imageio_ffmpeg.get_ffmpeg_exe()
+        except Exception:
+            found = ""
+    _BPSS_FFMPEG_PATH_CACHE["path"] = found or ""
+    return _BPSS_FFMPEG_PATH_CACHE["path"]
+
+
 def extract_photos_with_gallery_dl(url):
     photos = []
     title = "bpss_tiktok_fotos"
@@ -633,7 +650,8 @@ def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
         import shutil
         import yt_dlp
 
-        if not shutil.which("ffmpeg"):
+        ffmpeg_bin = _bpss_get_ffmpeg_path()
+        if not ffmpeg_bin:
             return "", "", "ffmpeg no disponible en el servidor"
 
         work_root = globals().get("TMP_WORK_DIR") or os.path.join(os.getcwd(), "tmp_work")
@@ -704,7 +722,7 @@ def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
 
         out_mp4 = os.path.join(job_dir, "photo_with_audio.mp4")
         cmd = [
-            "ffmpeg", "-y",
+            ffmpeg_bin, "-y",
             "-loop", "1",
             "-framerate", "15",
             "-i", img_path,
