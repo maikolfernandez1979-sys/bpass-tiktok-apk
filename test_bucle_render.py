@@ -137,8 +137,10 @@ def test_bucle_hd():
                 "-i", ruta_base, "-i", ruta_audio,
                 "-t", str(dur_seg),
                 "-map", "0:v:0", "-map", "1:a:0",
+                "-r", "30",
                 "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p",
-                "-c:a", "aac", "-b:a", "256k",
+                "-c:a", "aac", "-b:a", "256k", "-ar", "48000",
+                "-movflags", "+faststart",
                 "-shortest", ruta_salida,
             ]
         else:
@@ -147,8 +149,10 @@ def test_bucle_hd():
                 "-i", ruta_base, "-i", ruta_audio,
                 "-t", str(dur_seg),
                 "-map", "0:v:0", "-map", "1:a:0",
+                "-r", "30",
                 "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p",
-                "-c:a", "aac", "-b:a", "256k",
+                "-c:a", "aac", "-b:a", "256k", "-ar", "48000",
+                "-movflags", "+faststart",
                 "-shortest", ruta_salida,
             ]
 
