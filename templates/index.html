@@ -275,6 +275,7 @@
           <button type="button" id="smartActionBtn" class="paste-btn">Pegar</button>
         </div>
         <button type="button" id="bpssMainDownloadBtn" class="main-dl-btn">Descargar</button>
+<button type="button" id="bpssMotionBtn" class="main-dl-btn">Foto animada</button>
       </div>
 
       <div id="bpss-prog-box">
@@ -826,6 +827,59 @@
 
     var mainBtn = document.getElementById("bpssMainDownloadBtn");
     if (mainBtn) mainBtn.addEventListener("click", runMainDownload);
+
+    // ---- Foto animada (Motion Photo) ----
+    var motionBtn = document.getElementById("bpssMotionBtn");
+    if (motionBtn) {
+      motionBtn.addEventListener("click", function () {
+        var u = (input && input.value ? input.value : "").trim();
+        if (!u) { if (input) input.focus(); return; }
+        motionBtn.disabled = true;
+        motionBtn.textContent = "Creando foto animada...";
+        fetch("/api/motion", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: u })
+        })
+          .then(parseJsonSafe)
+          .then(function (res) {
+            var d = res && res.data ? res.data : null;
+            if (!d || !d.ok) {
+              showMsg((d && d.error) || ("Error HTTP " + (res ? res.status : 0)));
+              return;
+            }
+            var box = document.getElementById("resultBox");
+            if (!box) return;
+            box.innerHTML = "";
+            var card = document.createElement("div");
+            card.className = "result-body";
+            var t = document.createElement("div");
+            t.className = "result-title";
+            t.textContent = String(d.title || "Foto animada").slice(0, 95);
+            card.appendChild(t);
+            [
+              [d.motion_url, d.motion_name, "Descargar foto animada (Motion Photo)"],
+              [d.mp4_url, d.mp4_name, "Descargar MP4 (para subir a TikTok)"]
+            ].forEach(function (it) {
+              var a = document.createElement("a");
+              a.className = "chip";
+              a.href = it[0];
+              a.setAttribute("download", it[1]);
+              a.textContent = it[2];
+              a.style.display = "block";
+              a.style.margin = "8px 0";
+              card.appendChild(a);
+            });
+            box.appendChild(card);
+          })
+          .catch(function (err) {
+            showMsg(!navigator.onLine ? "Sin conexion a internet." : ("Fallo al crear la foto animada: " + (err && err.message ? err.message : "conexion interrumpida")));
+          })
+          .finally(function () {
+            motionBtn.disabled = false;
+            motionBtn.textContent = "Foto animada";
+          });
+      });
+    }
 
     var apkBtn = document.getElementById("apkDownloadBtn");
     if (isRunningInApp() && apkBtn) apkBtn.style.display = "none";

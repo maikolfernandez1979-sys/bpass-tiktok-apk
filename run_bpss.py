@@ -11,4 +11,5 @@ for path in ["/", "/v2", "/bpss-hd", "/tiktokdescargarvideoenhd.com"]:
 assert client.post("/api/download", json={"url": "", "mode": "mp4"}).status_code == 400
 assert client.post("/api/download", json={"url": "https://tiktok.com/test", "mode": "invalido"}).status_code == 400
 assert client.get("/api/v2/inspect?url=https://example.com/test").status_code == 400
+assert client.post("/api/motion", json={"url": ""}).status_code == 400
 print("OK")

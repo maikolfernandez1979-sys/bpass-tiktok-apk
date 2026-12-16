@@ -882,6 +882,93 @@ def api_download():
         return jsonify({"ok": False, "error": "No se pudo descargar este contenido. Verifica el enlace e intenta de nuevo."}), 400
 
 
+@app.route("/api/motion", methods=["POST"])
+def api_motion():
+    """Link de TikTok -> Motion Photo (JPG con video dentro) + MP4 corto de respaldo."""
+    import tempfile
+    from motion_photo import build_motion_photo, make_short_mp4, extract_cover_jpg
+
+    _bpss_cleanup_tmp()
+    data = request.get_json(silent=True) or {}
+    url = (data.get("url") or "").strip()
+    if not is_valid_tiktok_url(url):
+        return jsonify({"ok": False, "error": "Pega un enlace valido de TikTok."}), 400
+
+    ffmpeg_bin = _bpss_get_ffmpeg_path()
+    if not ffmpeg_bin:
+        return jsonify({"ok": False, "error": "ffmpeg no disponible en el servidor."}), 500
+
+    work_dir = tempfile.mkdtemp(prefix="bpss_motion_")
+    try:
+        import yt_dlp
+        out_tmpl = os.path.join(work_dir, "src.%(ext)s")
+        ydl_opts = _bpss_build_ydl_opts({
+            "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+            "merge_output_format": "mp4",
+            "outtmpl": out_tmpl,
+        })
+        try:
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                info = ydl.extract_info(url, download=True)
+        except Exception:
+            fallback_opts = _bpss_build_ydl_opts({"format": "best[ext=mp4]/best", "outtmpl": out_tmpl})
+            with yt_dlp.YoutubeDL(fallback_opts) as ydl:
+                info = ydl.extract_info(url, download=True)
+        info = info if isinstance(info, dict) else {}
+        title = safe_slug(info.get("title") or "", "bpss_tiktok_motion")
+
+        sources = [
+            os.path.join(work_dir, fn)
+            for fn in os.listdir(work_dir)
+            if fn.startswith("src.") and os.path.isfile(os.path.join(work_dir, fn))
+        ]
+        if not sources:
+            return jsonify({"ok": False, "error": "No se pudo descargar el video de este enlace."}), 404
+        src = max(sources, key=os.path.getsize)
+
+        short_mp4 = os.path.join(work_dir, "short.mp4")
+        cover_jpg = os.path.join(work_dir, "cover.jpg")
+        make_short_mp4(ffmpeg_bin, src, short_mp4, seconds=3)
+        extract_cover_jpg(ffmpeg_bin, short_mp4, cover_jpg)
+
+        with open(cover_jpg, "rb") as f_jpg:
+            jpg_bytes = f_jpg.read()
+        with open(short_mp4, "rb") as f_mp4:
+            mp4_bytes = f_mp4.read()
+        motion_bytes = build_motion_photo(jpg_bytes, mp4_bytes)
+
+        motion_job = uuid.uuid4().hex[:10]
+        mp4_job = uuid.uuid4().hex[:10]
+        motion_name = title + "_motion.jpg"
+        mp4_name = title + "_tiktok.mp4"
+        for job, fname, payload in ((motion_job, motion_name, motion_bytes), (mp4_job, mp4_name, mp4_bytes)):
+            job_dir = os.path.join(TMP_WORK_DIR, job)
+            os.makedirs(job_dir, exist_ok=True)
+            with open(os.path.join(job_dir, fname), "wb") as f_out:
+                f_out.write(payload)
+
+        return jsonify({
+            "ok": True,
+            "kind": "motion",
+            "title": title,
+            "motion_name": motion_name,
+            "motion_url": f"/api/file/{motion_job}/{motion_name}",
+            "mp4_name": mp4_name,
+            "mp4_url": f"/api/file/{mp4_job}/{mp4_name}",
+        })
+    except ModuleNotFoundError:
+        log.exception("Falta una dependencia o motion_photo.py en el servidor")
+        return jsonify({"ok": False, "error": "Error de configuracion del servidor."}), 500
+    except (ValueError, RuntimeError):
+        log.exception("No se pudo armar la foto animada de %s", url)
+        return jsonify({"ok": False, "error": "No se pudo armar la foto animada con este video."}), 500
+    except Exception:
+        log.exception("Error en /api/motion (%s)", url)
+        return jsonify({"ok": False, "error": "No se pudo procesar este enlace. Verifica el enlace e intenta de nuevo."}), 400
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)
+
+
 @app.route("/api/file/<job_id>/<filename>", methods=["GET"])
 def api_file(job_id, filename):
     if not re.fullmatch(r"[a-f0-9]{10}", job_id):
