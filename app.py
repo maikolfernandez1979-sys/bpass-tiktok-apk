@@ -902,18 +902,40 @@ def api_motion():
     try:
         import yt_dlp
         out_tmpl = os.path.join(work_dir, "src.%(ext)s")
-        ydl_opts = _bpss_build_ydl_opts({
-            "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
-            "merge_output_format": "mp4",
-            "outtmpl": out_tmpl,
-        })
-        try:
-            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                info = ydl.extract_info(url, download=True)
-        except Exception:
-            fallback_opts = _bpss_build_ydl_opts({"format": "best[ext=mp4]/best", "outtmpl": out_tmpl})
-            with yt_dlp.YoutubeDL(fallback_opts) as ydl:
-                info = ydl.extract_info(url, download=True)
+        # Intento 1: opciones simples de yt-dlp (las mismas del respaldo de /api/download).
+        # Intento 2: opciones de la app (con sus cabeceras propias).
+        intentos = [
+            {
+                "quiet": True,
+                "no_warnings": True,
+                "noplaylist": True,
+                "format": "best[ext=mp4]/best",
+                "outtmpl": out_tmpl,
+            },
+            _bpss_build_ydl_opts({
+                "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+                "merge_output_format": "mp4",
+                "outtmpl": out_tmpl,
+            }),
+        ]
+        info = None
+        ultimo_error = None
+        for opts in intentos:
+            try:
+                with yt_dlp.YoutubeDL(opts) as ydl:
+                    info = ydl.extract_info(url, download=True)
+                ultimo_error = None
+                break
+            except Exception as exc_dl:
+                ultimo_error = exc_dl
+                for fn in os.listdir(work_dir):
+                    if fn.startswith("src."):
+                        try:
+                            os.remove(os.path.join(work_dir, fn))
+                        except OSError:
+                            pass
+        if ultimo_error is not None:
+            raise ultimo_error
         info = info if isinstance(info, dict) else {}
         title = safe_slug(info.get("title") or "", "bpss_tiktok_motion")
 
@@ -962,9 +984,13 @@ def api_motion():
     except (ValueError, RuntimeError):
         log.exception("No se pudo armar la foto animada de %s", url)
         return jsonify({"ok": False, "error": "No se pudo armar la foto animada con este video."}), 500
-    except Exception:
+    except Exception as exc_motion:
         log.exception("Error en /api/motion (%s)", url)
-        return jsonify({"ok": False, "error": "No se pudo procesar este enlace. Verifica el enlace e intenta de nuevo."}), 400
+        if "Video not available" in str(exc_motion):
+            msg = "TikTok no dejo descargar este enlace desde el servidor (puede ser una publicacion de fotos o estar restringida)."
+        else:
+            msg = "No se pudo procesar este enlace. Verifica el enlace e intenta de nuevo."
+        return jsonify({"ok": False, "error": msg}), 400
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
 
