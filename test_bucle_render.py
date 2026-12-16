@@ -12,7 +12,7 @@ HTML_PRUEBA_MOVIL = """
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Prueba Bucle HD - Bpss TikToks</title>
+  <title>Prueba Bucle - Bpss TikToks</title>
   <style>
     body { font-family: Arial, sans-serif; max-width: 520px; margin: 24px auto; padding: 16px; background: #111; color: #f4f4f4; }
     .box { background: #1c1c1e; padding: 18px; border-radius: 12px; }
@@ -24,8 +24,8 @@ HTML_PRUEBA_MOVIL = """
 </head>
 <body>
   <div class="box">
-    <h2>Bucle HD hasta fin de audio</h2>
-    <p>Sube tu foto animada, imagen o clip y el audio desde el celular para generar un MP4 en bucle sin corte de 2s.</p>
+    <h2>Bucle hasta fin de audio</h2>
+    <p>Sube archivo base y audio desde el celular.</p>
     <form id="formBucle" action="/api/test-bucle-hd" method="post" enctype="multipart/form-data">
       <label for="archivo">Archivo base (foto animada, imagen o clip)</label>
       <input id="archivo" name="archivo" type="file" accept="video/*,image/*" required>
@@ -33,16 +33,16 @@ HTML_PRUEBA_MOVIL = """
       <label for="audio">Archivo de audio</label>
       <input id="audio" name="audio" type="file" accept="audio/*" required>
 
-      <button type="submit">Generar MP4 en bucle HD</button>
+      <button type="submit">Generar MP4 en bucle</button>
     </form>
-    <div id="estado">Listo para enviar desde el celular.</div>
+    <div id="estado">Listo.</div>
   </div>
   <script>
     const form = document.getElementById("formBucle");
     const estado = document.getElementById("estado");
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      estado.textContent = "Subiendo archivos y procesando en Render (puede tardar si el servicio estaba dormido)...";
+      estado.textContent = "Procesando en el servidor...";
       const data = new FormData(form);
       try {
         const res = await fetch("/api/test-bucle-hd", { method: "POST", body: data });
@@ -55,12 +55,12 @@ HTML_PRUEBA_MOVIL = """
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = "bucle_audio_HD.mp4";
+        a.download = "bucle_audio.mp4";
         document.body.appendChild(a);
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
-        estado.textContent = "Listo: se descargo bucle_audio_HD.mp4 en alta calidad.";
+        estado.textContent = "Descargado: bucle_audio.mp4";
       } catch (err) {
         estado.textContent = "Error de red: " + err.message;
       }
@@ -99,76 +99,69 @@ def test_bucle_hd():
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
         return jsonify({
             "estado": "ERROR",
-            "detalle": "ffmpeg o ffprobe no estan disponibles en el entorno.",
+            "detalle": "Falta ffmpeg o ffprobe en el servidor.",
         }), 500
 
     archivo_base = request.files.get("archivo")
     archivo_audio = request.files.get("audio")
 
     if not archivo_base or not archivo_base.filename:
-        return jsonify({
-            "estado": "ERROR",
-            "detalle": "Falta el archivo base (foto animada, imagen o clip).",
-        }), 400
-
+        return jsonify({"estado": "ERROR", "detalle": "Falta archivo base."}), 400
     if not archivo_audio or not archivo_audio.filename:
-        return jsonify({
-            "estado": "ERROR",
-            "detalle": "Falta el archivo de audio.",
-        }), 400
+        return jsonify({"estado": "ERROR", "detalle": "Falta archivo de audio."}), 400
 
-    tmp_dir = tempfile.mkdtemp(prefix="bpss_render_bucle_")
+    tmp_dir = tempfile.mkdtemp(prefix="bpss_bucle_")
     try:
         ext_base = os.path.splitext(archivo_base.filename)[1].lower()
         ext_audio = os.path.splitext(archivo_audio.filename)[1].lower() or ".mp3"
-
         ruta_base = os.path.join(tmp_dir, f"base{ext_base}")
         ruta_audio = os.path.join(tmp_dir, f"audio{ext_audio}")
-        ruta_salida = os.path.join(tmp_dir, "salida_bucle_audio_HD.mp4")
+        ruta_salida = os.path.join(tmp_dir, "salida_bucle.mp4")
 
         archivo_base.save(ruta_base)
         archivo_audio.save(ruta_audio)
-
         dur_seg = _duracion_audio(ruta_audio)
 
-        if ext_base in {".jpg", ".jpeg", ".png", ".webp"}:
-            cmd = [
-                "ffmpeg", "-y", "-loop", "1", "-framerate", "30",
-                "-i", ruta_base, "-i", ruta_audio,
-                "-t", str(dur_seg),
-                "-map", "0:v:0", "-map", "1:a:0",
-                "-r", "30",
-                "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p",
-                "-c:a", "aac", "-b:a", "256k", "-ar", "48000",
-                "-movflags", "+faststart",
-                "-shortest", ruta_salida,
-            ]
+        es_imagen = ext_base in {".jpg", ".jpeg", ".png", ".webp"}
+        cmd = ["ffmpeg", "-y"]
+        if es_imagen:
+            cmd += ["-loop", "1", "-framerate", "24"]
         else:
-            cmd = [
-                "ffmpeg", "-y", "-stream_loop", "-1",
-                "-i", ruta_base, "-i", ruta_audio,
-                "-t", str(dur_seg),
-                "-map", "0:v:0", "-map", "1:a:0",
-                "-r", "30",
-                "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p",
-                "-c:a", "aac", "-b:a", "256k", "-ar", "48000",
-                "-movflags", "+faststart",
-                "-shortest", ruta_salida,
-            ]
+            cmd += ["-stream_loop", "-1"]
+
+        cmd += [
+            "-i", ruta_base,
+            "-i", ruta_audio,
+            "-t", str(dur_seg),
+            "-map", "0:v:0",
+            "-map", "1:a:0",
+            "-r", "24",
+            "-threads", "1",
+            "-c:v", "libx264",
+            "-preset", "ultrafast",
+            "-crf", "23",
+            "-pix_fmt", "yuv420p",
+            "-c:a", "aac",
+            "-b:a", "128k",
+            "-ar", "44100",
+            "-movflags", "+faststart",
+            "-shortest",
+            ruta_salida,
+        ]
 
         proc = subprocess.run(cmd, capture_output=True, text=True)
         if proc.returncode != 0 or not os.path.exists(ruta_salida):
             return jsonify({
                 "estado": "ERROR",
-                "detalle": f"ffmpeg fallo con codigo {proc.returncode}.",
-                "stderr": proc.stderr[-800:],
+                "detalle": f"ffmpeg fallo ({proc.returncode}).",
+                "stderr": proc.stderr[-600:],
             }), 500
 
         return send_file(
             ruta_salida,
             mimetype="video/mp4",
             as_attachment=True,
-            download_name="bucle_audio_HD.mp4",
+            download_name="bucle_audio.mp4",
         )
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)
