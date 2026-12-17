@@ -276,6 +276,7 @@
         </div>
         <button type="button" id="bpssMainDownloadBtn" class="main-dl-btn">Descargar</button>
 <button type="button" id="bpssMotionBtn" class="main-dl-btn">Foto animada</button>
+<button type="button" id="bpssGalleryBtn" class="main-dl-btn">Desde mi galeria</button>
       </div>
 
       <div id="bpss-prog-box">
@@ -827,6 +828,225 @@
 
     var mainBtn = document.getElementById("bpssMainDownloadBtn");
     if (mainBtn) mainBtn.addEventListener("click", runMainDownload);
+
+    // ---- Foto animada desde mi galeria ----
+    var galBtn = document.getElementById("bpssGalleryBtn");
+    if (galBtn) {
+      var galInput = document.createElement("input");
+      galInput.type = "file";
+      galInput.accept = "video/*,image/jpeg";
+      galInput.style.display = "none";
+      document.body.appendChild(galInput);
+
+      var showGalleryPanel = function (file) {
+        var box = document.getElementById("resultBox");
+        if (!box) return;
+        box.innerHTML = "";
+        var card = document.createElement("div");
+        card.className = "result-body";
+        var t = document.createElement("div");
+        t.className = "result-title";
+        t.textContent = String(file.name || "Mi archivo").slice(0, 95);
+        card.appendChild(t);
+
+        var isVideo = (file.type || "").indexOf("video/") === 0;
+        var startVal = 0;
+        var secVal = 3;
+        var audioFile = null;
+        var video = null;
+        var slider = null;
+        var startLabel = document.createElement("div");
+        startLabel.style.margin = "8px 0";
+
+        var fmt = function (n) { return (Math.round(n * 10) / 10).toFixed(1) + " s"; };
+        var refreshLabel = function () {
+          startLabel.textContent = "Inicio: " + fmt(startVal) + "  |  Tramo: " + secVal + " s";
+        };
+        var updateMax = function () {
+          if (!video || !slider) return;
+          var maxStart = Math.max(0, (video.duration || 0) - secVal);
+          slider.max = String(maxStart);
+          if (startVal > maxStart) { startVal = maxStart; slider.value = String(startVal); }
+          refreshLabel();
+        };
+        var addRow = function (labelText, el) {
+          var row = document.createElement("div");
+          row.style.margin = "10px 0";
+          var lb = document.createElement("div");
+          lb.style.fontSize = "12px";
+          lb.style.marginBottom = "4px";
+          lb.textContent = labelText;
+          row.appendChild(lb);
+          row.appendChild(el);
+          card.appendChild(row);
+        };
+
+        if (isVideo) {
+          video = document.createElement("video");
+          video.src = URL.createObjectURL(file);
+          video.controls = true;
+          video.muted = true;
+          video.setAttribute("playsinline", "");
+          video.preload = "metadata";
+          video.style.width = "100%";
+          video.style.maxHeight = "320px";
+          video.style.borderRadius = "10px";
+          card.appendChild(video);
+
+          slider = document.createElement("input");
+          slider.type = "range";
+          slider.min = "0";
+          slider.max = "0";
+          slider.step = "0.1";
+          slider.value = "0";
+          slider.style.width = "100%";
+          addRow("Mueve el control para elegir donde empieza el tramo:", slider);
+          card.appendChild(startLabel);
+
+          video.addEventListener("loadedmetadata", updateMax);
+          slider.addEventListener("input", function () {
+            startVal = parseFloat(slider.value) || 0;
+            try { video.currentTime = startVal; } catch (e1) {}
+            refreshLabel();
+          });
+
+          var sel = document.createElement("select");
+          [["2", "2 segundos"], ["3", "3 segundos"]].forEach(function (o) {
+            var op = document.createElement("option");
+            op.value = o[0];
+            op.textContent = o[1];
+            sel.appendChild(op);
+          });
+          sel.value = "3";
+          sel.addEventListener("change", function () {
+            secVal = parseInt(sel.value, 10) || 3;
+            updateMax();
+          });
+          addRow("Largo del tramo que se repite:", sel);
+
+          var prev = document.createElement("button");
+          prev.type = "button";
+          prev.className = "chip";
+          prev.textContent = "Ver este tramo";
+          prev.addEventListener("click", function () {
+            try { video.currentTime = startVal; } catch (e2) {}
+            var stopAt = startVal + secVal;
+            var onTime = function () {
+              if (video.currentTime >= stopAt) {
+                video.pause();
+                video.removeEventListener("timeupdate", onTime);
+              }
+            };
+            video.addEventListener("timeupdate", onTime);
+            video.play();
+          });
+          card.appendChild(prev);
+          refreshLabel();
+        } else {
+          var note = document.createElement("div");
+          note.style.margin = "8px 0";
+          note.textContent = "Es una foto: se buscara el video que trae dentro (foto en movimiento).";
+          card.appendChild(note);
+        }
+
+        // --- duracion total del bucle ---
+        var loopSel = document.createElement("select");
+        [["clip", "Solo el tramo (2-3 s)"], ["10", "10 segundos"], ["15", "15 segundos"],
+         ["30", "30 segundos"], ["audio", "Hasta que termine el audio"]].forEach(function (o) {
+          var op = document.createElement("option");
+          op.value = o[0];
+          op.textContent = o[1];
+          loopSel.appendChild(op);
+        });
+        loopSel.value = "10";
+        addRow("Cuanto debe durar la foto animada:", loopSel);
+
+        // --- audio opcional ---
+        var audioInput = document.createElement("input");
+        audioInput.type = "file";
+        audioInput.accept = "audio/*,video/mp4";
+        audioInput.style.display = "none";
+        document.body.appendChild(audioInput);
+        var audioBtn = document.createElement("button");
+        audioBtn.type = "button";
+        audioBtn.className = "chip";
+        audioBtn.textContent = "Elegir audio (opcional)";
+        audioBtn.addEventListener("click", function () { audioInput.value = ""; audioInput.click(); });
+        audioInput.addEventListener("change", function () {
+          audioFile = audioInput.files && audioInput.files[0] ? audioInput.files[0] : null;
+          audioBtn.textContent = audioFile ? ("Audio: " + String(audioFile.name).slice(0, 40)) : "Elegir audio (opcional)";
+        });
+        addRow("Audio (obligatorio solo si eliges 'hasta que termine el audio'):", audioBtn);
+
+        var go = document.createElement("button");
+        go.type = "button";
+        go.className = "main-dl-btn";
+        go.style.display = "block";
+        go.style.marginTop = "12px";
+        go.textContent = "Crear foto animada";
+        card.appendChild(go);
+
+        var out = document.createElement("div");
+        card.appendChild(out);
+
+        go.addEventListener("click", function () {
+          if (file.size > 200 * 1024 * 1024) { showMsg("El archivo pesa mas de 200 MB."); return; }
+          if (loopSel.value === "audio" && !audioFile) { showMsg("Elige un audio, o cambia la duracion."); return; }
+          go.disabled = true;
+          go.textContent = "Subiendo y creando... puede tardar un minuto";
+          out.innerHTML = "";
+          var fd = new FormData();
+          fd.append("file", file, file.name || "archivo");
+          fd.append("start", String(isVideo ? startVal : 0));
+          fd.append("seconds", String(secVal));
+          fd.append("loop", loopSel.value);
+          if (audioFile) fd.append("audio", audioFile, audioFile.name || "audio");
+          fetch("/api/motion-file", { method: "POST", body: fd })
+            .then(parseJsonSafe)
+            .then(function (res) {
+              var d = res && res.data ? res.data : null;
+              if (!d || !d.ok) {
+                showMsg((d && d.error) || ("Error HTTP " + (res ? res.status : 0)));
+                return;
+              }
+              var info = document.createElement("div");
+              info.style.margin = "8px 0";
+              info.textContent = "Listo: dura " + d.seconds_total + " s";
+              out.appendChild(info);
+              [
+                [d.motion_url, d.motion_name, "Descargar foto animada (Motion Photo)"],
+                [d.mp4_url, d.mp4_name, "Descargar MP4 (para subir a TikTok)"]
+              ].forEach(function (it) {
+                var a = document.createElement("a");
+                a.className = "chip";
+                a.href = it[0];
+                a.setAttribute("download", it[1]);
+                a.textContent = it[2];
+                a.style.display = "block";
+                a.style.margin = "8px 0";
+                out.appendChild(a);
+              });
+            })
+            .catch(function (err) {
+              showMsg(!navigator.onLine ? "Sin conexion a internet." : ("Fallo al crear la foto animada: " + (err && err.message ? err.message : "conexion interrumpida")));
+            })
+            .finally(function () {
+              go.disabled = false;
+              go.textContent = "Crear foto animada";
+            });
+        });
+
+        box.appendChild(card);
+      };
+
+      galBtn.addEventListener("click", function () {
+        galInput.value = "";
+        galInput.click();
+      });
+      galInput.addEventListener("change", function () {
+        if (galInput.files && galInput.files[0]) showGalleryPanel(galInput.files[0]);
+      });
+    }
 
     // ---- Foto animada (Motion Photo) ----
     var motionBtn = document.getElementById("bpssMotionBtn");
