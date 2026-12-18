@@ -160,16 +160,23 @@ def make_short_mp4(ffmpeg_bin, src, dst, seconds=3, max_width=None, start=0):
         vf = f"scale='min({int(max_width)},iw)':-2"
     else:
         vf = "scale=trunc(iw/2)*2:trunc(ih/2)*2"
+    # Pensado para TikTok: H.264 High, yuv420p, AAC estereo a 48 kHz y bitrate
+    # acotado (8 Mbps) para que los bucles largos no pasen del limite de peso.
     cmd += [
         "-i", src,
         "-t", str(seconds),
         "-vf", vf,
         "-c:v", "libx264",
+        "-profile:v", "high",
         "-preset", "veryfast",
         "-crf", "18",
+        "-maxrate", "8M",
+        "-bufsize", "16M",
         "-pix_fmt", "yuv420p",
         "-c:a", "aac",
         "-b:a", "192k",
+        "-ac", "2",
+        "-ar", "48000",
         "-movflags", "+faststart",
         dst,
     ]
