@@ -1345,9 +1345,15 @@ def sitemap_xml():
 
 @app.route("/descargar-apk")
 def descargar_apk():
-    from flask import redirect
-    return redirect("https://github.com/maikolfernandez1979-sys/bpass-tiktok-apk/releases/latest/download/app-debug.apk", code=302)
-
+    from flask import send_from_directory
+    apk_dir = os.path.join(app.root_path, "static", "apk")
+    return send_from_directory(
+        apk_dir,
+        "app-debug.apk",
+        as_attachment=True,
+        download_name="app-debug.apk",
+        mimetype="application/vnd.android.package-archive",
+    )
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))
     app.run(host="0.0.0.0", port=port)
