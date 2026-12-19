@@ -144,15 +144,71 @@ def extract_embedded_mp4(jpg_bytes):
     return None
 
 
-def _run(cmd, timeout):
+def _run(cmd, timeout, on_progress=None, total=None):
+    """Ejecuta ffmpeg. Con 'on_progress' y 'total' (segundos de salida) informa el avance REAL
+    (segundos ya procesados / segundos totales, de 0.0 a 1.0) leyendo '-progress' de ffmpeg."""
     with _FFMPEG_LOCK:
+        if on_progress and total and float(total) > 0:
+            return _run_con_progreso(cmd, timeout, on_progress, float(total))
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     if proc.returncode != 0:
         tail = (proc.stderr or proc.stdout or "error ffmpeg").strip().splitlines()
         raise RuntimeError(tail[-1] if tail else "error ffmpeg")
 
 
-def make_short_mp4(ffmpeg_bin, src, dst, seconds=3, max_width=None, start=0):
+def _run_con_progreso(cmd, timeout, on_progress, total):
+    cmd2 = [cmd[0], "-progress", "pipe:1", "-nostats"] + list(cmd[1:])
+    proc = subprocess.Popen(cmd2, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+    state = {"killed": False}
+
+    def _matar():
+        state["killed"] = True
+        try:
+            proc.kill()
+        except Exception:
+            pass
+
+    watchdog = threading.Timer(timeout, _matar)
+    watchdog.daemon = True
+    watchdog.start()
+    tail = []
+    last = -1.0
+    try:
+        for line in proc.stdout:
+            line = line.strip()
+            if line.startswith("out_time_us=") or line.startswith("out_time_ms="):
+                try:
+                    us = int(line.split("=", 1)[1])
+                except ValueError:
+                    continue
+                frac = max(0.0, min(1.0, (us / 1000000.0) / total))
+                if frac - last >= 0.01:
+                    last = frac
+                    try:
+                        on_progress(frac)
+                    except Exception:
+                        pass
+            elif "=" not in line and line:
+                tail.append(line)
+                del tail[:-15]
+        proc.wait()
+    finally:
+        watchdog.cancel()
+        try:
+            proc.stdout.close()
+        except Exception:
+            pass
+    if state["killed"]:
+        raise RuntimeError("ffmpeg tardo demasiado y se detuvo")
+    if proc.returncode != 0:
+        raise RuntimeError(tail[-1] if tail else "error ffmpeg")
+    try:
+        on_progress(1.0)
+    except Exception:
+        pass
+
+
+def make_short_mp4(ffmpeg_bin, src, dst, seconds=3, max_width=None, start=0, on_progress=None):
     """Corta un tramo (desde 'start', de 'seconds' de duracion) a MP4 H.264/AAC.
 
     Sin 'max_width' conserva la resolucion original (solo ajusta a medidas pares,
@@ -185,10 +241,10 @@ def make_short_mp4(ffmpeg_bin, src, dst, seconds=3, max_width=None, start=0):
         "-movflags", "+faststart",
         dst,
     ]
-    _run(cmd, 180)
+    _run(cmd, 180, on_progress, float(seconds))
 
 
-def make_loop_mp4(ffmpeg_bin, short_mp4, dst, total_seconds, audio_path=None):
+def make_loop_mp4(ffmpeg_bin, short_mp4, dst, total_seconds, audio_path=None, on_progress=None):
     """Repite el clip en bucle hasta 'total_seconds'. Sin recodificar el video.
 
     Con 'audio_path' el audio del archivo reemplaza al del clip (y se corta a
@@ -205,7 +261,7 @@ def make_loop_mp4(ffmpeg_bin, short_mp4, dst, total_seconds, audio_path=None):
     else:
         cmd += ["-c", "copy"]
     cmd += ["-t", f"{float(total_seconds):.3f}", "-movflags", "+faststart", dst]
-    _run(cmd, 240)
+    _run(cmd, 240, on_progress, float(total_seconds))
 
 
 def media_duration(ffmpeg_bin, path):

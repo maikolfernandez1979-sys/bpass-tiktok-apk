@@ -1021,55 +1021,49 @@ def api_motion():
         shutil.rmtree(work_dir, ignore_errors=True)
 
 
-@app.route("/api/motion-file", methods=["POST"])
-def api_motion_file():
-    """Video (o foto en movimiento) de la galeria -> Motion Photo + MP4, con bucle y audio opcionales."""
-    import tempfile
+def _motion_file_core(raw_path, audio_path, filename, start, seconds, loop_mode, cover_raw, work_dir, progress=None):
+    """Hace todo el trabajo de la foto animada desde un archivo. Devuelve (dict, codigo_http).
+    'progress(pct, etapa)' es opcional: informa el avance real a la barra de la pagina."""
     from motion_photo import (
         make_short_mp4, extract_cover_jpg, extract_embedded_mp4,
         make_loop_mp4, media_duration, write_motion_photo,
     )
 
     MAX_LOOP = 120.0  # segundos maximos del bucle
-    _bpss_cleanup_tmp()
-    up = request.files.get("file")
-    if not up or not up.filename:
-        return jsonify({"ok": False, "error": "Elige un video o una foto en movimiento."}), 400
+
+    def prog(p, stage=None):
+        if progress:
+            try:
+                progress(p, stage)
+            except Exception:
+                pass
+
+    ffmpeg_bin = _bpss_get_ffmpeg_path()
+    if not ffmpeg_bin:
+        return {"ok": False, "error": "ffmpeg no disponible en el servidor."}, 500
     try:
-        start = min(86400.0, max(0.0, float(request.form.get("start", "0"))))
-        seconds = min(3.0, max(1.0, float(request.form.get("seconds", "3"))))
-        loop_mode = (request.form.get("loop") or "clip").strip().lower()
+        start = min(86400.0, max(0.0, float(start)))
+        seconds = min(3.0, max(1.0, float(seconds)))
+        loop_mode = (loop_mode or "clip").strip().lower()
         total = None
         if loop_mode not in ("clip", "audio"):
             total = min(MAX_LOOP, max(seconds, float(loop_mode)))
     except ValueError:
-        return jsonify({"ok": False, "error": "Valores de inicio, duracion o bucle no validos."}), 400
+        return {"ok": False, "error": "Valores de inicio, duracion o bucle no validos."}, 400
 
-    ffmpeg_bin = _bpss_get_ffmpeg_path()
-    if not ffmpeg_bin:
-        return jsonify({"ok": False, "error": "ffmpeg no disponible en el servidor."}), 500
-
-    audio_up = request.files.get("audio")
-    work_dir = tempfile.mkdtemp(prefix="bpss_motion_")
     try:
-        raw_path = os.path.join(work_dir, "upload.bin")
-        up.save(raw_path)
         if os.path.getsize(raw_path) > 200 * 1024 * 1024:
-            return jsonify({"ok": False, "error": "El archivo pesa mas de 200 MB."}), 413
+            return {"ok": False, "error": "El archivo pesa mas de 200 MB."}, 413
+        if audio_path and os.path.getsize(audio_path) > 50 * 1024 * 1024:
+            return {"ok": False, "error": "El audio pesa mas de 50 MB."}, 413
 
-        audio_path = None
-        if audio_up and audio_up.filename:
-            audio_path = os.path.join(work_dir, "audio.bin")
-            audio_up.save(audio_path)
-            if os.path.getsize(audio_path) > 50 * 1024 * 1024:
-                return jsonify({"ok": False, "error": "El audio pesa mas de 50 MB."}), 413
-
+        prog(2, "Revisando el archivo")
         if loop_mode == "audio":
             if not audio_path:
-                return jsonify({"ok": False, "error": "Elige el archivo de audio para usar 'hasta que termine el audio'."}), 400
+                return {"ok": False, "error": "Elige el archivo de audio para usar 'hasta que termine el audio'."}, 400
             audio_len = media_duration(ffmpeg_bin, audio_path)
             if not audio_len:
-                return jsonify({"ok": False, "error": "No pude leer la duracion de ese audio. Prueba con otro archivo."}), 400
+                return {"ok": False, "error": "No pude leer la duracion de ese audio. Prueba con otro archivo."}, 400
             total = min(MAX_LOOP, max(seconds, audio_len))
         elif loop_mode == "clip":
             total = seconds
@@ -1078,21 +1072,24 @@ def api_motion_file():
             head = f_raw.read(2)
         src = raw_path
         if head == b"\xff\xd8":
+            prog(3, "Sacando el video de la foto en movimiento")
             with open(raw_path, "rb") as f_raw:
                 embedded = extract_embedded_mp4(f_raw.read())
             if not embedded:
-                return jsonify({"ok": False, "error": "Esta foto no trae video dentro. Elige un video o una foto en movimiento."}), 400
+                return {"ok": False, "error": "Esta foto no trae video dentro. Elige un video o una foto en movimiento."}, 400
             src = os.path.join(work_dir, "embedded.mp4")
             with open(src, "wb") as f_emb:
                 f_emb.write(embedded)
             start = 0.0
 
-        title = safe_slug(os.path.splitext(up.filename)[0], "bpss_foto_animada")
+        title = safe_slug(os.path.splitext(filename or "")[0], "bpss_foto_animada")
         short_mp4 = os.path.join(work_dir, "short.mp4")
         cover_jpg = os.path.join(work_dir, "cover.jpg")
-        make_short_mp4(ffmpeg_bin, src, short_mp4, seconds=seconds, start=start)
+        prog(5, "Recortando el tramo en alta calidad")
+        make_short_mp4(ffmpeg_bin, src, short_mp4, seconds=seconds, start=start,
+                       on_progress=lambda f: prog(5 + 62 * f, "Recortando el tramo en alta calidad"))
         if not os.path.isfile(short_mp4) or os.path.getsize(short_mp4) < 1024:
-            return jsonify({"ok": False, "error": "El inicio elegido queda fuera del video. Mueve el control hacia la izquierda."}), 400
+            return {"ok": False, "error": "El inicio elegido queda fuera del video. Mueve el control hacia la izquierda."}, 400
         _bpss_clip_real = media_duration(ffmpeg_bin, short_mp4)
         if _bpss_clip_real and 0.3 < _bpss_clip_real < seconds:
             seconds = round(_bpss_clip_real, 2)
@@ -1102,28 +1099,32 @@ def api_motion_file():
         final_mp4 = short_mp4
         if total > seconds + 0.05 or audio_path:
             final_mp4 = os.path.join(work_dir, "final.mp4")
+            prog(68, "Armando el audio y la repeticion")
             try:
-                make_loop_mp4(ffmpeg_bin, short_mp4, final_mp4, total, audio_path=audio_path)
+                make_loop_mp4(ffmpeg_bin, short_mp4, final_mp4, total, audio_path=audio_path,
+                              on_progress=lambda f: prog(68 + 22 * f, "Armando el audio y la repeticion"))
                 if not os.path.isfile(final_mp4) or os.path.getsize(final_mp4) < 1024:
-                    raise RuntimeError('bucle vacio')
+                    raise RuntimeError("bucle vacio")
             except Exception:
-                log.exception('Fallo el bucle; se entrega el clip sin bucle')
+                log.exception("Fallo el bucle; se entrega el clip sin bucle")
                 final_mp4 = short_mp4
                 total = seconds
 
         try:
-            _cover_at = max(0.0, min(float(seconds) - 0.1, float(request.form.get("cover", "0") or 0)))
+            _cover_at = max(0.0, min(float(seconds) - 0.1, float(cover_raw or 0)))
         except Exception:
             _cover_at = 0.0
+        prog(92, "Sacando la portada")
         try:
             extract_cover_jpg(ffmpeg_bin, src, cover_jpg, at=start + _cover_at)
             if not os.path.isfile(cover_jpg) or os.path.getsize(cover_jpg) < 500:
-                raise RuntimeError('portada vacia')
+                raise RuntimeError("portada vacia")
         except Exception:
             extract_cover_jpg(ffmpeg_bin, short_mp4, cover_jpg, at=_cover_at)
         with open(cover_jpg, "rb") as f_jpg:
             jpg_bytes = f_jpg.read()
 
+        prog(96, "Armando la foto animada")
         motion_job = uuid.uuid4().hex[:10]
         mp4_job = uuid.uuid4().hex[:10]
         motion_name = title + "_motion.jpg"
@@ -1135,7 +1136,7 @@ def api_motion_file():
         write_motion_photo(jpg_bytes, final_mp4, os.path.join(motion_dir, motion_name), cover_us=int(_cover_at * 1000000))
         shutil.copy2(final_mp4, os.path.join(mp4_dir, mp4_name))
 
-        return jsonify({
+        return {
             "ok": True,
             "kind": "motion",
             "title": title,
@@ -1144,13 +1145,40 @@ def api_motion_file():
             "motion_url": f"/api/file/{motion_job}/{motion_name}",
             "mp4_name": mp4_name,
             "mp4_url": f"/api/file/{mp4_job}/{mp4_name}",
-        })
+        }, 200
     except ModuleNotFoundError:
         log.exception("Falta una dependencia o motion_photo.py en el servidor")
-        return jsonify({"ok": False, "error": "Error de configuracion del servidor."}), 500
+        return {"ok": False, "error": "Error de configuracion del servidor."}, 500
     except (ValueError, RuntimeError):
         log.exception("No se pudo armar la foto animada desde el archivo subido")
-        return jsonify({"ok": False, "error": "No se pudo armar la foto animada con este archivo."}), 500
+        return {"ok": False, "error": "No se pudo armar la foto animada con este archivo."}, 500
+    except Exception:
+        log.exception("Error en la foto animada desde archivo")
+        return {"ok": False, "error": "No se pudo procesar este archivo. Intenta con otro."}, 400
+
+
+@app.route("/api/motion-file", methods=["POST"])
+def api_motion_file():
+    """Version de una sola peticion (la pagina nueva usa /api/job/motion-file con barra de progreso real)."""
+    import tempfile
+
+    _bpss_cleanup_tmp()
+    up = request.files.get("file")
+    if not up or not up.filename:
+        return jsonify({"ok": False, "error": "Elige un video o una foto en movimiento."}), 400
+    work_dir = tempfile.mkdtemp(prefix="bpss_motion_")
+    try:
+        raw_path = os.path.join(work_dir, "upload.bin")
+        up.save(raw_path)
+        audio_path = None
+        audio_up = request.files.get("audio")
+        if audio_up and audio_up.filename:
+            audio_path = os.path.join(work_dir, "audio.bin")
+            audio_up.save(audio_path)
+        data, http = _motion_file_core(raw_path, audio_path, up.filename, request.form.get("start", "0"),
+                                       request.form.get("seconds", "3"), request.form.get("loop") or "clip",
+                                       request.form.get("cover", "0"), work_dir)
+        return jsonify(data), http
     except Exception:
         log.exception("Error en /api/motion-file")
         return jsonify({"ok": False, "error": "No se pudo procesar este archivo. Intenta con otro."}), 400
@@ -1420,6 +1448,13 @@ def enviar_animacion_sin_perdida(ruta_archivo, como_descarga=False):
     resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     resp.headers["X-Content-Type-Options"] = "nosniff"
     return resp
+
+# --- progreso real (tareas en segundo plano) ---
+try:
+    from progress_jobs import register_jobs
+    register_jobs(app, _motion_file_core)
+except Exception:  # si falta progress_jobs.py la web sigue funcionando como antes
+    log.exception("No se pudo activar el progreso real")
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))

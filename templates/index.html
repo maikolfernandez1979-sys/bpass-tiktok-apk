@@ -426,7 +426,21 @@
     .cover-row { background: var(--glass-hi); border-radius: 14px; }
     .tl-times b { color: #8db8ff; }
 
-  </style>
+  
+/* === PROGRESO_REAL_V1 === */
+#motion-prog-box, .prog-inline {
+  display: none; width: 100%; padding: 12px 14px; border-radius: 16px;
+  background: var(--card, #141b2d); border: 1px solid var(--border, rgba(255,255,255,.08)); margin: 0 0 14px;
+}
+.prog-inline { margin: 12px 0 0; }
+.bpss-prog-track { position: relative; }
+.bpss-prog-bar { transition: width .25s linear; }
+.is-indet .bpss-prog-bar { width: 35% !important; transition: none; animation: bpssIndet 1.1s ease-in-out infinite; }
+@keyframes bpssIndet { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }
+.is-error .bpss-prog-bar { background: #ef4444 !important; box-shadow: none !important; }
+.bpss-prog-sub .p-step { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bpss-prog-sub .p-eta { flex: 0 0 auto; }
+</style>
 <!-- BPSS_NO_POPUP_START -->
 <script>
 (() => {
@@ -546,13 +560,13 @@
 
       <div id="bpss-prog-box">
         <div class="bpss-prog-top">
-          <span id="bpss-prog-title">Listo</span>
-          <strong id="bpss-prog-pct">0%</strong>
+          <span id="bpss-prog-title" class="p-title">Listo</span>
+          <strong id="bpss-prog-pct" class="p-pct">0%</strong>
         </div>
-        <div class="bpss-prog-track"><div id="bpss-prog-bar" class="bpss-prog-bar"></div></div>
+        <div class="bpss-prog-track"><div id="bpss-prog-bar" class="bpss-prog-bar p-bar"></div></div>
         <div class="bpss-prog-sub">
-          <span id="bpss-prog-step">Proceso: en espera</span>
-          <span id="bpss-prog-eta">Tiempo est.: --</span>
+          <span id="bpss-prog-step" class="p-step">En espera</span>
+          <span id="bpss-prog-eta" class="p-eta"></span>
         </div>
       </div>
 
@@ -583,6 +597,12 @@
         <div class="card-title"><span class="step">B</span> Desde mi galeria</div>
         <p class="card-hint">Elige un video de tu telefono o una foto en movimiento.</p>
         <button type="button" id="bpssGalleryBtn" class="main-dl-btn">Desde mi galeria</button>
+      </div>
+
+      <div id="motion-prog-box">
+        <div class="bpss-prog-top"><span class="p-title">Listo</span><strong class="p-pct">0%</strong></div>
+        <div class="bpss-prog-track"><div class="bpss-prog-bar p-bar"></div></div>
+        <div class="bpss-prog-sub"><span class="p-step">En espera</span><span class="p-eta"></span></div>
       </div>
 
       <section id="motionResultBox" class="result-box" aria-live="polite"></section>
@@ -754,6 +774,7 @@
       if (p < 100) return "Proceso 3/3: preparando vista previa";
       return "Proceso 3/3: completado";
     }
+    // PROGRESO_REAL_V1
     function updateUI(pctVal, titleVal, etaVal) {
       currentPct = Math.max(0, Math.min(100, Math.round(pctVal)));
       var bar = document.getElementById("bpss-prog-bar");
@@ -795,22 +816,146 @@
       var elapsedSec = (elapsed / 1000).toFixed(1) + "s";
       updateUI(100, titleVal || (succeeded ? "Descarga lista" : "Finalizado con aviso"), "Tiempo real: " + elapsedSec);
     }
-    var prevFetch = window.fetch;
-    if (typeof prevFetch === "function") {
-      window.fetch = function () {
-        var arg0 = arguments[0];
-        var reqUrl = typeof arg0 === "string" ? arg0 : (arg0 && arg0.url ? arg0.url : "");
-        var isDownload = reqUrl.indexOf("/api/download") !== -1;
-        if (isDownload) beginDownload("Procesando en servidor...");
-        return prevFetch.apply(this, arguments).then(function (resp) {
-          if (isDownload) finishDownload(resp.ok ? "Listo (100%)" : "Sin resultados", resp.ok);
-          return resp;
-        }).catch(function (err) {
-          if (isDownload) finishDownload("Error de conexion", false);
-          throw err;
-        });
+    // ---- progreso REAL (medido por el servidor, no estimado) ----
+    function bpssMakeProg(box) {
+      var q = function (c) { return box.querySelector(c); };
+      var ttl = q(".p-title"), pctEl = q(".p-pct"), bar = q(".p-bar"), stp = q(".p-step"), etaEl = q(".p-eta");
+      var track = bar ? bar.parentNode : null;
+      var t0 = 0, cur = 0, tick = null, last = { pct: null, stage: "", detail: "", eta: null };
+      function fmt(sec) {
+        sec = Math.max(0, Math.round(sec));
+        return sec < 60 ? (sec + " s") : (Math.floor(sec / 60) + " min " + (sec % 60) + " s");
+      }
+      function render() {
+        var elapsed = (Date.now() - t0) / 1000;
+        var indet = last.pct === null;
+        if (track) track.classList.toggle("is-indet", indet);
+        if (box) box.classList.toggle("is-indet", indet);
+        if (!indet) {
+          cur = Math.max(cur, Math.min(100, last.pct));
+          if (bar) bar.style.width = cur + "%";
+          if (pctEl) pctEl.textContent = Math.floor(cur) + "%";
+        } else if (pctEl) { pctEl.textContent = "..."; }
+        if (ttl) ttl.textContent = last.stage || "Trabajando";
+        if (stp) stp.textContent = last.detail || "";
+        var eta = "Transcurrido " + fmt(elapsed);
+        if (typeof last.eta === "number" && last.eta > 0 && !indet) eta = "Quedan ~" + fmt(last.eta);
+        else if (!indet && cur >= 4 && elapsed >= 1.5 && cur < 100) eta = "Quedan ~" + fmt(elapsed * (100 - cur) / cur);
+        if (etaEl) etaEl.textContent = eta;
+      }
+      var api = {
+        start: function (stage) {
+          clearInterval(tick);
+          t0 = Date.now(); cur = 0;
+          last = { pct: null, stage: stage || "Empezando", detail: "", eta: null };
+          if (box) { box.style.display = "block"; box.classList.remove("is-error"); }
+          if (bar) bar.style.width = "0%";
+          render();
+          tick = setInterval(render, 500);
+        },
+        set: function (pct, stage, detail, eta) {
+          last = { pct: (pct === null || pct === undefined) ? null : Number(pct), stage: stage || last.stage, detail: detail || "", eta: eta };
+          render();
+        },
+        end: function (ok, msg) {
+          clearInterval(tick);
+          var total = (Date.now() - t0) / 1000;
+          if (box) box.classList.toggle("is-error", !ok);
+          if (track) track.classList.remove("is-indet");
+          if (box) box.classList.remove("is-indet");
+          if (ok) { cur = 100; if (bar) bar.style.width = "100%"; if (pctEl) pctEl.textContent = "100%"; }
+          else if (pctEl) { pctEl.textContent = Math.floor(cur) + "%"; }
+          if (ttl) ttl.textContent = ok ? "Listo" : (msg || "No se pudo completar");
+          if (stp) stp.textContent = "";
+          if (etaEl) etaEl.textContent = "Tiempo total " + fmt(total);
+        }
       };
+      return api;
     }
+    function bpssProgHost() {
+      var d = document.createElement("div");
+      d.className = "prog-inline";
+      d.innerHTML = '<div class="bpss-prog-top"><span class="p-title">Listo</span><strong class="p-pct">0%</strong></div>' +
+        '<div class="bpss-prog-track"><div class="bpss-prog-bar p-bar"></div></div>' +
+        '<div class="bpss-prog-sub"><span class="p-step"></span><span class="p-eta"></span></div>';
+      return d;
+    }
+    function bpssPoll(id, ui, from, to) {
+      return new Promise(function (resolve, reject) {
+        var fails = 0;
+        (function tick() {
+          fetch("/api/job/" + id, { cache: "no-store" })
+            .then(function (r) {
+              if (r.status === 404) { var e = new Error("El servidor se reinicio mientras trabajaba. Vuelve a intentarlo."); e.fatal = true; throw e; }
+              return r.json();
+            })
+            .then(function (j) {
+              fails = 0;
+              if (!(j.status === "done" && ((j.http || 0) >= 400 || !(j.data && j.data.ok)))) {
+                ui.set(j.pct === null || j.pct === undefined ? null : from + (to - from) * j.pct / 100, j.stage, j.detail, j.eta);
+              }
+              if (j.status === "done") resolve({ status: j.http, data: j.data });
+              else setTimeout(tick, 350);
+            })
+            .catch(function (e) {
+              if (e && e.fatal) { reject(e); return; }
+              if (++fails >= 6) { reject(new Error("Se perdio la conexion con el servidor.")); return; }
+              setTimeout(tick, 1000);
+            });
+        })();
+      });
+    }
+    function bpssJob(startUrl, body, ui, from, to) {
+      return fetch(startUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+        .then(parseJsonSafe)
+        .then(function (r) {
+          if (!r.data || !r.data.ok || !r.data.job_id) {
+            return { status: r.status, data: r.data || { ok: false, error: "Error HTTP " + r.status } };
+          }
+          return bpssPoll(r.data.job_id, ui, from, to);
+        });
+    }
+    function bpssFetchBlob(url, ui, from, to) {
+      return fetch(url).then(function (r) {
+        if (!r.ok) throw new Error("No se pudo traer el video (HTTP " + r.status + ")");
+        var total = parseInt(r.headers.get("Content-Length") || "0", 10);
+        if (!r.body || !r.body.getReader) return r.blob();
+        var reader = r.body.getReader(), chunks = [], got = 0;
+        function pump() {
+          return reader.read().then(function (x) {
+            if (x.done) return new Blob(chunks, { type: "video/mp4" });
+            chunks.push(x.value); got += x.value.length;
+            var mb = (got / 1048576).toFixed(1) + (total ? " de " + (total / 1048576).toFixed(1) : "") + " MB";
+            ui.set(total ? from + (to - from) * got / total : null, "Pasando el video al telefono", mb);
+            return pump();
+          });
+        }
+        return pump();
+      });
+    }
+    function bpssUploadJob(startUrl, fd, ui) {
+      return new Promise(function (resolve, reject) {
+        var xhr = new XMLHttpRequest();
+        xhr.open("POST", startUrl);
+        xhr.upload.onprogress = function (e) {
+          if (!e.lengthComputable) { ui.set(null, "Subiendo el archivo", ""); return; }
+          ui.set(40 * e.loaded / e.total, "Subiendo el archivo",
+            (e.loaded / 1048576).toFixed(1) + " de " + (e.total / 1048576).toFixed(1) + " MB");
+        };
+        xhr.upload.onload = function () { ui.set(40, "Archivo subido", "Preparando"); };
+        xhr.onerror = function () { reject(new Error("conexion interrumpida")); };
+        xhr.ontimeout = function () { reject(new Error("tiempo de espera agotado")); };
+        xhr.onload = function () {
+          var d = null;
+          try { d = JSON.parse(xhr.responseText); } catch (e) {}
+          if (!d || !d.ok || !d.job_id) { resolve({ status: xhr.status, data: d || { ok: false, error: "Error HTTP " + xhr.status } }); return; }
+          bpssPoll(d.job_id, ui, 40, 100).then(resolve, reject);
+        };
+        xhr.send(fd);
+      });
+    }
+    var PD = bpssMakeProg(document.getElementById("bpss-prog-box"));
+    var PM = bpssMakeProg(document.getElementById("motion-prog-box"));
 
     // ---- pegar / borrar ----
     var input = document.getElementById("urlInput");
@@ -961,20 +1106,21 @@
         if (!targetUrl) return;
         btnMp3.disabled = true;
         btnMp3.textContent = "Preparando...";
-        fetch("/api/download", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: targetUrl, format: "audio" })
-        })
+        PD.start("Preparando el MP3");
+        bpssJob("/api/job/download", { url: targetUrl, format: "audio" }, PD, 0, 100)
           .then(parseJsonSafe)
           .then(function (resObj) {
             var audioRes = resObj && resObj.data ? resObj.data : null;
             if (audioRes && audioRes.ok && audioRes.file_url) {
+              PD.end(true);
               window.open(audioRes.file_url, "_blank", "noopener,noreferrer");
             } else {
+              PD.end(false);
               showMsg((audioRes && audioRes.error) || ("Error HTTP " + (resObj ? resObj.status : 0) + " al solicitar el audio."));
             }
           })
           .catch(function (err) {
+            PD.end(false);
             showMsg(!navigator.onLine ? "Sin conexion a internet." : ("Fallo al solicitar audio: " + (err && err.message ? err.message : "conexion interrumpida")));
           })
           .finally(function () {
@@ -1102,6 +1248,8 @@
       var url = (input.value || "").trim();
       if (!url) { input.focus(); return; }
       if (btn) { btn.disabled = true; btn.textContent = "Procesando..."; }
+      var okFlag = false;
+      PD.start("Analizando el enlace");
 
       fetch("/api/inspect", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: url })
@@ -1110,14 +1258,11 @@
         .then(function (insRes) {
           var inspectData = insRes && insRes.data ? insRes.data : null;
           var chosenFormat = (inspectData && inspectData.ok) ? "carousel" : "video";
-          return fetch("/api/download", {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ url: url, format: chosenFormat })
-          })
-            .then(parseJsonSafe)
+          return bpssJob("/api/job/download", { url: url, format: chosenFormat }, PD, 0, 100)
             .then(function (dlRes) {
               var data = dlRes && dlRes.data ? dlRes.data : null;
               if (data && data.ok) {
+                okFlag = true;
                 renderCleanCard(data, url);
               } else {
                 var errMsg = (data && data.error) || ("Error HTTP " + (dlRes ? dlRes.status : 0));
@@ -1130,6 +1275,7 @@
           showMsg(!navigator.onLine ? "Sin conexion a internet." : ("Fallo de conexion con el servidor: " + detail));
         })
         .finally(function () {
+          PD.end(okFlag);
           if (btn) { btn.disabled = false; btn.textContent = "Descargar"; }
         });
     }
@@ -1502,6 +1648,9 @@
         go.textContent = "Crear foto animada";
         card.appendChild(go);
 
+        var gHost = bpssProgHost();
+        card.appendChild(gHost);
+        var gProg = bpssMakeProg(gHost);
         var out = document.createElement("div");
         card.appendChild(out);
 
@@ -1509,7 +1658,8 @@
           if (file.size > 200 * 1024 * 1024) { showMsg("El archivo pesa mas de 200 MB."); return; }
           if (loopSel.value === "audio" && !audioFile) { showMsg("Elige un audio, o cambia la duracion."); return; }
           go.disabled = true;
-          go.textContent = "Subiendo y creando... puede tardar un minuto";
+          go.textContent = "Creando foto animada...";
+          gProg.start("Subiendo el archivo");
           out.innerHTML = "";
           var fd = new FormData();
           fd.append("file", file, file.name || "archivo");
@@ -1518,14 +1668,15 @@
           fd.append("cover", String(isVideo ? (coverOff || 0) : 0));
           fd.append("loop", loopSel.value);
           if (audioFile) fd.append("audio", audioFile, audioFile.name || "audio");
-          fetch("/api/motion-file", { method: "POST", body: fd })
-            .then(parseJsonSafe)
+          bpssUploadJob("/api/job/motion-file", fd, gProg)
             .then(function (res) {
               var d = res && res.data ? res.data : null;
               if (!d || !d.ok) {
                 showMsg((d && d.error) || ("Error HTTP " + (res ? res.status : 0)));
+                gProg.end(false);
                 return;
               }
+              gProg.end(true);
               var info = document.createElement("div");
               info.style.margin = "8px 0";
               info.textContent = "Listo: dura " + d.seconds_total + " s";
@@ -1545,6 +1696,7 @@
               });
             })
             .catch(function (err) {
+              gProg.end(false);
               showMsg(!navigator.onLine ? "Sin conexion a internet." : ("Fallo al crear la foto animada: " + (err && err.message ? err.message : "conexion interrumpida")));
             })
             .finally(function () {
@@ -1568,24 +1720,20 @@
     // ---- Elegir tramo desde un enlace ----
     window.bpssPickFromLink = function (u, btn) {
       var orig = btn.textContent;
+      var okFlag = false;
       btn.disabled = true;
       btn.textContent = "Bajando el video...";
-      fetch("/api/motion-source", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: u })
-      })
-        .then(parseJsonSafe)
+      PM.start("Leyendo el enlace de TikTok");
+      bpssJob("/api/job/motion-source", { url: u }, PM, 0, 70)
         .then(function (res) {
           var d = res && res.data ? res.data : null;
           if (!d || !d.ok) {
             showMsg((d && d.error) || ("Error HTTP " + (res ? res.status : 0)));
             return null;
           }
-          return fetch(d.video_url).then(function (r) {
-            if (!r.ok) throw new Error("No se pudo traer el video (HTTP " + r.status + ")");
-            return r.blob();
-          }).then(function (blob) {
+          return bpssFetchBlob(d.video_url, PM, 70, 100).then(function (blob) {
             var f = new File([blob], d.title + ".mp4", { type: "video/mp4" });
+            okFlag = true;
             if (typeof showGalleryPanel === "function") showGalleryPanel(f);
             else showMsg("Falta el panel de galeria (aplica aplicar_galeria.py).");
           });
@@ -1594,6 +1742,7 @@
           showMsg(!navigator.onLine ? "Sin conexion a internet." : ("Fallo al bajar el video: " + (err && err.message ? err.message : "conexion interrumpida")));
         })
         .finally(function () {
+          PM.end(okFlag);
           btn.disabled = false;
           btn.textContent = orig;
         });
