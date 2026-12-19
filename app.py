@@ -1,4 +1,4 @@
-﻿import json
+import json
 import logging
 import os
 import re
@@ -1341,6 +1341,12 @@ def sitemap_xml():
     )
     return Response(xml, mimetype="application/xml; charset=utf-8")
 
+
+
+@app.route("/descargar-apk")
+def descargar_apk():
+    from flask import redirect
+    return redirect("https://github.com/maikolfernandez1979-sys/bpass-tiktok-apk/releases/latest/download/app-debug.apk", code=302)
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))
