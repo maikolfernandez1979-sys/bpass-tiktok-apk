@@ -40,3 +40,6 @@ Backups/
 
 # Carpeta de trabajo temporal
 _bpss_work/
+_archivo_*/
+_backups/
+tmp_work/

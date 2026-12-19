@@ -20,7 +20,7 @@ os.makedirs(TMP_WORK_DIR, exist_ok=True)
 
 import time as _time
 
-def _bpss_cleanup_tmp(max_age_sec=300):
+def _bpss_cleanup_tmp(max_age_sec=900):
     try:
         if not os.path.isdir(TMP_WORK_DIR):
             return
@@ -35,6 +35,27 @@ def _bpss_cleanup_tmp(max_age_sec=300):
                     pass
     except Exception:
         pass
+
+
+def _bpss_purge_boot():
+    """Al arrancar: borra restos viejos del cache temporal (mas de 60 s) para empezar limpio."""
+    import glob
+    try:
+        now = _time.time()
+        rutas = [os.path.join(TMP_WORK_DIR, e) for e in os.listdir(TMP_WORK_DIR)]
+        for patron in ("bpss_motion_*", "bpss_msrc_*"):
+            rutas += glob.glob(os.path.join(os.path.dirname(TMP_WORK_DIR), patron))
+        for full in rutas:
+            try:
+                if os.path.isdir(full) and (now - os.path.getmtime(full)) > 60:
+                    shutil.rmtree(full, ignore_errors=True)
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
+_bpss_purge_boot()
 
 
 ALLOWED_HOSTS = {
@@ -557,6 +578,10 @@ def _bpss_extract_carousel_cached(url):
     if cached and (now - cached[0]) < 90:
         return cached[1]
     result = _bpss_extract_carousel_solucion(url)
+    for _k in [k for k, v in _BPSS_CAROUSEL_CACHE.items() if (now - v[0]) >= 90]:
+        _BPSS_CAROUSEL_CACHE.pop(_k, None)
+    if len(_BPSS_CAROUSEL_CACHE) > 40:
+        _BPSS_CAROUSEL_CACHE.clear()
     _BPSS_CAROUSEL_CACHE[url] = (now, result)
     return result
 
@@ -790,8 +815,8 @@ def api_download():
     try:
         import yt_dlp
         if fmt == "audio":
-            import shutil as _shutil
-            has_ffmpeg = bool(_shutil.which("ffmpeg"))
+            _ff_path = _bpss_get_ffmpeg_path()
+            has_ffmpeg = bool(_ff_path)
             ydl_opts = _bpss_build_ydl_opts({
                 "quiet": True,
                 "no_warnings": True,
@@ -802,6 +827,7 @@ def api_download():
                 "outtmpl": out_tmpl,
             })
             if has_ffmpeg:
+                ydl_opts["ffmpeg_location"] = _ff_path
                 ydl_opts["postprocessors"] = [{
                     "key": "FFmpegExtractAudio",
                     "preferredcodec": "mp3",
@@ -1089,7 +1115,12 @@ def api_motion_file():
             _cover_at = max(0.0, min(float(seconds) - 0.1, float(request.form.get("cover", "0") or 0)))
         except Exception:
             _cover_at = 0.0
-        extract_cover_jpg(ffmpeg_bin, short_mp4, cover_jpg, at=_cover_at)
+        try:
+            extract_cover_jpg(ffmpeg_bin, src, cover_jpg, at=start + _cover_at)
+            if not os.path.isfile(cover_jpg) or os.path.getsize(cover_jpg) < 500:
+                raise RuntimeError('portada vacia')
+        except Exception:
+            extract_cover_jpg(ffmpeg_bin, short_mp4, cover_jpg, at=_cover_at)
         with open(cover_jpg, "rb") as f_jpg:
             jpg_bytes = f_jpg.read()
 
@@ -1248,7 +1279,10 @@ def api_photo_proxy():
 def not_found(_err):
     if request.path.startswith("/api/"):
         return jsonify({"ok": False, "error": "Ruta no encontrada"}), 404
-    return render_template("404.html"), 404
+    try:
+        return render_template("404.html"), 404
+    except Exception:
+        return Response("Pagina no encontrada", status=404, mimetype="text/plain; charset=utf-8")
 
 
 

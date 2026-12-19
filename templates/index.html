@@ -329,7 +329,6 @@
     .tl-edge { background: var(--accent); }
     .tl-head { position: absolute; top: 0; bottom: 0; width: 2px; left: 0; background: #fff; opacity: .9; pointer-events: none; }
     .tl-times b { color: var(--accent); }
-    .tl-play { position: absolute; inset: 0; display: none; place-items: center; pointer-events: none; }
 
       /* ===== BPSS_PORTADA_V1 ===== */
     .cover-row { display: flex; gap: 12px; align-items: center; margin: 12px 0; padding: 10px; border-radius: 12px; background: #1e2638; }
@@ -1193,7 +1192,9 @@
 
         if (isVideo) {
           video = document.createElement("video");
+          if (window.__bpssBlob) { try { URL.revokeObjectURL(window.__bpssBlob); } catch (eR) {} }
           video.src = URL.createObjectURL(file);
+          window.__bpssBlob = video.src;
           video.controls = false;
           video.muted = true;
           video.setAttribute("playsinline", "");
@@ -1314,7 +1315,7 @@
               }
               var idx = 0;
               var next = function () {
-                if (idx >= n) return;
+                if (idx >= n) { try { v2.removeAttribute("src"); v2.load(); } catch (eF) {} return; }
                 try { v2.currentTime = Math.min(d - 0.05, (idx + 0.5) * d / n); } catch (e3) {}
               };
               v2.addEventListener("seeked", function () {
@@ -1657,7 +1658,7 @@
     var apkBtn = document.getElementById("apkDownloadBtn");
     if (isRunningInApp() && apkBtn) apkBtn.style.display = "none";
 
-    setInterval(syncButton, 200);
+    setInterval(syncButton, 500);
     syncButton();
   })();
   </script>

@@ -16,8 +16,12 @@ import os
 import re
 import shutil
 import subprocess
+import threading
 
 XMP_HEADER = b"http://ns.adobe.com/xap/1.0/\x00"
+
+# ffmpeg de a uno: dos trabajos a la vez pueden agotar la memoria del servidor gratis
+_FFMPEG_LOCK = threading.BoundedSemaphore(1)
 
 
 def _xmp_packet(video_size, cover_us=0):
@@ -141,7 +145,8 @@ def extract_embedded_mp4(jpg_bytes):
 
 
 def _run(cmd, timeout):
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    with _FFMPEG_LOCK:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     if proc.returncode != 0:
         tail = (proc.stderr or proc.stdout or "error ffmpeg").strip().splitlines()
         raise RuntimeError(tail[-1] if tail else "error ffmpeg")
@@ -161,7 +166,7 @@ def make_short_mp4(ffmpeg_bin, src, dst, seconds=3, max_width=None, start=0):
     else:
         vf = "scale=trunc(iw/2)*2:trunc(ih/2)*2"
     # Pensado para TikTok: H.264 High, yuv420p, AAC estereo a 48 kHz y bitrate
-    # acotado (8 Mbps) para que los bucles largos no pasen del limite de peso.
+    # acotado (25 Mbps) para que los bucles largos no pasen del limite de peso.
     cmd += [
         "-i", src,
         "-t", str(seconds),
@@ -169,9 +174,9 @@ def make_short_mp4(ffmpeg_bin, src, dst, seconds=3, max_width=None, start=0):
         "-c:v", "libx264",
         "-profile:v", "high",
         "-preset", "veryfast",
-        "-crf", "18",
-        "-maxrate", "8M",
-        "-bufsize", "16M",
+        "-crf", "14",
+        "-maxrate", "25M",
+        "-bufsize", "50M",
         "-pix_fmt", "yuv420p",
         "-c:a", "aac",
         "-b:a", "192k",
