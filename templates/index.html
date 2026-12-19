@@ -467,6 +467,19 @@
       <div id="historyList" class="history-list"></div>
     </section>
 
+      <div class="trim-box" id="posterBox">
+      <div class="row" style="justify-content:space-between;">
+        <span>Portada del Live Photo (dentro de los 3 s)</span>
+        <span id="posterLabel" class="meta">0.0s (offset +0.0s)</span>
+      </div>
+      <input id="posterRange" class="trim-range" type="range" min="0" max="3" step="0.1" value="0" />
+      <div class="row">
+        <button id="btnSnapPoster" type="button">Fijar portada</button>
+        <button id="btnExportPoster" type="button">Exportar portada PNG</button>
+        <canvas id="posterCanvas" style="display:none;"></canvas>
+      </div>
+      <img id="posterPreview" alt="Vista previa de portada" style="display:none;width:120px;border-radius:12px;border:1px solid var(--glass-border);" />
+    </div>
   </main>
 
   <nav class="bottomnav">
@@ -1469,6 +1482,141 @@
     if (!a) return;
     a.classList.add("is-done");
   }, true);
+})();
+</script>
+<script>
+(() => {
+  const player = document.getElementById("player");
+  const trimRange = document.getElementById("trimRange");
+  const posterRange = document.getElementById("posterRange");
+  const posterLabel = document.getElementById("posterLabel");
+  const posterPreview = document.getElementById("posterPreview");
+  const posterCanvas = document.getElementById("posterCanvas");
+  const statusEl = document.getElementById("status");
+  if (!player || !trimRange || !posterRange) return;
+
+  let posterOffset = 0;
+
+  function getWindowBounds() {
+    const start = Math.max(0, parseFloat(trimRange.value || "0") || 0);
+    const dur = Number.isFinite(player.duration) && player.duration > 0 ? player.duration : start + 3;
+    const end = Math.min(dur, start + 3);
+    const span = Math.max(0, +(end - start).toFixed(1));
+    return { start, end, span };
+  }
+
+  function syncPosterToWindow(keepOffset = true) {
+    const { start, end, span } = getWindowBounds();
+    posterRange.min = "0";
+    posterRange.max = span.toFixed(1);
+    if (!keepOffset || posterOffset > span) {
+      posterOffset = Math.min(posterOffset, span);
+    }
+    posterRange.value = posterOffset.toFixed(1);
+    const absTime = Math.min(end, +(start + posterOffset).toFixed(1));
+    if (posterLabel) {
+      posterLabel.textContent = `${absTime.toFixed(1)}s (offset +${posterOffset.toFixed(1)}s)`;
+    }
+    return absTime;
+  }
+
+  function seekAndWait(targetTime) {
+    return new Promise((resolve) => {
+      if (Math.abs(player.currentTime - targetTime) < 0.05) {
+        resolve();
+        return;
+      }
+      let done = false;
+      const onSeeked = () => {
+        if (done) return;
+        done = true;
+        player.removeEventListener("seeked", onSeeked);
+        resolve();
+      };
+      player.addEventListener("seeked", onSeeked, { once: true });
+      player.currentTime = targetTime;
+      setTimeout(() => {
+        if (done) return;
+        done = true;
+        player.removeEventListener("seeked", onSeeked);
+        resolve();
+      }, 600);
+    });
+  }
+
+  function tryCapturePng() {
+    if (!player.videoWidth || !player.videoHeight || !posterCanvas) return null;
+    try {
+      posterCanvas.width = player.videoWidth;
+      posterCanvas.height = player.videoHeight;
+      const ctx = posterCanvas.getContext("2d");
+      ctx.drawImage(player, 0, 0, posterCanvas.width, posterCanvas.height);
+      return posterCanvas.toDataURL("image/png");
+    } catch (_err) {
+      if (statusEl) {
+        statusEl.textContent = "No se puede exportar PNG por CORS del video (usa recorte en servidor).";
+      }
+      return null;
+    }
+  }
+
+  trimRange.addEventListener("input", () => syncPosterToWindow(true));
+  player.addEventListener("loadedmetadata", () => {
+    posterOffset = 0;
+    syncPosterToWindow(false);
+  });
+
+  posterRange.addEventListener("input", async () => {
+    const { end, span } = getWindowBounds();
+    posterOffset = Math.min(span, Math.max(0, parseFloat(posterRange.value || "0") || 0));
+    const absTime = Math.min(end, syncPosterToWindow(true));
+    player.pause();
+    await seekAndWait(absTime);
+    const dataUrl = tryCapturePng();
+    if (dataUrl && posterPreview) {
+      posterPreview.src = dataUrl;
+      posterPreview.style.display = "block";
+    }
+  });
+
+  const btnSnap = document.getElementById("btnSnapPoster");
+  if (btnSnap) {
+    btnSnap.addEventListener("click", async () => {
+      const bounds = getWindowBounds();
+      const absTime = syncPosterToWindow(true);
+      player.pause();
+      await seekAndWait(absTime);
+      window.__bpssLivePhotoMeta = {
+        start: bounds.start,
+        end: bounds.end,
+        posterTime: absTime,
+        posterOffset
+      };
+      const dataUrl = tryCapturePng();
+      if (dataUrl && posterPreview) {
+        posterPreview.src = dataUrl;
+        posterPreview.style.display = "block";
+      }
+      if (statusEl) statusEl.textContent = `Portada fijada en ${absTime.toFixed(1)}s dentro del tramo 3s.`;
+    });
+  }
+
+  const btnExport = document.getElementById("btnExportPoster");
+  if (btnExport) {
+    btnExport.addEventListener("click", async () => {
+      const absTime = syncPosterToWindow(true);
+      player.pause();
+      await seekAndWait(absTime);
+      const dataUrl = tryCapturePng();
+      if (!dataUrl) return;
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = `portada_${absTime.toFixed(1)}s.png`;
+      a.click();
+    });
+  }
+
+  syncPosterToWindow(false);
 })();
 </script>
 </body>
