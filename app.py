@@ -20,7 +20,7 @@ os.makedirs(TMP_WORK_DIR, exist_ok=True)
 
 import time as _time
 
-def _bpss_cleanup_tmp(max_age_sec=1800):
+def _bpss_cleanup_tmp(max_age_sec=300):
     try:
         if not os.path.isdir(TMP_WORK_DIR):
             return
@@ -729,7 +729,7 @@ def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
             "-i", audio_path,
             "-vf", "scale=iw:ih:flags=lanczos",
             "-c:v", "libx264",
-            "-preset", "slow", "-crf", "16", "-maxrate", "12M", "-bufsize", "24M",
+            "-preset", "medium", "-crf", "16", "-maxrate", "12M", "-bufsize", "24M",
             "-threads", "1",
             "-c:a", "aac",
             "-shortest",
