@@ -13,6 +13,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
 import android.view.View;
+import android.webkit.ConsoleMessage;
 import android.webkit.CookieManager;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
@@ -109,6 +110,17 @@ public class MainActivity extends Activity {
                 bar.setProgress(p);
             }
 
+            // Diagnostico: muestra errores de JavaScript de la pagina
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage m) {
+                if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                    Toast.makeText(MainActivity.this,
+                            "JS: " + m.message() + " (linea " + m.lineNumber() + ")",
+                            Toast.LENGTH_LONG).show();
+                }
+                return true;
+            }
+
             // Selector de archivos para <input type="file">
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb,
@@ -117,6 +129,7 @@ public class MainActivity extends Activity {
                     filePathCallback.onReceiveValue(null);
                 }
                 filePathCallback = cb;
+                Toast.makeText(MainActivity.this, "Abriendo selector...", Toast.LENGTH_SHORT).show();
                 try {
                     Intent i = params.createIntent();
                     startActivityForResult(i, REQ_FILE);
@@ -161,6 +174,8 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) { }
             }
         });
+
+        Toast.makeText(this, "APK v1.1 diagnostico", Toast.LENGTH_LONG).show();
 
         if (savedInstanceState != null) {
             web.restoreState(savedInstanceState);
