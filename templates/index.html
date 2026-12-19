@@ -1049,12 +1049,47 @@
       });
     }
 
+    // ---- Elegir tramo desde un enlace ----
+    window.bpssPickFromLink = function (u, btn) {
+      var orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Bajando el video...";
+      fetch("/api/motion-source", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: u })
+      })
+        .then(parseJsonSafe)
+        .then(function (res) {
+          var d = res && res.data ? res.data : null;
+          if (!d || !d.ok) {
+            showMsg((d && d.error) || ("Error HTTP " + (res ? res.status : 0)));
+            return null;
+          }
+          return fetch(d.video_url).then(function (r) {
+            if (!r.ok) throw new Error("No se pudo traer el video (HTTP " + r.status + ")");
+            return r.blob();
+          }).then(function (blob) {
+            var f = new File([blob], d.title + ".mp4", { type: "video/mp4" });
+            if (typeof showGalleryPanel === "function") showGalleryPanel(f);
+            else showMsg("Falta el panel de galeria (aplica aplicar_galeria.py).");
+          });
+        })
+        .catch(function (err) {
+          showMsg(!navigator.onLine ? "Sin conexion a internet." : ("Fallo al bajar el video: " + (err && err.message ? err.message : "conexion interrumpida")));
+        })
+        .finally(function () {
+          btn.disabled = false;
+          btn.textContent = orig;
+        });
+    };
+
     // ---- Foto animada (Motion Photo) ----
     var motionBtn = document.getElementById("bpssMotionBtn");
     if (motionBtn) {
       motionBtn.addEventListener("click", function () {
         var u = (input && input.value ? input.value : "").trim();
         if (!u) { if (input) input.focus(); return; }
+        if (typeof showGalleryPanel === "function" && window.bpssPickFromLink) { window.bpssPickFromLink(u, motionBtn); return; }
         motionBtn.disabled = true;
         motionBtn.textContent = "Creando foto animada...";
         fetch("/api/motion", {

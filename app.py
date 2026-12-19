@@ -1111,6 +1111,79 @@ def api_motion_file():
         shutil.rmtree(work_dir, ignore_errors=True)
 
 
+@app.route("/api/motion-source", methods=["POST"])
+def api_motion_source():
+    """Link de TikTok -> video completo (maxima calidad) para elegir el tramo en pantalla."""
+    import tempfile
+
+    _bpss_cleanup_tmp()
+    data = request.get_json(silent=True) or {}
+    url = (data.get("url") or "").strip()
+    if not is_valid_tiktok_url(url):
+        return jsonify({"ok": False, "error": "Pega un enlace valido de TikTok."}), 400
+
+    work_dir = tempfile.mkdtemp(prefix="bpss_msrc_")
+    try:
+        import yt_dlp
+        out_tmpl = os.path.join(work_dir, "src.%(ext)s")
+        intentos = [
+            {"quiet": True, "no_warnings": True, "noplaylist": True,
+             "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+             "merge_output_format": "mp4", "outtmpl": out_tmpl},
+            {"quiet": True, "no_warnings": True, "noplaylist": True,
+             "format": "best[ext=mp4]/best", "outtmpl": out_tmpl},
+            _bpss_build_ydl_opts({"format": "best[ext=mp4]/best", "outtmpl": out_tmpl}),
+        ]
+        info = None
+        ultimo_error = None
+        for opts in intentos:
+            try:
+                with yt_dlp.YoutubeDL(opts) as ydl:
+                    info = ydl.extract_info(url, download=True)
+                ultimo_error = None
+                break
+            except Exception as exc_dl:
+                ultimo_error = exc_dl
+                for fn in os.listdir(work_dir):
+                    if fn.startswith("src."):
+                        try:
+                            os.remove(os.path.join(work_dir, fn))
+                        except OSError:
+                            pass
+        if ultimo_error is not None:
+            raise ultimo_error
+        info = info if isinstance(info, dict) else {}
+        title = safe_slug(info.get("title") or "", "bpss_tiktok")
+
+        sources = [
+            os.path.join(work_dir, fn) for fn in os.listdir(work_dir)
+            if fn.startswith("src.") and os.path.isfile(os.path.join(work_dir, fn))
+        ]
+        if not sources:
+            return jsonify({"ok": False, "error": "No se pudo descargar el video de este enlace."}), 404
+        src = max(sources, key=os.path.getsize)
+
+        job = uuid.uuid4().hex[:10]
+        fname = title + "_fuente.mp4"
+        job_dir = os.path.join(TMP_WORK_DIR, job)
+        os.makedirs(job_dir, exist_ok=True)
+        shutil.copyfile(src, os.path.join(job_dir, fname))
+        return jsonify({
+            "ok": True, "title": title, "video_name": fname,
+            "video_url": f"/api/file/{job}/{fname}",
+            "mb": round(os.path.getsize(src) / (1024 * 1024), 1),
+        })
+    except Exception as exc_src:
+        log.exception("Error en /api/motion-source (%s)", url)
+        if "Video not available" in str(exc_src):
+            msg = "TikTok no dejo descargar este enlace desde el servidor (puede ser una publicacion de fotos o estar restringida)."
+        else:
+            msg = "No se pudo procesar este enlace. Verifica el enlace e intenta de nuevo."
+        return jsonify({"ok": False, "error": msg}), 400
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)
+
+
 @app.route("/api/file/<job_id>/<filename>", methods=["GET"])
 def api_file(job_id, filename):
     if not re.fullmatch(r"[a-f0-9]{10}", job_id):
