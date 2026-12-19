@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#070908" />
+  <meta name="theme-color" content="#111827" />
   <title>Bpss TikToks - Descargador de videos y audio de TikTok</title>
   <meta name="description" content="Descarga videos sin marca de agua y audio MP3 de TikTok de forma rapida y sencilla desde Bpss TikToks." />
   <link rel="icon" type="image/png" href="/static/logo-bp.png?v=3" />
@@ -274,6 +274,62 @@
     .tl-times { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
     .tl-times b { color: var(--accent); font-weight: 800; }
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+      /* ===== BPSS_FACEBOOK_V1: estilo tipo Facebook con los colores de siempre ===== */
+    :root {
+      --bg: #0b0f19; --glass: #141b2d; --glass-strong: #141b2d; --glass-hi: #1e2638;
+      --card: #141b2d; --border: rgba(255,255,255,.08); --border-hi: rgba(255,255,255,.12);
+      --text: #f3f6fc; --muted: #9aa6bf; --input-bg: #1e2638;
+      --accent: #3b82f6; --accent-2: #7c3aed; --danger: #f87171; --success: #10b981;
+      --ring: rgba(59,130,246,.6);
+    }
+    body { background: #0b0f19; background-attachment: scroll; }
+    .topbar { background: #111827; -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+    .nav-logo { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; box-shadow: none; }
+    .nav-title { font-size: 22px; font-weight: 800; letter-spacing: -.5px; color: var(--accent); }
+    .card, .history-item, .result-card, .result-box > .result-body {
+      background: #141b2d; -webkit-backdrop-filter: none; backdrop-filter: none;
+      border: 1px solid rgba(255,255,255,.06); border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.45);
+    }
+    .url-input { height: 44px; border-radius: 22px; border: 0; background: #1e2638; }
+    .url-input:focus { box-shadow: 0 0 0 2px var(--accent); border: 0; }
+    .paste-btn { height: 44px; border-radius: 22px; border: 0; background: #1e2638; color: var(--accent); }
+    .paste-btn:hover { background: #26304a; }
+    .paste-btn.is-clear { background: rgba(248,113,113,.15); color: var(--danger); border: 0; }
+    .main-dl-btn { height: 44px; border-radius: 8px; background: var(--accent); color: #fff; box-shadow: none; font-size: 15px; font-weight: 700; }
+    .main-dl-btn:hover { background: #2f73e0; filter: none; box-shadow: none; }
+    .main-dl-btn:disabled { background: linear-gradient(110deg,#2a5db0 30%,#3b82f6 50%,#2a5db0 70%); background-size: 220% 100%; color: #fff; }
+    #bpssMotionBtn, #bpssGalleryBtn { background: #1e2638; color: var(--text); border: 0; box-shadow: none; }
+    #bpssMotionBtn:hover, #bpssGalleryBtn:hover { background: #26304a; box-shadow: none; }
+    #bpssMotionBtn:disabled, #bpssGalleryBtn:disabled { background: linear-gradient(110deg,#1e2638 30%,#2c3752 50%,#1e2638 70%); background-size: 220% 100%; color: var(--muted); }
+    #bpss-prog-box { background: #141b2d; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 12px; border: 1px solid rgba(255,255,255,.06); }
+    .bpss-prog-bar { background: var(--accent); box-shadow: none; }
+    .chip { border: 0; border-radius: 8px; background: #1e2638; }
+    .chip:hover { background: #26304a; }
+    .chip-hd { background: var(--accent); color: #fff; }
+    .chip-hd:hover { background: #2f73e0; filter: none; }
+    .chip-mp3 { background: var(--accent-2); color: #fff; border: 0; }
+    .chip-mp3:hover { background: #6d2fd6; }
+    .chip.is-done { background: rgba(16,185,129,.18); color: var(--success); border: 0; }
+    .download-all-btn { background: var(--accent); color: #fff; border-radius: 8px; }
+    .download-all-btn:hover { filter: none; background: #2f73e0; }
+    .apk-link { background: #1e2638; border: 0; border-radius: 8px; color: var(--accent); }
+    .apk-link:hover { background: #26304a; }
+    .history-open { background: rgba(59,130,246,.18); border: 0; color: var(--accent); }
+    .history-open:hover { background: rgba(59,130,246,.3); }
+    .bottomnav { background: #111827; -webkit-backdrop-filter: none; backdrop-filter: none; border-top: 1px solid var(--border); }
+    .nav-btn { position: relative; }
+    .nav-btn.active { color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
+    .result-box select { background: #1e2638; border: 0; border-radius: 8px; }
+    .result-box video { border-radius: 10px; cursor: pointer; }
+    .tl-track { border-radius: 10px; border: 0; background: #0b0f19; }
+    .tl-win { border-color: var(--accent); border-radius: 8px; background: rgba(59,130,246,.12); box-shadow: 0 0 0 100vmax rgba(0,0,0,.55); }
+    .tl-win.is-drag { box-shadow: 0 0 0 100vmax rgba(0,0,0,.65); }
+    .tl-edge { background: var(--accent); }
+    .tl-head { position: absolute; top: 0; bottom: 0; width: 2px; left: 0; background: #fff; opacity: .9; pointer-events: none; }
+    .tl-times b { color: var(--accent); }
+    .tl-play { position: absolute; inset: 0; display: none; place-items: center; pointer-events: none; }
 
   </style>
 <!-- BPSS_NO_POPUP_START -->
@@ -996,7 +1052,7 @@
         if (isVideo) {
           video = document.createElement("video");
           video.src = URL.createObjectURL(file);
-          video.controls = true;
+          video.controls = false;
           video.muted = true;
           video.setAttribute("playsinline", "");
           video.preload = "metadata";
@@ -1014,7 +1070,7 @@
           tl.className = "tl";
           var hint = document.createElement("div");
           hint.className = "tl-hint";
-          hint.textContent = "Arrastra el recuadro verde para elegir el tramo:";
+          hint.textContent = "Arrastra el recuadro azul para elegir el tramo:";
           var track = document.createElement("div");
           track.className = "tl-track";
           var frames = document.createElement("div");
@@ -1064,7 +1120,7 @@
             if (seek && !raf) {
               raf = requestAnimationFrame(function () {
                 raf = 0;
-                try { video.pause(); video.currentTime = startVal; } catch (e1) {}
+                try { video.currentTime = startVal; if (video.paused) { var pr = video.play(); if (pr && pr.catch) pr.catch(function () {}); } } catch (e1) {}
               });
             }
           };
@@ -1137,6 +1193,38 @@
           video.addEventListener("loadedmetadata", function () { updateMax(); buildFrames(); });
           video.addEventListener("durationchange", updateMax);
 
+          // --- reproductor: solo repite el tramo elegido (tipo WhatsApp) ---
+          video.controls = false;
+          video.loop = false;
+          video.muted = true;
+          var head = document.createElement("span");
+          head.className = "tl-head";
+          win.appendChild(head);
+          var tick = function () {
+            if (!video.isConnected) return;
+            var d = video.duration || 0;
+            if (d) {
+              var endT = Math.min(d, startVal + secVal);
+              if (!video.paused && (video.currentTime >= endT - 0.03 || video.currentTime < startVal - 0.1)) {
+                try { video.currentTime = startVal; } catch (e6) {}
+              }
+              var frac = (video.currentTime - startVal) / Math.max(0.1, secVal);
+              head.style.left = (Math.max(0, Math.min(1, frac)) * 100) + "%";
+            }
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+          video.addEventListener("ended", function () {
+            try { video.currentTime = startVal; video.play(); } catch (e7) {}
+          });
+          video.addEventListener("loadeddata", function () {
+            try { video.currentTime = startVal; var pp = video.play(); if (pp && pp.catch) pp.catch(function () {}); } catch (e8) {}
+          });
+          video.addEventListener("click", function () {
+            if (video.paused) { try { video.currentTime = startVal; } catch (e9) {} var q = video.play(); if (q && q.catch) q.catch(function () {}); }
+            else video.pause();
+          });
+
           var sel = document.createElement("select");
           [["2", "2 segundos"], ["3", "3 segundos"]].forEach(function (o) {
             var op = document.createElement("option");
@@ -1167,7 +1255,7 @@
             video.addEventListener("timeupdate", onTime);
             video.play();
           });
-          card.appendChild(prev);
+          prev.style.display = "none"; card.appendChild(prev);
           refreshLabel();
         } else {
           var note = document.createElement("div");
