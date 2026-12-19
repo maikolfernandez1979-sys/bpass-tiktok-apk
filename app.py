@@ -724,12 +724,12 @@ def _bpss_build_single_photo_mp4(raw_url, photo_url, base_title):
         cmd = [
             ffmpeg_bin, "-y",
             "-loop", "1",
-            "-framerate", "15",
+            "-framerate", "30",
             "-i", img_path,
             "-i", audio_path,
-            "-vf", "scale='min(1280,iw)':-2",
+            "-vf", "scale=iw:ih:flags=lanczos",
             "-c:v", "libx264",
-            "-preset", "ultrafast",
+            "-preset", "slow", "-crf", "16", "-maxrate", "12M", "-bufsize", "24M",
             "-threads", "1",
             "-c:a", "aac",
             "-shortest",
@@ -805,7 +805,7 @@ def api_download():
                 ydl_opts["postprocessors"] = [{
                     "key": "FFmpegExtractAudio",
                     "preferredcodec": "mp3",
-                    "preferredquality": "192",
+                    "preferredquality": "320",
                 }]
         else:
             ydl_opts = _bpss_build_ydl_opts({
@@ -1354,6 +1354,23 @@ def descargar_apk():
         download_name="app-debug.apk",
         mimetype="application/vnd.android.package-archive",
     )
+def enviar_animacion_sin_perdida(ruta_archivo, como_descarga=False):
+    from flask import send_file, make_response
+    import mimetypes
+    ext = os.path.splitext(ruta_archivo)[1].lower()
+    tipos = {
+        ".gif": "image/gif",
+        ".webp": "image/webp",
+        ".png": "image/png",
+        ".apng": "image/apng",
+        ".mp4": "video/mp4",
+    }
+    mime = tipos.get(ext) or mimetypes.guess_type(ruta_archivo)[0] or "application/octet-stream"
+    resp = make_response(send_file(ruta_archivo, mimetype=mime, as_attachment=como_descarga, conditional=True))
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    return resp
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))
     app.run(host="0.0.0.0", port=port)
