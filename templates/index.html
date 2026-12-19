@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070908" />
   <title>Bpss TikToks - Descargador de videos y audio de TikTok</title>
   <meta name="description" content="Descarga videos sin marca de agua y audio MP3 de TikTok de forma rapida y sencilla desde Bpss TikToks." />
   <link rel="icon" type="image/png" href="/static/logo-bp.png?v=3" />
@@ -10,164 +11,270 @@
   <link rel="apple-touch-icon" href="/static/logo-bp.png?v=3" />
   <link rel="canonical" href="https://bpss-tiktoks.onrender.com/">
   <style>
+    /* BPSS_REDISENO_V1 */
+    /* ===== BPSS - tema oscuro estilo Spotify + Liquid Glass ===== */
     :root {
-      --bg: #0b0f19;
-      --card: rgba(20, 27, 45, 0.86);
-      --border: rgba(255, 255, 255, 0.14);
-      --text: #f3f6fc;
-      --muted: #9aa6bf;
-      --input-bg: rgba(11, 15, 25, 0.78);
-      --accent: #3b82f6;
-      --accent-2: #7c3aed;
-      --danger: #f87171;
-      --success: #10b981;
+      --bg: #070908;
+      --bg-2: #0e1411;
+      --glass: rgba(24, 30, 27, 0.58);
+      --glass-strong: rgba(30, 38, 34, 0.78);
+      --glass-hi: rgba(255, 255, 255, 0.07);
+      --card: var(--glass);
+      --border: rgba(255, 255, 255, 0.12);
+      --border-hi: rgba(255, 255, 255, 0.22);
+      --text: #f4f8f5;
+      --muted: #97a69d;
+      --input-bg: rgba(0, 0, 0, 0.38);
+      --accent: #1ed760;
+      --accent-2: #19b4a0;
+      --violet: #8b6cf6;
+      --danger: #ff6b6b;
+      --success: #1ed760;
+      --ring: rgba(30, 215, 96, 0.55);
       --topbar-h: 58px;
       --navbar-h: 68px;
+      --safe-b: env(safe-area-inset-bottom, 0px);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body { height: 100%; }
     body {
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: radial-gradient(circle at top, rgba(59, 130, 246, 0.16), transparent 55%), var(--bg);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(60% 40% at 15% -5%, rgba(30, 215, 96, 0.20), transparent 70%),
+        radial-gradient(50% 35% at 100% 10%, rgba(139, 108, 246, 0.16), transparent 70%),
+        linear-gradient(180deg, var(--bg-2) 0%, var(--bg) 55%);
+      background-attachment: fixed;
       color: var(--text);
       overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
+    button, input, select { font-family: inherit; }
+    :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 
     .topbar {
       position: fixed; top: 0; left: 0; right: 0; height: var(--topbar-h);
       display: flex; align-items: center; gap: 10px; padding: 0 16px;
-      background: rgba(13, 18, 30, 0.94); backdrop-filter: blur(6px);
+      background: rgba(10, 14, 12, 0.62);
+      -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%);
       border-bottom: 1px solid var(--border); z-index: 50;
     }
     .nav-logo {
-      width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
+      width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #fff; font-weight: 800; font-size: 12px;
+      color: #04130a; font-weight: 800; font-size: 12px;
       display: grid; place-items: center;
+      box-shadow: 0 0 18px rgba(30, 215, 96, 0.35);
     }
-    .nav-title { font-size: 15px; font-weight: 700; }
+    .nav-title { font-size: 15px; font-weight: 700; letter-spacing: 0.2px; }
 
     .content {
-      padding: calc(var(--topbar-h) + 16px) 16px calc(var(--navbar-h) + 20px) 16px;
+      padding: calc(var(--topbar-h) + 16px) 16px calc(var(--navbar-h) + var(--safe-b) + 20px) 16px;
       max-width: 560px; margin: 0 auto; min-height: 100vh;
     }
     .screen { display: none; }
-    .screen.active { display: block; }
+    .screen.active { display: block; animation: bpssFade .25s ease; }
+    @keyframes bpssFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
+    .card, .history-item, .result-box > .result-body {
+      background: var(--glass);
+      -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%);
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    }
     .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 18px; padding: 16px; box-shadow: 0 16px 40px rgba(0,0,0,0.3);
+      border-radius: 22px; padding: 16px;
       display: flex; flex-direction: column; gap: 12px;
     }
     .paste-row { display: flex; align-items: center; gap: 8px; width: 100%; }
     .url-input {
-      flex: 1; min-width: 0; height: 46px; border-radius: 13px;
+      flex: 1; min-width: 0; height: 48px; border-radius: 14px;
       border: 1px solid var(--border); background: var(--input-bg);
       color: var(--text); padding: 0 14px; font-size: 14px; outline: none;
+      transition: border-color .18s ease, box-shadow .18s ease;
     }
-    .url-input:focus { border-color: var(--accent); }
+    .url-input::placeholder { color: var(--muted); }
+    .url-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(30, 215, 96, 0.18); }
     .paste-btn {
-      height: 46px; padding: 0 16px; border-radius: 13px;
-      border: 1px solid var(--border); background: rgba(255,255,255,0.08);
+      height: 48px; padding: 0 16px; border-radius: 14px;
+      border: 1px solid var(--border-hi); background: var(--glass-hi);
       color: var(--text); font-size: 13px; font-weight: 700;
       cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      transition: background .18s ease, transform .12s ease, border-color .18s ease;
     }
+    .paste-btn:hover { background: rgba(255, 255, 255, 0.13); }
+    .paste-btn:active { transform: scale(0.96); }
     .paste-btn.is-clear {
-      background: rgba(239, 68, 68, 0.16);
-      border-color: rgba(248, 113, 113, 0.45);
+      background: rgba(255, 107, 107, 0.14);
+      border-color: rgba(255, 107, 107, 0.45);
       color: var(--danger);
     }
+
     .main-dl-btn {
-      width: 100%; height: 48px; border: 0; border-radius: 13px;
+      position: relative; width: 100%; height: 50px; border: 0; border-radius: 999px;
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #fff; font-weight: 700; font-size: 15px; cursor: pointer;
+      color: #04130a; font-weight: 800; font-size: 15px; cursor: pointer; letter-spacing: 0.2px;
+      box-shadow: 0 10px 26px rgba(30, 215, 96, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform .12s ease, filter .18s ease, box-shadow .18s ease;
     }
-    .main-dl-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .main-dl-btn:hover { filter: brightness(1.07); box-shadow: 0 12px 30px rgba(30, 215, 96, 0.34), inset 0 1px 0 rgba(255,255,255,.35); }
+    .main-dl-btn:active { transform: scale(0.98); }
+    .main-dl-btn:disabled {
+      cursor: progress; filter: none; transform: none;
+      background: linear-gradient(110deg, rgba(30,215,96,.35) 30%, rgba(30,215,96,.6) 50%, rgba(30,215,96,.35) 70%);
+      background-size: 220% 100%; animation: bpssShimmer 1.3s linear infinite;
+      color: rgba(255, 255, 255, 0.9); box-shadow: none;
+    }
+    @keyframes bpssShimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+    #bpssMotionBtn, #bpssGalleryBtn {
+      background: var(--glass-hi); color: var(--text);
+      border: 1px solid var(--border-hi); box-shadow: inset 0 1px 0 rgba(255,255,255,.10);
+    }
+    #bpssMotionBtn:hover, #bpssGalleryBtn:hover { background: rgba(255,255,255,.13); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+    #bpssMotionBtn:disabled, #bpssGalleryBtn:disabled {
+      background: linear-gradient(110deg, rgba(255,255,255,.06) 30%, rgba(255,255,255,.16) 50%, rgba(255,255,255,.06) 70%);
+      background-size: 220% 100%; animation: bpssShimmer 1.3s linear infinite; color: var(--muted);
+    }
 
     #bpss-prog-box {
-      display: none; width: 100%; margin-top: 12px; padding: 11px 13px;
-      border-radius: 14px; background: var(--input-bg); border: 1px solid var(--border);
+      display: none; width: 100%; margin-top: 12px; padding: 12px 14px;
+      border-radius: 16px; background: var(--glass); border: 1px solid var(--border);
+      -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
     }
-    .bpss-prog-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 7px; }
-    .bpss-prog-track { width: 100%; height: 10px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; }
-    .bpss-prog-bar { width: 0%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--success), var(--accent)); transition: width 0.16s linear; }
-    .bpss-prog-sub { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 11.5px; color: var(--muted); }
+    .bpss-prog-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 8px; }
+    .bpss-prog-track { width: 100%; height: 8px; border-radius: 999px; background: rgba(255,255,255,0.10); overflow: hidden; }
+    .bpss-prog-bar { width: 0%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); box-shadow: 0 0 12px rgba(30,215,96,.55); transition: width 0.16s linear; }
+    .bpss-prog-sub { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 7px; font-size: 11.5px; color: var(--muted); }
 
     .result-box { display: none; margin-top: 14px; }
-    .result-box.show { display: block; }
+    .result-box.show { display: block; animation: bpssFade .25s ease; }
     .result-box.msg-only { font-size: 13px; color: var(--muted); text-align: center; padding: 10px 4px; }
+    .msg-only { font-size: 13px; color: var(--muted); text-align: center; padding: 12px 6px; }
 
     .result-card {
-      background: linear-gradient(180deg, #2d587c 0%, #1f3c58 100%);
-      border: 1px solid rgba(255,255,255,0.16); border-radius: 18px; overflow: hidden;
-      box-shadow: 0 14px 32px rgba(4,9,20,0.48);
+      background: var(--glass); border: 1px solid var(--border); border-radius: 22px; overflow: hidden;
+      -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%);
+      box-shadow: 0 18px 44px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,.10);
     }
-    .result-cover { display: block; width: 100%; height: 220px; object-fit: cover; background: #0d182b; }
+    .result-cover { display: block; width: 100%; height: 220px; object-fit: cover; background: #0b100d; }
     .result-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-    .result-title { font-size: 14px; font-weight: 700; color: #fff; word-break: break-word; }
+    .result-box > .result-body { border-radius: 22px; }
+    .result-title { font-size: 14px; font-weight: 700; color: var(--text); word-break: break-word; }
     .chip-row { display: flex; gap: 10px; }
     .chip {
-      flex: 1; height: 44px; border-radius: 999px; border: 0;
-      display: flex; align-items: center; justify-content: center; gap: 6px;
-      font-weight: 700; font-size: 13px; color: #fff; text-decoration: none; cursor: pointer;
+      flex: 1; min-height: 44px; border-radius: 999px; border: 1px solid var(--border-hi);
+      display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 14px;
+      font-weight: 700; font-size: 13px; color: var(--text); text-decoration: none; cursor: pointer;
+      background: var(--glass-hi);
+      transition: transform .12s ease, background .18s ease, border-color .18s ease;
     }
-    .chip-hd { background: linear-gradient(90deg, #439ce0 0%, #567ee5 100%); }
-    .chip-mp3 { background: linear-gradient(90deg, #a855f7 0%, #ec4899 100%); }
-    .chip:disabled { opacity: 0.65; cursor: not-allowed; }
+    .chip:hover { background: rgba(255,255,255,.14); }
+    .chip:active { transform: scale(0.97); }
+    .chip-hd { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #04130a; border-color: transparent; }
+    .chip-hd:hover { background: linear-gradient(135deg, var(--accent), var(--accent-2)); filter: brightness(1.08); }
+    .chip-mp3 { background: rgba(139, 108, 246, 0.22); border-color: rgba(139, 108, 246, 0.5); }
+    .chip-mp3:hover { background: rgba(139, 108, 246, 0.34); }
+    .chip:disabled { opacity: 0.6; cursor: not-allowed; }
+    .chip.is-done { background: rgba(30,215,96,.16); border-color: rgba(30,215,96,.55); color: var(--accent); }
+    .chip.is-done::before { content: "\2713"; font-weight: 800; }
 
     .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
-    .photo-grid-item { position: relative; border-radius: 10px; overflow: hidden; background: #0d182b; }
+    .photo-grid-item { position: relative; border-radius: 12px; overflow: hidden; background: #0b100d; border: 1px solid var(--border); }
     .photo-grid-item img { display: block; width: 100%; height: 110px; object-fit: cover; }
     .photo-grid-item a.dl-mini {
-      position: absolute; right: 5px; bottom: 5px; width: 26px; height: 26px; border-radius: 8px;
-      background: rgba(0,0,0,0.55); display: grid; place-items: center; color: #fff; text-decoration: none;
+      position: absolute; right: 5px; bottom: 5px; width: 28px; height: 28px; border-radius: 9px;
+      background: rgba(0,0,0,0.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+      display: grid; place-items: center; color: #fff; text-decoration: none; border: 1px solid var(--border);
     }
     .download-all-btn {
-      width: 100%; height: 42px; border: 0; border-radius: 12px;
-      background: linear-gradient(90deg, var(--success), var(--accent));
-      color: #fff; font-weight: 700; font-size: 13px; cursor: pointer;
+      width: 100%; height: 44px; border: 0; border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      color: #04130a; font-weight: 800; font-size: 13px; cursor: pointer;
+      transition: transform .12s ease, filter .18s ease;
     }
-    .download-all-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .download-all-btn:hover { filter: brightness(1.07); }
+    .download-all-btn:active { transform: scale(0.98); }
+    .download-all-btn:disabled { opacity: 0.65; cursor: progress; }
 
     .apk-link {
-      display: block; text-align: center; margin-top: 16px; padding: 12px 14px;
-      border-radius: 14px; background: rgba(255,255,255,0.08); border: 1px solid var(--border);
+      display: block; text-align: center; margin-top: 16px; padding: 13px 14px;
+      border-radius: 999px; background: var(--glass-hi); border: 1px solid var(--border);
       color: var(--text); text-decoration: none; font-size: 13px; font-weight: 700;
+      transition: background .18s ease, transform .12s ease;
     }
+    .apk-link:hover { background: rgba(255,255,255,.13); }
+    .apk-link:active { transform: scale(0.98); }
 
     .downloads-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-    .downloads-header h2 { font-size: 16px; font-weight: 700; }
+    .downloads-header h2 { font-size: 18px; font-weight: 800; }
     .clear-history-btn {
       border: 0; background: none; color: var(--danger); font-size: 12.5px; font-weight: 700; cursor: pointer;
+      padding: 8px 10px; border-radius: 999px; transition: background .18s ease;
     }
+    .clear-history-btn:hover { background: rgba(255,107,107,.12); }
     .history-list { display: flex; flex-direction: column; gap: 10px; }
-    .history-item {
-      display: flex; align-items: center; gap: 12px; padding: 10px;
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-    }
-    .history-thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: #0d182b; flex-shrink: 0; }
+    .history-item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 16px; }
+    .history-thumb { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; background: #0b100d; flex-shrink: 0; }
     .history-info { flex: 1; min-width: 0; }
     .history-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .history-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
     .history-open {
-      width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
-      background: rgba(59,130,246,0.18); border: 1px solid rgba(59,130,246,0.4);
+      width: 40px; height: 40px; border-radius: 999px; flex-shrink: 0;
+      background: rgba(30,215,96,0.16); border: 1px solid rgba(30,215,96,0.45);
       display: grid; place-items: center; color: var(--accent); text-decoration: none;
+      transition: background .18s ease, transform .12s ease;
     }
+    .history-open:hover { background: rgba(30,215,96,0.28); }
+    .history-open:active { transform: scale(0.94); }
     .history-empty { text-align: center; color: var(--muted); font-size: 13.5px; padding: 40px 10px; }
 
     .bottomnav {
-      position: fixed; bottom: 0; left: 0; right: 0; height: var(--navbar-h);
-      display: flex; background: rgba(13,18,30,0.96); backdrop-filter: blur(6px);
+      position: fixed; bottom: 0; left: 0; right: 0; height: calc(var(--navbar-h) + var(--safe-b));
+      padding-bottom: var(--safe-b);
+      display: flex; background: rgba(10, 14, 12, 0.66);
+      -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%);
       border-top: 1px solid var(--border); z-index: 50;
     }
     .nav-btn {
       flex: 1; border: 0; background: none; color: var(--muted); cursor: pointer;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-      font-size: 11px; font-weight: 700;
+      font-size: 11px; font-weight: 700; transition: color .18s ease, transform .12s ease;
     }
+    .nav-btn:active { transform: scale(0.94); }
     .nav-btn.active { color: var(--accent); }
     .nav-btn svg { width: 22px; height: 22px; }
+
+    /* controles dentro del panel de foto animada */
+    .result-box select {
+      width: 100%; height: 44px; padding: 0 12px; border-radius: 14px;
+      background: var(--input-bg); color: var(--text); border: 1px solid var(--border-hi); font-size: 14px;
+    }
+    .result-box video { width: 100%; max-height: 320px; border-radius: 16px; background: #000; display: block; }
+
+    /* selector de tramo (ventana fija de 3 s) */
+    .tl { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 4px; }
+    .tl-hint { font-size: 12px; color: var(--muted); }
+    .tl-track {
+      position: relative; height: 60px; border-radius: 14px; overflow: hidden;
+      background: rgba(0,0,0,.45); border: 1px solid var(--border);
+      touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer;
+    }
+    .tl-frames { position: absolute; inset: 0; display: flex; }
+    .tl-frames canvas { flex: 1 1 0; min-width: 0; height: 100%; display: block; opacity: .55; }
+    .tl-win {
+      position: absolute; top: 0; bottom: 0; min-width: 28px;
+      border: 3px solid var(--accent); border-radius: 12px; cursor: grab;
+      box-shadow: 0 0 0 100vmax rgba(0,0,0,.42), 0 0 18px rgba(30,215,96,.55);
+      background: rgba(30,215,96,.10);
+      transition: box-shadow .15s ease;
+    }
+    .tl-win.is-drag { cursor: grabbing; box-shadow: 0 0 0 100vmax rgba(0,0,0,.5), 0 0 26px rgba(30,215,96,.8); }
+    .tl-win:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .tl-edge { position: absolute; top: 50%; width: 4px; height: 22px; margin-top: -11px; border-radius: 3px; background: var(--accent); }
+    .tl-edge-l { left: 3px; } .tl-edge-r { right: 3px; }
+    .tl-times { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .tl-times b { color: var(--accent); font-weight: 800; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
   </style>
 <!-- BPSS_NO_POPUP_START -->
 <script>
@@ -898,22 +1005,137 @@
           video.style.borderRadius = "10px";
           card.appendChild(video);
 
+          // --- selector de tramo tipo WhatsApp: ventana fija que se arrastra ---
           slider = document.createElement("input");
-          slider.type = "range";
-          slider.min = "0";
-          slider.max = "0";
-          slider.step = "0.1";
-          slider.value = "0";
-          slider.style.width = "100%";
-          addRow("Mueve el control para elegir donde empieza el tramo:", slider);
+          slider.type = "range"; slider.min = "0"; slider.max = "0"; slider.step = "0.1"; slider.value = "0";
+          slider.style.display = "none";
+
+          var tl = document.createElement("div");
+          tl.className = "tl";
+          var hint = document.createElement("div");
+          hint.className = "tl-hint";
+          hint.textContent = "Arrastra el recuadro verde para elegir el tramo:";
+          var track = document.createElement("div");
+          track.className = "tl-track";
+          var frames = document.createElement("div");
+          frames.className = "tl-frames";
+          var win = document.createElement("div");
+          win.className = "tl-win";
+          win.tabIndex = 0;
+          win.setAttribute("role", "slider");
+          win.setAttribute("aria-label", "Inicio del tramo");
+          var eL = document.createElement("span"); eL.className = "tl-edge tl-edge-l";
+          var eR = document.createElement("span"); eR.className = "tl-edge tl-edge-r";
+          win.appendChild(eL); win.appendChild(eR);
+          track.appendChild(frames); track.appendChild(win);
+          var times = document.createElement("div");
+          times.className = "tl-times";
+          var tA = document.createElement("span"), tB = document.createElement("b"), tC = document.createElement("span");
+          times.appendChild(tA); times.appendChild(tB); times.appendChild(tC);
+          tl.appendChild(hint); tl.appendChild(track); tl.appendChild(times);
+          card.appendChild(tl);
           card.appendChild(startLabel);
 
-          video.addEventListener("loadedmetadata", updateMax);
-          slider.addEventListener("input", function () {
-            startVal = parseFloat(slider.value) || 0;
-            try { video.currentTime = startVal; } catch (e1) {}
+          var snap = function (v) { return Math.round(v * 10) / 10; };
+          var layoutWin = function () {
+            var d = video.duration || 0;
+            if (!d || !isFinite(d)) { win.style.display = "none"; return; }
+            win.style.display = "";
+            var w = Math.min(1, secVal / d);
+            var maxStart = Math.max(0, d - secVal);
+            win.style.width = (w * 100) + "%";
+            win.style.left = ((d > 0 ? startVal / d : 0) * 100) + "%";
+            win.setAttribute("aria-valuemin", "0");
+            win.setAttribute("aria-valuemax", String(snap(maxStart)));
+            win.setAttribute("aria-valuenow", String(snap(startVal)));
+            win.setAttribute("aria-valuetext", fmt(startVal) + " a " + fmt(startVal + secVal));
+            tA.textContent = "Inicio " + fmt(startVal);
+            tB.textContent = secVal + " s";
+            tC.textContent = "Fin " + fmt(Math.min(d, startVal + secVal)) + " / " + fmt(d);
+          };
+          var raf = 0;
+          var setStart = function (v, seek) {
+            var d = video.duration || 0;
+            var maxStart = Math.max(0, d - secVal);
+            startVal = snap(Math.min(maxStart, Math.max(0, v)));
+            slider.value = String(startVal);
+            layoutWin();
             refreshLabel();
+            if (seek && !raf) {
+              raf = requestAnimationFrame(function () {
+                raf = 0;
+                try { video.pause(); video.currentTime = startVal; } catch (e1) {}
+              });
+            }
+          };
+          var dragging = false, grabDx = 0;
+          var timeAt = function (clientX) {
+            var r = track.getBoundingClientRect();
+            return ((clientX - r.left) / Math.max(1, r.width)) * (video.duration || 0);
+          };
+          track.addEventListener("pointerdown", function (ev) {
+            if (!video.duration) return;
+            var onWin = ev.target === win || win.contains(ev.target);
+            if (onWin) { grabDx = timeAt(ev.clientX) - startVal; }
+            else { grabDx = secVal / 2; }   // clic en la linea: centra la ventana ahi
+            dragging = true;
+            win.classList.add("is-drag");
+            try { track.setPointerCapture(ev.pointerId); } catch (e2) {}
+            setStart(timeAt(ev.clientX) - grabDx, true);
+            ev.preventDefault();
           });
+          track.addEventListener("pointermove", function (ev) {
+            if (dragging) setStart(timeAt(ev.clientX) - grabDx, true);
+          });
+          var endDrag = function () { dragging = false; win.classList.remove("is-drag"); };
+          track.addEventListener("pointerup", endDrag);
+          track.addEventListener("pointercancel", endDrag);
+          win.addEventListener("keydown", function (ev) {
+            var step = ev.shiftKey ? 1 : 0.1;
+            if (ev.key === "ArrowLeft") { setStart(startVal - step, true); ev.preventDefault(); }
+            else if (ev.key === "ArrowRight") { setStart(startVal + step, true); ev.preventDefault(); }
+            else if (ev.key === "Home") { setStart(0, true); ev.preventDefault(); }
+            else if (ev.key === "End") { setStart(1e9, true); ev.preventDefault(); }
+          });
+
+          // miniaturas (si el navegador no las puede sacar, queda el fondo liso)
+          var buildFrames = function () {
+            try {
+              var d = video.duration;
+              if (!d || !isFinite(d)) return;
+              var n = 10;
+              var v2 = document.createElement("video");
+              v2.muted = true; v2.preload = "auto"; v2.setAttribute("playsinline", "");
+              v2.src = video.src;
+              var cans = [];
+              for (var i = 0; i < n; i++) {
+                var c = document.createElement("canvas");
+                c.width = 64; c.height = 96;
+                frames.appendChild(c); cans.push(c);
+              }
+              var idx = 0;
+              var next = function () {
+                if (idx >= n) return;
+                try { v2.currentTime = Math.min(d - 0.05, (idx + 0.5) * d / n); } catch (e3) {}
+              };
+              v2.addEventListener("seeked", function () {
+                try {
+                  var c = cans[idx], g = c.getContext("2d");
+                  var vw = v2.videoWidth || 1, vh = v2.videoHeight || 1;
+                  var sc = Math.max(c.width / vw, c.height / vh);
+                  g.drawImage(v2, (c.width - vw * sc) / 2, (c.height - vh * sc) / 2, vw * sc, vh * sc);
+                } catch (e4) {}
+                idx++; next();
+              });
+              v2.addEventListener("loadeddata", next);
+            } catch (e5) {}
+          };
+
+          // updateMax: reubica la ventana cuando cambia el largo (2 s / 3 s) o carga el video
+          var baseUpdate = updateMax;
+          updateMax = function () { baseUpdate(); layoutWin(); };
+          video.addEventListener("loadedmetadata", function () { updateMax(); buildFrames(); });
+          video.addEventListener("durationchange", updateMax);
 
           var sel = document.createElement("select");
           [["2", "2 segundos"], ["3", "3 segundos"]].forEach(function (o) {
@@ -1149,6 +1371,18 @@
     syncButton();
   })();
   </script>
+
+<!-- BPSS_REDISENO_V1_JS -->
+<script>
+(function () {
+  // marca "descargado" en los botones de descarga al tocarlos
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest ? ev.target.closest("a.chip[download], a.chip[href*='/api/file']") : null;
+    if (!a) return;
+    a.classList.add("is-done");
+  }, true);
+})();
+</script>
 </body>
 </html>
 
