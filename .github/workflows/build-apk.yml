@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'android/**'
+      - 'logo.png'
       - '.github/workflows/build-apk.yml'
 
 jobs:
@@ -21,6 +22,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Iconos desde logo.png
+        run: |
+          pip install pillow
+          python android/make_icons.py logo.png
 
       - name: Compilar APK
         working-directory: android
