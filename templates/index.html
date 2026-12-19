@@ -339,6 +339,94 @@
     .cover-ctl input[type=range] { width: 100%; accent-color: #f59e0b; }
     .tl-cover { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1px; background: #f59e0b; border-radius: 2px; pointer-events: none; box-shadow: 0 0 6px rgba(245,158,11,.8); }
 
+      /* ===== BPSS_ORDEN_V1: secciones separadas, estilo nuevo (azul + violeta) ===== */
+    :root {
+      --bg: #080c16; --card: #111a2e; --glass: #111a2e; --glass-hi: #19233b;
+      --border: rgba(255,255,255,.07); --border-hi: rgba(255,255,255,.14);
+      --text: #f2f5fb; --muted: #8f9bb5; --input-bg: #0b1222;
+      --accent: #3b82f6; --accent-2: #7c3aed; --grad: linear-gradient(135deg, #3b82f6 0%, #7c3aed 100%);
+      --topbar-h: 60px; --navbar-h: 76px;
+    }
+    html, body { min-height: 100%; }
+    body {
+      background:
+        radial-gradient(70% 38% at 12% -6%, rgba(59,130,246,.26), transparent 70%),
+        radial-gradient(60% 34% at 100% 4%, rgba(124,58,237,.22), transparent 70%),
+        #080c16;
+      background-attachment: fixed;
+    }
+    .topbar { background: rgba(8,12,22,.78); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border); box-shadow: none; }
+    .nav-logo { width: 36px; height: 36px; border-radius: 12px; background: var(--grad); color: #fff; box-shadow: 0 6px 18px rgba(80,90,240,.4); }
+    .nav-title { font-size: 18px; font-weight: 800; letter-spacing: .2px; color: var(--text); }
+    .content { max-width: 600px; padding: calc(var(--topbar-h) + 14px) 16px calc(var(--navbar-h) + var(--safe-b) + 24px) 16px; }
+
+    .sec-head { display: flex; align-items: center; gap: 12px; margin: 4px 2px 16px; }
+    .sec-head h1 { font-size: 22px; font-weight: 800; line-height: 1.1; }
+    .sec-head p { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+    .sec-head .clear-history-btn { margin-left: auto; }
+    .sec-ico { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex-shrink: 0; color: #fff; background: var(--grad); box-shadow: 0 8px 22px rgba(80,90,240,.35); }
+    .sec-ico svg { width: 22px; height: 22px; }
+    .sec-ico-alt { background: linear-gradient(135deg, #7c3aed, #db2777); box-shadow: 0 8px 22px rgba(160,50,200,.35); }
+    .sec-ico-green { background: linear-gradient(135deg, #10b981, #3b82f6); box-shadow: 0 8px 22px rgba(30,160,170,.3); }
+
+    .card, .history-item, .result-card, .result-box > .result-body {
+      background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    .card { padding: 16px; gap: 12px; margin-bottom: 14px; }
+    .card-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--text); }
+    .card-hint { font-size: 12.5px; color: var(--muted); margin-top: -4px; }
+    .step { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 8px; background: var(--grad); color: #fff; font-size: 11.5px; font-weight: 800; }
+
+    .url-input { height: 46px; border-radius: 14px; background: var(--input-bg); border: 1px solid var(--border); }
+    .url-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,.22); }
+    .paste-btn { height: 46px; border-radius: 14px; background: var(--glass-hi); color: #8db8ff; border: 1px solid var(--border-hi); }
+    .paste-btn:hover { background: #202c49; }
+    .paste-btn.is-clear { background: rgba(248,113,113,.14); color: var(--danger); border: 1px solid rgba(248,113,113,.4); }
+
+    .main-dl-btn { height: 48px; border-radius: 14px; background: var(--grad); color: #fff; font-size: 15px; font-weight: 800; box-shadow: 0 10px 24px rgba(90,80,240,.35); }
+    .main-dl-btn:hover { background: var(--grad); filter: brightness(1.08); box-shadow: 0 12px 28px rgba(90,80,240,.45); }
+    .main-dl-btn:active { transform: scale(.985); }
+    .main-dl-btn:disabled { background: linear-gradient(110deg,#2a4f9a 30%,#5d3fb0 50%,#2a4f9a 70%); background-size: 220% 100%; color: #fff; box-shadow: none; }
+    #bpssMotionBtn, #bpssGalleryBtn { background: var(--grad); color: #fff; border: 0; box-shadow: 0 10px 24px rgba(90,80,240,.35); }
+    #bpssGalleryBtn { background: transparent; color: #8db8ff; border: 1.5px solid rgba(59,130,246,.55); box-shadow: none; }
+    #bpssMotionBtn:hover { background: var(--grad); filter: brightness(1.08); box-shadow: 0 12px 28px rgba(90,80,240,.45); }
+    #bpssGalleryBtn:hover { background: rgba(59,130,246,.12); box-shadow: none; }
+    #bpssMotionBtn:disabled { background: linear-gradient(110deg,#2a4f9a 30%,#5d3fb0 50%,#2a4f9a 70%); background-size: 220% 100%; color: #fff; box-shadow: none; }
+    #bpssGalleryBtn:disabled { background: rgba(255,255,255,.05); color: var(--muted); }
+
+    #bpss-prog-box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; margin-bottom: 14px; }
+    .bpss-prog-bar { background: var(--grad); box-shadow: 0 0 10px rgba(124,58,237,.5); }
+    .chip { border-radius: 12px; background: var(--glass-hi); border: 1px solid var(--border-hi); }
+    .chip:hover { background: #202c49; }
+    .chip-hd { background: var(--grad); color: #fff; border: 0; }
+    .chip-hd:hover { background: var(--grad); filter: brightness(1.08); }
+    .chip-mp3 { background: rgba(124,58,237,.22); border: 1px solid rgba(124,58,237,.55); color: #d9c7ff; }
+    .chip-mp3:hover { background: rgba(124,58,237,.34); }
+    .chip.is-done { background: rgba(16,185,129,.16); border: 1px solid rgba(16,185,129,.5); color: #34d399; }
+    .download-all-btn { background: var(--grad); border-radius: 12px; color: #fff; }
+    .download-all-btn:hover { background: var(--grad); filter: brightness(1.08); }
+    .apk-link { background: transparent; border: 1.5px dashed rgba(59,130,246,.45); color: #8db8ff; border-radius: 14px; }
+    .apk-link:hover { background: rgba(59,130,246,.1); }
+    .history-open { background: rgba(59,130,246,.16); border: 0; color: #8db8ff; }
+
+    .bottomnav {
+      left: 12px; right: 12px; bottom: calc(10px + var(--safe-b)); height: 62px; padding: 6px;
+      border-radius: 22px; gap: 4px; background: rgba(17,26,46,.92); border: 1px solid var(--border-hi);
+      -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+      box-shadow: 0 14px 34px rgba(0,0,0,.5);
+    }
+    .nav-btn { border-radius: 16px; font-size: 11px; gap: 2px; box-shadow: none; }
+    .nav-btn.active { color: #fff; background: var(--grad); box-shadow: 0 6px 16px rgba(90,80,240,.4); }
+    .nav-btn svg { width: 20px; height: 20px; }
+
+    .result-box select { background: var(--input-bg); border: 1px solid var(--border-hi); border-radius: 12px; }
+    .tl-track { background: #060a14; border-radius: 12px; }
+    .tl-win { border-color: #8db8ff; box-shadow: 0 0 0 100vmax rgba(0,0,0,.58); }
+    .tl-edge { background: #8db8ff; }
+    .cover-row { background: var(--glass-hi); border-radius: 14px; }
+    .tl-times b { color: #8db8ff; }
+
   </style>
 <!-- BPSS_NO_POPUP_START -->
 <script>
@@ -437,17 +525,24 @@
     <div class="nav-title">BPSS TikTok</div>
   </header>
 
-  <main class="content">
+    <main class="content">
 
+    <!-- ============ 1) DESCARGAR ============ -->
     <section id="screenHome" class="screen active">
+      <header class="sec-head">
+        <div class="sec-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>
+        </div>
+        <div><h1>Descargar</h1><p>Video, audio MP3 y fotos de TikTok</p></div>
+      </header>
+
       <div class="card">
+        <label class="card-title" for="urlInput">Enlace de TikTok</label>
         <div class="paste-row">
           <input type="url" id="urlInput" class="url-input" placeholder="Pega aqui el enlace de TikTok..." autocomplete="off" />
           <button type="button" id="smartActionBtn" class="paste-btn">Pegar</button>
         </div>
         <button type="button" id="bpssMainDownloadBtn" class="main-dl-btn">Descargar</button>
-<button type="button" id="bpssMotionBtn" class="main-dl-btn">Foto animada</button>
-<button type="button" id="bpssGalleryBtn" class="main-dl-btn">Desde mi galeria</button>
       </div>
 
       <div id="bpss-prog-box">
@@ -467,37 +562,58 @@
       <a id="apkDownloadBtn" class="apk-link" href="/descargar-apk" download="BPASS - TIKTOK.apk">Descargar BPASS - TIKTOK APK</a>
     </section>
 
-    <section id="screenDownloads" class="screen">
-      <div class="downloads-header">
-        <h2>Mis descargas</h2>
-        <button type="button" id="clearHistoryBtn" class="clear-history-btn">Vaciar</button>
+    <!-- ============ 2) FOTO ANIMADA ============ -->
+    <section id="screenMotion" class="screen">
+      <header class="sec-head">
+        <div class="sec-ico sec-ico-alt" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg>
+        </div>
+        <div><h1>Foto animada</h1><p>Elige el tramo de 2-3 s y la portada</p></div>
+      </header>
+
+      <div class="card">
+        <label class="card-title" for="motionUrlInput"><span class="step">A</span> Desde un enlace de TikTok</label>
+        <div class="paste-row">
+          <input type="url" id="motionUrlInput" class="url-input" placeholder="Pega aqui el enlace de TikTok..." autocomplete="off" />
+          <button type="button" id="motionPasteBtn" class="paste-btn">Pegar</button>
+        </div>
+        <button type="button" id="bpssMotionBtn" class="main-dl-btn">Foto animada</button>
       </div>
-      <div id="historyList" class="history-list"></div>
+
+      <div class="card">
+        <div class="card-title"><span class="step">B</span> Desde mi galeria</div>
+        <p class="card-hint">Elige un video de tu telefono o una foto en movimiento.</p>
+        <button type="button" id="bpssGalleryBtn" class="main-dl-btn">Desde mi galeria</button>
+      </div>
+
+      <section id="motionResultBox" class="result-box" aria-live="polite"></section>
     </section>
 
-      <div class="trim-box" id="posterBox">
-      <div class="row" style="justify-content:space-between;">
-        <span>Portada del Live Photo (dentro de los 3 s)</span>
-        <span id="posterLabel" class="meta">0.0s (offset +0.0s)</span>
-      </div>
-      <input id="posterRange" class="trim-range" type="range" min="0" max="3" step="0.1" value="0" />
-      <div class="row">
-        <button id="btnSnapPoster" type="button">Fijar portada</button>
-        <button id="btnExportPoster" type="button">Exportar portada PNG</button>
-        <canvas id="posterCanvas" style="display:none;"></canvas>
-      </div>
-      <img id="posterPreview" alt="Vista previa de portada" style="display:none;width:120px;border-radius:12px;border:1px solid var(--glass-border);" />
-    </div>
+    <!-- ============ 3) DESCARGAS ============ -->
+    <section id="screenDownloads" class="screen">
+      <header class="sec-head">
+        <div class="sec-ico sec-ico-green" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h10"/></svg>
+        </div>
+        <div><h1>Mis descargas</h1><p>Lo ultimo que bajaste en este telefono</p></div>
+        <button type="button" id="clearHistoryBtn" class="clear-history-btn">Vaciar</button>
+      </header>
+      <div id="historyList" class="history-list"></div>
+    </section>
   </main>
 
-  <nav class="bottomnav">
+    <nav class="bottomnav" aria-label="Secciones">
     <button type="button" class="nav-btn active" data-screen="screenHome">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
-      Inicio
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>
+      <span>Descargar</span>
+    </button>
+    <button type="button" class="nav-btn" data-screen="screenMotion">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg>
+      <span>Animada</span>
     </button>
     <button type="button" class="nav-btn" data-screen="screenDownloads">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>
-      Descargas
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h10"/></svg>
+      <span>Descargas</span>
     </button>
   </nav>
 
@@ -509,6 +625,11 @@
       var stored = false;
       try { stored = localStorage.getItem("bpss_is_app") === "1"; } catch (e) {}
       return params.get("app") === "1" || ua.indexOf("BPASS_APP") !== -1 || stored;
+    }
+
+    // devuelve la caja de resultados de la pestaña activa
+    function bpssBox() {
+      return document.querySelector(".screen.active .result-box") || document.getElementById("resultBox");
     }
 
     // ---- navegacion entre pantallas ----
@@ -747,7 +868,7 @@
 
     // ---- resultado / tarjeta ----
     function showMsg(msg) {
-      var box = document.getElementById("resultBox");
+      var box = bpssBox();
       if (!box) return;
       box.classList.add("show");
       box.innerHTML = '<div class="msg-only"></div>';
@@ -788,7 +909,7 @@
     }
 
     function renderCleanCard(data, sourceUrl) {
-      var box = document.getElementById("resultBox");
+      var box = bpssBox();
       if (!box || !data || data.ok === false) return;
 
       var photos = Array.isArray(data.photos) ? data.photos.filter(Boolean) : [];
@@ -1027,7 +1148,7 @@
       document.body.appendChild(galInput);
 
       var showGalleryPanel = function (file) {
-        var box = document.getElementById("resultBox");
+        var box = bpssBox();
         if (!box) return;
         box.classList.add("show");
         box.innerHTML = "";
@@ -1481,8 +1602,9 @@
     var motionBtn = document.getElementById("bpssMotionBtn");
     if (motionBtn) {
       motionBtn.addEventListener("click", function () {
-        var u = (input && input.value ? input.value : "").trim();
-        if (!u) { if (input) input.focus(); return; }
+        var mIn = document.getElementById("motionUrlInput");
+        var u = (mIn && mIn.value ? mIn.value : "").trim();
+        if (!u) { if (mIn) mIn.focus(); return; }
         if (typeof showGalleryPanel === "function" && window.bpssPickFromLink) { window.bpssPickFromLink(u, motionBtn); return; }
         motionBtn.disabled = true;
         motionBtn.textContent = "Creando foto animada...";
@@ -1497,7 +1619,7 @@
               showMsg((d && d.error) || ("Error HTTP " + (res ? res.status : 0)));
               return;
             }
-            var box = document.getElementById("resultBox");
+            var box = bpssBox();
             if (!box) return;
             box.classList.add("show");
             box.innerHTML = "";
@@ -1551,139 +1673,41 @@
   }, true);
 })();
 </script>
+
+<!-- BPSS_ORDEN_V1_JS -->
 <script>
-(() => {
-  const player = document.getElementById("player");
-  const trimRange = document.getElementById("trimRange");
-  const posterRange = document.getElementById("posterRange");
-  const posterLabel = document.getElementById("posterLabel");
-  const posterPreview = document.getElementById("posterPreview");
-  const posterCanvas = document.getElementById("posterCanvas");
-  const statusEl = document.getElementById("status");
-  if (!player || !trimRange || !posterRange) return;
-
-  let posterOffset = 0;
-
-  function getWindowBounds() {
-    const start = Math.max(0, parseFloat(trimRange.value || "0") || 0);
-    const dur = Number.isFinite(player.duration) && player.duration > 0 ? player.duration : start + 3;
-    const end = Math.min(dur, start + 3);
-    const span = Math.max(0, +(end - start).toFixed(1));
-    return { start, end, span };
+(function () {
+  // boton Pegar/Borrar de la seccion "Foto animada" (mismo comportamiento que el de Descargar)
+  var inp = document.getElementById("motionUrlInput");
+  var btn = document.getElementById("motionPasteBtn");
+  if (!inp || !btn) return;
+  function setVal(v) {
+    var d = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value");
+    if (d && d.set) d.set.call(inp, String(v || "").trim()); else inp.value = String(v || "").trim();
+    inp.dispatchEvent(new Event("input", { bubbles: true }));
+    sync();
   }
-
-  function syncPosterToWindow(keepOffset = true) {
-    const { start, end, span } = getWindowBounds();
-    posterRange.min = "0";
-    posterRange.max = span.toFixed(1);
-    if (!keepOffset || posterOffset > span) {
-      posterOffset = Math.min(posterOffset, span);
-    }
-    posterRange.value = posterOffset.toFixed(1);
-    const absTime = Math.min(end, +(start + posterOffset).toFixed(1));
-    if (posterLabel) {
-      posterLabel.textContent = `${absTime.toFixed(1)}s (offset +${posterOffset.toFixed(1)}s)`;
-    }
-    return absTime;
+  function sync() {
+    var has = inp.value.trim().length > 0;
+    btn.textContent = has ? "Borrar" : "Pegar";
+    btn.classList.toggle("is-clear", has);
   }
-
-  function seekAndWait(targetTime) {
-    return new Promise((resolve) => {
-      if (Math.abs(player.currentTime - targetTime) < 0.05) {
-        resolve();
-        return;
-      }
-      let done = false;
-      const onSeeked = () => {
-        if (done) return;
-        done = true;
-        player.removeEventListener("seeked", onSeeked);
-        resolve();
-      };
-      player.addEventListener("seeked", onSeeked, { once: true });
-      player.currentTime = targetTime;
-      setTimeout(() => {
-        if (done) return;
-        done = true;
-        player.removeEventListener("seeked", onSeeked);
-        resolve();
-      }, 600);
-    });
-  }
-
-  function tryCapturePng() {
-    if (!player.videoWidth || !player.videoHeight || !posterCanvas) return null;
+  ["input", "change", "keyup", "paste", "cut"].forEach(function (ev) { inp.addEventListener(ev, function () { setTimeout(sync, 10); }); });
+  btn.addEventListener("click", async function () {
+    if (inp.value.trim()) { setVal(""); inp.focus(); return; }
     try {
-      posterCanvas.width = player.videoWidth;
-      posterCanvas.height = player.videoHeight;
-      const ctx = posterCanvas.getContext("2d");
-      ctx.drawImage(player, 0, 0, posterCanvas.width, posterCanvas.height);
-      return posterCanvas.toDataURL("image/png");
-    } catch (_err) {
-      if (statusEl) {
-        statusEl.textContent = "No se puede exportar PNG por CORS del video (usa recorte en servidor).";
+      if (window.AndroidBridge && typeof window.AndroidBridge.getClipboardText === "function") {
+        var t = window.AndroidBridge.getClipboardText();
+        if (t && t.trim()) { setVal(t); return; }
       }
-      return null;
-    }
-  }
-
-  trimRange.addEventListener("input", () => syncPosterToWindow(true));
-  player.addEventListener("loadedmetadata", () => {
-    posterOffset = 0;
-    syncPosterToWindow(false);
-  });
-
-  posterRange.addEventListener("input", async () => {
-    const { end, span } = getWindowBounds();
-    posterOffset = Math.min(span, Math.max(0, parseFloat(posterRange.value || "0") || 0));
-    const absTime = Math.min(end, syncPosterToWindow(true));
-    player.pause();
-    await seekAndWait(absTime);
-    const dataUrl = tryCapturePng();
-    if (dataUrl && posterPreview) {
-      posterPreview.src = dataUrl;
-      posterPreview.style.display = "block";
-    }
-  });
-
-  const btnSnap = document.getElementById("btnSnapPoster");
-  if (btnSnap) {
-    btnSnap.addEventListener("click", async () => {
-      const bounds = getWindowBounds();
-      const absTime = syncPosterToWindow(true);
-      player.pause();
-      await seekAndWait(absTime);
-      window.__bpssLivePhotoMeta = {
-        start: bounds.start,
-        end: bounds.end,
-        posterTime: absTime,
-        posterOffset
-      };
-      const dataUrl = tryCapturePng();
-      if (dataUrl && posterPreview) {
-        posterPreview.src = dataUrl;
-        posterPreview.style.display = "block";
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        var c = await navigator.clipboard.readText();
+        if (c && c.trim()) { setVal(c); return; }
       }
-      if (statusEl) statusEl.textContent = `Portada fijada en ${absTime.toFixed(1)}s dentro del tramo 3s.`;
-    });
-  }
-
-  const btnExport = document.getElementById("btnExportPoster");
-  if (btnExport) {
-    btnExport.addEventListener("click", async () => {
-      const absTime = syncPosterToWindow(true);
-      player.pause();
-      await seekAndWait(absTime);
-      const dataUrl = tryCapturePng();
-      if (!dataUrl) return;
-      const a = document.createElement("a");
-      a.href = dataUrl;
-      a.download = `portada_${absTime.toFixed(1)}s.png`;
-      a.click();
-    });
-  }
-
-  syncPosterToWindow(false);
+    } catch (_) {}
+    inp.focus();
+  });
+  sync();
 })();
 </script>
 </body>
