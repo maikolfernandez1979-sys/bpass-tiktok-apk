@@ -1073,7 +1073,11 @@ def api_motion_file():
             final_mp4 = os.path.join(work_dir, "final.mp4")
             make_loop_mp4(ffmpeg_bin, short_mp4, final_mp4, total, audio_path=audio_path)
 
-        extract_cover_jpg(ffmpeg_bin, short_mp4, cover_jpg)
+        try:
+            _cover_at = max(0.0, min(float(seconds) - 0.1, float(request.form.get("cover", "0") or 0)))
+        except Exception:
+            _cover_at = 0.0
+        extract_cover_jpg(ffmpeg_bin, short_mp4, cover_jpg, at=_cover_at)
         with open(cover_jpg, "rb") as f_jpg:
             jpg_bytes = f_jpg.read()
 
@@ -1085,7 +1089,7 @@ def api_motion_file():
         mp4_dir = os.path.join(TMP_WORK_DIR, mp4_job)
         os.makedirs(motion_dir, exist_ok=True)
         os.makedirs(mp4_dir, exist_ok=True)
-        write_motion_photo(jpg_bytes, final_mp4, os.path.join(motion_dir, motion_name))
+        write_motion_photo(jpg_bytes, final_mp4, os.path.join(motion_dir, motion_name), cover_us=int(_cover_at * 1000000))
         shutil.copy2(final_mp4, os.path.join(mp4_dir, mp4_name))
 
         return jsonify({

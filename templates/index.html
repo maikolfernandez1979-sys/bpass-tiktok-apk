@@ -331,6 +331,14 @@
     .tl-times b { color: var(--accent); }
     .tl-play { position: absolute; inset: 0; display: none; place-items: center; pointer-events: none; }
 
+      /* ===== BPSS_PORTADA_V1 ===== */
+    .cover-row { display: flex; gap: 12px; align-items: center; margin: 12px 0; padding: 10px; border-radius: 12px; background: #1e2638; }
+    .cover-thumb { width: 54px; height: 96px; border-radius: 8px; background: #0b0f19; flex-shrink: 0; object-fit: cover; }
+    .cover-ctl { flex: 1; min-width: 0; }
+    .cover-lb { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .cover-ctl input[type=range] { width: 100%; accent-color: #f59e0b; }
+    .tl-cover { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1px; background: #f59e0b; border-radius: 2px; pointer-events: none; box-shadow: 0 0 6px rgba(245,158,11,.8); }
+
   </style>
 <!-- BPSS_NO_POPUP_START -->
 <script>
@@ -1118,6 +1126,7 @@
             win.setAttribute("aria-valuemax", String(snap(maxStart)));
             win.setAttribute("aria-valuenow", String(snap(startVal)));
             win.setAttribute("aria-valuetext", fmt(startVal) + " a " + fmt(startVal + secVal));
+            if (typeof refreshCover === "function") refreshCover();
             tA.textContent = "Inicio " + fmt(startVal);
             tB.textContent = secVal + " s";
             tC.textContent = "Fin " + fmt(Math.min(d, startVal + secVal)) + " / " + fmt(d);
@@ -1205,6 +1214,64 @@
           updateMax = function () { baseUpdate(); layoutWin(); };
           video.addEventListener("loadedmetadata", function () { updateMax(); buildFrames(); });
           video.addEventListener("durationchange", updateMax);
+
+                    // --- portada: fotograma que se ve como foto (solo dentro del tramo) ---
+          var coverOff = 0;
+          var coverRow = document.createElement("div");
+          coverRow.className = "cover-row";
+          var coverCan = document.createElement("canvas");
+          coverCan.className = "cover-thumb";
+          coverCan.width = 72; coverCan.height = 128;
+          var coverBox = document.createElement("div");
+          coverBox.className = "cover-ctl";
+          var coverLb = document.createElement("div");
+          coverLb.className = "cover-lb";
+          var coverSl = document.createElement("input");
+          coverSl.type = "range"; coverSl.min = "0"; coverSl.max = "3"; coverSl.step = "0.1"; coverSl.value = "0";
+          coverSl.setAttribute("aria-label", "Portada dentro del tramo");
+          coverBox.appendChild(coverLb); coverBox.appendChild(coverSl);
+          coverRow.appendChild(coverCan); coverRow.appendChild(coverBox);
+          card.appendChild(coverRow);
+          var pin = document.createElement("span");
+          pin.className = "tl-cover";
+          win.appendChild(pin);
+          var vc = document.createElement("video");
+          vc.muted = true; vc.preload = "auto"; vc.setAttribute("playsinline", "");
+          vc.src = video.src;
+          var vcBusy = false, vcWant = null;
+          var drawCover = function () {
+            try {
+              var g = coverCan.getContext("2d");
+              var vw = vc.videoWidth || 1, vh = vc.videoHeight || 1;
+              var sc = Math.max(coverCan.width / vw, coverCan.height / vh);
+              g.drawImage(vc, (coverCan.width - vw * sc) / 2, (coverCan.height - vh * sc) / 2, vw * sc, vh * sc);
+            } catch (e10) {}
+          };
+          var seekCover = function (t) {
+            if (vcBusy) { vcWant = t; return; }
+            vcBusy = true;
+            try { vc.currentTime = t; } catch (e11) { vcBusy = false; }
+          };
+          vc.addEventListener("seeked", function () {
+            drawCover();
+            vcBusy = false;
+            if (vcWant !== null) { var w2 = vcWant; vcWant = null; seekCover(w2); }
+          });
+          vc.addEventListener("loadeddata", function () { refreshCover(); });
+          var refreshCover = function () {
+            var maxOff = Math.max(0, secVal - 0.1);
+            if (coverOff > maxOff) coverOff = maxOff;
+            coverSl.max = String(maxOff);
+            coverSl.value = String(coverOff);
+            coverLb.textContent = "Portada: " + fmt(coverOff) + " dentro del tramo (0 a " + fmt(maxOff) + ")";
+            pin.style.left = (Math.min(1, coverOff / Math.max(0.1, secVal)) * 100) + "%";
+            seekCover(Math.max(0, (startVal || 0) + coverOff));
+          };
+          coverSl.addEventListener("input", function () {
+            coverOff = Math.round((parseFloat(coverSl.value) || 0) * 10) / 10;
+            refreshCover();
+            try { video.pause(); video.currentTime = startVal + coverOff; } catch (e12) {}
+          });
 
           // --- reproductor: solo repite el tramo elegido (tipo WhatsApp) ---
           video.controls = false;
@@ -1327,6 +1394,7 @@
           fd.append("file", file, file.name || "archivo");
           fd.append("start", String(isVideo ? startVal : 0));
           fd.append("seconds", String(secVal));
+          fd.append("cover", String(isVideo ? (coverOff || 0) : 0));
           fd.append("loop", loopSel.value);
           if (audioFile) fd.append("audio", audioFile, audioFile.name || "audio");
           fetch("/api/motion-file", { method: "POST", body: fd })

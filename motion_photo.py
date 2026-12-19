@@ -20,7 +20,7 @@ import subprocess
 XMP_HEADER = b"http://ns.adobe.com/xap/1.0/\x00"
 
 
-def _xmp_packet(video_size):
+def _xmp_packet(video_size, cover_us=0):
     xmp = f"""<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="BpssMotionPhoto">
  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
   <rdf:Description rdf:about=""
@@ -29,11 +29,11 @@ def _xmp_packet(video_size):
     xmlns:Item="http://ns.google.com/photos/1.0/container/item/"
     GCamera:MotionPhoto="1"
     GCamera:MotionPhotoVersion="1"
-    GCamera:MotionPhotoPresentationTimestampUs="0"
+    GCamera:MotionPhotoPresentationTimestampUs="{int(cover_us)}"
     GCamera:MicroVideo="1"
     GCamera:MicroVideoVersion="1"
     GCamera:MicroVideoOffset="{video_size}"
-    GCamera:MicroVideoPresentationTimestampUs="0">
+    GCamera:MicroVideoPresentationTimestampUs="{int(cover_us)}">
    <Container:Directory>
     <rdf:Seq>
      <rdf:li rdf:parseType="Resource">
@@ -71,12 +71,12 @@ def _strip_existing_xmp(jpg):
     return bytes(out)
 
 
-def _jpg_part(jpg_bytes, video_size):
+def _jpg_part(jpg_bytes, video_size, cover_us=0):
     """Devuelve la parte JPG de la Motion Photo (con el XMP ya insertado)."""
     if not jpg_bytes or jpg_bytes[:2] != b"\xff\xd8":
         raise ValueError("La imagen no es un JPG valido")
     jpg_clean = _strip_existing_xmp(jpg_bytes)
-    payload = XMP_HEADER + _xmp_packet(video_size)
+    payload = XMP_HEADER + _xmp_packet(video_size, cover_us)
     seg_len = len(payload) + 2
     if seg_len > 0xFFFF:
         raise ValueError("El bloque XMP es demasiado grande")
@@ -90,7 +90,7 @@ def build_motion_photo(jpg_bytes, mp4_bytes):
     return _jpg_part(jpg_bytes, len(mp4_bytes)) + mp4_bytes
 
 
-def write_motion_photo(jpg_bytes, mp4_path, out_path):
+def write_motion_photo(jpg_bytes, mp4_path, out_path, cover_us=0):
     """Igual que build_motion_photo pero escribe a disco sin cargar el MP4 en memoria."""
     size = os.path.getsize(mp4_path)
     if size < 1024:
@@ -98,7 +98,7 @@ def write_motion_photo(jpg_bytes, mp4_path, out_path):
     with open(mp4_path, "rb") as f_check:
         if b"ftyp" not in f_check.read(64):
             raise ValueError("El video no es un MP4 valido")
-    head = _jpg_part(jpg_bytes, size)
+    head = _jpg_part(jpg_bytes, size, cover_us)
     with open(out_path, "wb") as f_out:
         f_out.write(head)
         with open(mp4_path, "rb") as f_mp4:
@@ -213,6 +213,6 @@ def media_duration(ffmpeg_bin, path):
     return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
 
 
-def extract_cover_jpg(ffmpeg_bin, video, dst_jpg):
+def extract_cover_jpg(ffmpeg_bin, video, dst_jpg, at=0.0):
     """Saca el primer fotograma del video como JPG (la parte 'foto')."""
-    _run([ffmpeg_bin, "-y", "-i", video, "-frames:v", "1", "-q:v", "1", dst_jpg], 60)
+    _run([ffmpeg_bin, "-y", "-ss", "%.3f" % max(0.0, float(at or 0)), "-i", video, "-frames:v", "1", "-q:v", "1", dst_jpg], 60)
