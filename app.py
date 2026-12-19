@@ -1067,11 +1067,23 @@ def api_motion_file():
         make_short_mp4(ffmpeg_bin, src, short_mp4, seconds=seconds, start=start)
         if not os.path.isfile(short_mp4) or os.path.getsize(short_mp4) < 1024:
             return jsonify({"ok": False, "error": "El inicio elegido queda fuera del video. Mueve el control hacia la izquierda."}), 400
+        _bpss_clip_real = media_duration(ffmpeg_bin, short_mp4)
+        if _bpss_clip_real and 0.3 < _bpss_clip_real < seconds:
+            seconds = round(_bpss_clip_real, 2)
+            if loop_mode == "clip":
+                total = seconds
 
         final_mp4 = short_mp4
         if total > seconds + 0.05 or audio_path:
             final_mp4 = os.path.join(work_dir, "final.mp4")
-            make_loop_mp4(ffmpeg_bin, short_mp4, final_mp4, total, audio_path=audio_path)
+            try:
+                make_loop_mp4(ffmpeg_bin, short_mp4, final_mp4, total, audio_path=audio_path)
+                if not os.path.isfile(final_mp4) or os.path.getsize(final_mp4) < 1024:
+                    raise RuntimeError('bucle vacio')
+            except Exception:
+                log.exception('Fallo el bucle; se entrega el clip sin bucle')
+                final_mp4 = short_mp4
+                total = seconds
 
         try:
             _cover_at = max(0.0, min(float(seconds) - 0.1, float(request.form.get("cover", "0") or 0)))

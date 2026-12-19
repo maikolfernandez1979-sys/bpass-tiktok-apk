@@ -1346,15 +1346,14 @@
 
         // --- duracion total del bucle ---
         var loopSel = document.createElement("select");
-        [["clip", "Solo el tramo (2-3 s)"], ["10", "10 segundos"], ["15", "15 segundos"],
-         ["30", "30 segundos"], ["audio", "Hasta que termine el audio"]].forEach(function (o) {
+        [["clip", "Como iPhone: se reproduce una vez (2-3 s)"], ["audio", "Hasta que termine el audio"]].forEach(function (o) {
           var op = document.createElement("option");
           op.value = o[0];
           op.textContent = o[1];
           loopSel.appendChild(op);
         });
-        loopSel.value = "10";
-        addRow("Cuanto debe durar la foto animada:", loopSel);
+        loopSel.value = "clip";
+        addRow("Animacion de la foto:", loopSel);
 
         // --- audio opcional ---
         var audioInput = document.createElement("input");
