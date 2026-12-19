@@ -66,6 +66,15 @@ public class MainActivity extends Activity {
         // Puente con la web (igual de nombre que el APK anterior)
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface
+            public void dbg(final String m) {
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        Toast.makeText(MainActivity.this, m, Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+
+            @JavascriptInterface
             public String getClipboardText() {
                 try {
                     ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
@@ -101,6 +110,11 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView v, String url) {
                 bar.setVisibility(View.GONE);
+                v.evaluateJavascript("(function(){try{var b=document.getElementById('bpssGalleryBtn');"
+                    + "AndroidBridge.dbg('boton galeria: '+(b?'SI':'NO')+' | inputs file: '+document.querySelectorAll('input[type=file]').length);"
+                    + "if(!window.__bpssDbg){window.__bpssDbg=1;document.addEventListener('click',function(e){var t=e.target;"
+                    + "AndroidBridge.dbg('toque en: '+(t.id||t.tagName)+(t.textContent?' ['+t.textContent.trim().slice(0,18)+']':''));},true);}"
+                    + "}catch(e){AndroidBridge.dbg('sonda error: '+e);}})();", null);
             }
         });
 
@@ -175,7 +189,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        Toast.makeText(this, "APK v1.1 diagnostico", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, "APK v1.2 diagnostico", Toast.LENGTH_LONG).show();
 
         if (savedInstanceState != null) {
             web.restoreState(savedInstanceState);
