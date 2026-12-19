@@ -539,6 +539,10 @@
           setInputValue(""); input.focus(); showMsg("Campo limpio."); return;
         }
         try {
+          if (window.AndroidBridge && typeof window.AndroidBridge.getClipboardText === "function") {
+            var nativeClip = window.AndroidBridge.getClipboardText();
+            if (nativeClip && nativeClip.trim()) { setInputValue(nativeClip.trim()); showMsg("Enlace pegado."); return; }
+          }
           if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
             var clip = await navigator.clipboard.readText();
             if (clip && clip.trim()) { setInputValue(clip.trim()); showMsg("Enlace pegado."); return; }
