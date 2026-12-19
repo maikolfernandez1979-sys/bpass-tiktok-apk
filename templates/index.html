@@ -841,6 +841,7 @@
       var showGalleryPanel = function (file) {
         var box = document.getElementById("resultBox");
         if (!box) return;
+        box.classList.add("show");
         box.innerHTML = "";
         var card = document.createElement("div");
         card.className = "result-body";
@@ -1069,6 +1070,7 @@
             }
             var box = document.getElementById("resultBox");
             if (!box) return;
+            box.classList.add("show");
             box.innerHTML = "";
             var card = document.createElement("div");
             card.className = "result-body";
