@@ -1203,10 +1203,11 @@ def api_motion_source():
         out_tmpl = os.path.join(work_dir, "src.%(ext)s")
         intentos = [
             {"quiet": True, "no_warnings": True, "noplaylist": True,
-             "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+             "format": "bestvideo+bestaudio/best",
+             "format_sort": ["res", "fps", "br"],  # CALIDAD_FUENTE_V1: la mayor resolucion y bitrate
              "merge_output_format": "mp4", "outtmpl": out_tmpl},
             {"quiet": True, "no_warnings": True, "noplaylist": True,
-             "format": "best[ext=mp4]/best", "outtmpl": out_tmpl},
+             "format": "best", "format_sort": ["res", "fps", "br"], "outtmpl": out_tmpl},
             _bpss_build_ydl_opts({"format": "best[ext=mp4]/best", "outtmpl": out_tmpl}),
         ]
         info = None
