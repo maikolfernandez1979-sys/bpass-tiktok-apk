@@ -10,13 +10,37 @@ android {
         applicationId "com.bpss.tiktoks"
         minSdk 24
         targetSdk 34
-        versionCode 3
-        versionName "1.2"
+        versionCode 4
+        versionName "1.3"
+    }
+
+    signingConfigs {
+        // Solo se usa si en GitHub configuras el secreto KEYSTORE_B64 (ver instrucciones)
+        release {
+            if (System.getenv("KS_FILE")) {
+                storeFile file(System.getenv("KS_FILE"))
+                storePassword System.getenv("KS_PASS")
+                keyAlias System.getenv("KS_ALIAS")
+                keyPassword System.getenv("KS_KEYPASS")
+            }
+        }
     }
 
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (System.getenv("KS_FILE")) {
+                signingConfig signingConfigs.release
+            }
+        }
+        debug {
+            // La APK que se instala NUNCA debe ser "depurable"
+            debuggable false
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
     compileOptions {

@@ -8,6 +8,9 @@ on:
       - 'logo.png'
       - '.github/workflows/build-apk.yml'
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -32,12 +35,31 @@ jobs:
           pip install pillow
           python android/make_icons.py logo.png
 
+      - name: Preparar firma propia (solo si configuraste los secretos)
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/bpss.jks"
+            echo "KS_FILE=$RUNNER_TEMP/bpss.jks" >> "$GITHUB_ENV"
+            echo "SIGNED=1" >> "$GITHUB_ENV"
+          fi
+
       - name: Compilar APK
         working-directory: android
-        run: gradle assembleDebug --no-daemon
+        env:
+          KS_PASS: ${{ secrets.KS_PASS }}
+          KS_ALIAS: ${{ secrets.KS_ALIAS }}
+          KS_KEYPASS: ${{ secrets.KS_KEYPASS }}
+        run: |
+          if [ "$SIGNED" = "1" ]; then
+            gradle assembleRelease --no-daemon
+          else
+            gradle assembleDebug --no-daemon
+          fi
 
       - name: Guardar APK
         uses: actions/upload-artifact@v4
         with:
           name: BPSS-TikToks-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/**/*.apk

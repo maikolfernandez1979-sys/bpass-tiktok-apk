@@ -93,6 +93,8 @@ def is_valid_tiktok_url(raw_url):
         host = (parsed.hostname or "").lower().rstrip(".")
         if not host:
             return False
+        if len(raw_url or "") > 2048 or "@" in parsed.netloc or parsed.port not in (None, 80, 443):
+            return False
         return host in ALLOWED_HOSTS or host.endswith(".tiktok.com") or host.endswith(".tiktokv.com")
     except Exception:
         return False
@@ -540,7 +542,10 @@ def _bpss_build_ydl_opts(base_opts=None):
 
 @app.route("/")
 def index():
-    return render_template("index.html")
+    from flask import g as _gg
+    import secrets as _sec
+    _gg.csp_nonce = _sec.token_urlsafe(16)
+    return render_template("index.html", csp_nonce=_gg.csp_nonce, gsv=os.environ.get("GOOGLE_SITE_VERIFICATION", ""))
 
 
 @app.route("/health")
@@ -1288,7 +1293,7 @@ def api_photo_proxy():
     if not is_safe_media_url(img_url):
         return jsonify({"ok": False, "error": "URL de imagen no permitida"}), 400
     try:
-        r = requests.get(img_url, headers=UA_HEADERS, timeout=8)
+        r = _bpss_safe_get(img_url, UA_HEADERS, 8, check=is_safe_media_url)
         r.raise_for_status()
         ctype = r.headers.get("Content-Type") or "image/jpeg"
         ext = ".png" if "png" in ctype.lower() else (".webp" if "webp" in ctype.lower() else ".jpg")
@@ -1366,7 +1371,7 @@ def api_proxy_img():
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
             "Referer": "https://www.tiktok.com/",
         }
-        resp = requests.get(target, headers=hdrs, timeout=10)
+        resp = _bpss_safe_get(target, hdrs, 10)
         resp.raise_for_status()
         ctype = (resp.headers.get("Content-Type") or "image/jpeg").split(";")[0].strip().lower()
         if "webp" in ctype:
@@ -1403,21 +1408,18 @@ def api_proxy_img():
 @app.route("/robots.txt", methods=["GET"])
 def robots_txt():
     body = "User-agent: *\nAllow: /\n\nSitemap: https://bpss-tiktoks.onrender.com/sitemap.xml\n"
-    return Response(body, mimetype="text/plain; charset=utf-8")
+    return Response(body, mimetype="text/plain")
 
 
 @app.route("/sitemap.xml", methods=["GET"])
 def sitemap_xml():
-    xml = (
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        '  <url>\n'
-        '    <loc>https://bpss-tiktoks.onrender.com/</loc>\n'
-        '    <changefreq>daily</changefreq>\n'
-        '    <priority>1.0</priority>\n'
-        '  </url>\n'
-        '</urlset>\n'
+    base = "https://bpss-tiktoks.onrender.com"
+    paginas = (("/", "1.0"), ("/ayuda", "0.7"), ("/privacidad", "0.3"), ("/terminos", "0.3"))
+    items = "".join(
+        "  <url>\n    <loc>%s%s</loc>\n    <lastmod>2026-12-20</lastmod>\n    <priority>%s</priority>\n  </url>\n" % (base, r, p)
+        for r, p in paginas
     )
+    xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + items + '</urlset>\n'
     return Response(xml, mimetype="application/xml; charset=utf-8")
 
 
@@ -1456,6 +1458,217 @@ try:
     register_jobs(app, _motion_file_core)
 except Exception:  # si falta progress_jobs.py la web sigue funcionando como antes
     log.exception("No se pudo activar el progreso real")
+
+# === SEGURIDAD_V1 (inicio) ===
+import secrets as _secrets
+import threading as _threading
+from urllib.parse import urljoin as _urljoin
+from flask import g as _g
+from werkzeug.middleware.proxy_fix import ProxyFix as _ProxyFix
+
+# Render pone un proxy delante: tomar la IP real del visitante (1 salto de confianza)
+app.wsgi_app = _ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+app.config["MAX_CONTENT_LENGTH"] = 260 * 1024 * 1024  # video 200 MB + audio 50 MB
+
+_BPSS_RL = {}
+_BPSS_RL_LOCK = _threading.Lock()
+
+
+def _bpss_rate_rule(path, method):
+    """(nombre, maximo, ventana_seg) o None. Los limites son por visitante (IP)."""
+    if method == "POST" and (path.startswith("/api/job/") or path in (
+            "/api/download", "/api/inspect", "/api/preview", "/api/motion", "/api/motion-file", "/api/motion-source")):
+        return ("trabajos", 20, 60)
+    if path.startswith("/api/job/"):
+        return ("sondeo", 900, 60)
+    if path in ("/api/photo-proxy", "/api/proxy-img"):
+        return ("imagenes", 240, 60)
+    if path.startswith("/api/file/") or path == "/descargar-apk":
+        return ("archivos", 90, 60)
+    return None
+
+
+@app.before_request
+def _bpss_before():
+    _g.csp_nonce = None
+    rule = _bpss_rate_rule(request.path, request.method)
+    if not rule:
+        return None
+    name, limit, window = rule
+    now = _time.time()
+    key = (request.remote_addr or "?", name)
+    with _BPSS_RL_LOCK:
+        if len(_BPSS_RL) > 5000:
+            for k in [k for k, dq in _BPSS_RL.items() if not dq or now - dq[-1] > 120]:
+                _BPSS_RL.pop(k, None)
+        dq = _BPSS_RL.setdefault(key, [])
+        while dq and now - dq[0] > window:
+            dq.pop(0)
+        if len(dq) >= limit:
+            retry = int(window - (now - dq[0])) + 1
+            resp = jsonify({"ok": False, "error": "Demasiadas solicitudes seguidas. Espera %d s e intenta otra vez." % retry})
+            resp.status_code = 429
+            resp.headers["Retry-After"] = str(retry)
+            return resp
+        dq.append(now)
+    return None
+
+
+@app.after_request
+def _bpss_headers(resp):
+    h = resp.headers
+    h.setdefault("X-Content-Type-Options", "nosniff")
+    h.setdefault("X-Frame-Options", "DENY")
+    h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), interest-cohort=()")
+    h.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    h.setdefault("Cross-Origin-Resource-Policy", "same-origin")
+    h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    nonce = getattr(_g, "csp_nonce", None)
+    if nonce:
+        h["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self' 'nonce-%s'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self' data:; "
+            "worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" % nonce
+        )
+    else:
+        h.setdefault("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'; object-src 'none'")
+    if request.path.startswith("/api/") and "Cache-Control" not in h:
+        h["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.errorhandler(413)
+def _bpss_413(_e):
+    return jsonify({"ok": False, "error": "El archivo es demasiado grande."}), 413
+
+
+@app.errorhandler(405)
+def _bpss_405(_e):
+    return jsonify({"ok": False, "error": "Metodo no permitido."}), 405
+
+
+@app.errorhandler(500)
+def _bpss_500(_e):
+    return jsonify({"ok": False, "error": "Error interno. Intenta de nuevo."}), 500
+
+
+_BPSS_IMG_EXTRA = ("byteimg.com", "ibyteimg.com", "tiktokcdn.com", "tiktokcdn-us.com", "tiktokcdn-eu.com",
+                   "tiktokv.com", "muscdn.com")
+
+
+def _bpss_img_host_ok(u):
+    try:
+        p = urlparse(u)
+        host = (p.hostname or "").lower().rstrip(".")
+        if p.scheme not in ("http", "https") or not host or "@" in p.netloc:
+            return False
+        if any(host == s or host.endswith("." + s) for s in _BPSS_IMG_EXTRA):
+            return True
+        return bool(is_safe_media_url(u))
+    except Exception:
+        return False
+
+
+def _bpss_safe_get(url, headers, timeout, max_bytes=30 * 1024 * 1024, check=None):
+    """GET que revisa CADA redireccion (evita que un enlace permitido te mande a otro sitio)
+    y corta si la respuesta es demasiado grande."""
+    check = check or _bpss_img_host_ok
+    cur = url
+    for _ in range(4):
+        if not check(cur):
+            raise ValueError("host no permitido")
+        r = requests.get(cur, headers=headers, timeout=timeout, allow_redirects=False, stream=True)
+        if r.status_code in (301, 302, 303, 307, 308) and r.headers.get("Location"):
+            cur = _urljoin(cur, r.headers["Location"])
+            r.close()
+            continue
+        r.raise_for_status()
+        try:
+            if int(r.headers.get("Content-Length") or 0) > max_bytes:
+                raise ValueError("respuesta demasiado grande")
+        except ValueError as exc:
+            if "grande" in str(exc):
+                r.close()
+                raise
+        buf = bytearray()
+        for chunk in r.iter_content(65536):
+            buf.extend(chunk)
+            if len(buf) > max_bytes:
+                r.close()
+                raise ValueError("respuesta demasiado grande")
+        r._content = bytes(buf)
+        r._content_consumed = True
+        return r
+    raise ValueError("demasiadas redirecciones")
+# === SEGURIDAD_V1 (fin) ===
+
+# === SEO_V1 (inicio) ===
+from flask import render_template_string as _rts
+
+_BPSS_PAGE = """<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ titulo }} - Bpss TikToks</title>
+<meta name="description" content="{{ desc }}">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://bpss-tiktoks.onrender.com{{ ruta }}">
+<style>
+body{margin:0;background:#0b1020;color:#e5e7eb;font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:28px;margin:.2em 0 .6em;color:#fff} h2{font-size:19px;margin:1.6em 0 .4em;color:#8db8ff}
+a{color:#8db8ff} .top{display:inline-block;margin-bottom:18px;text-decoration:none;font-weight:700}
+nav.f{margin-top:40px;padding-top:16px;border-top:1px solid #243049;font-size:14px;display:flex;gap:16px;flex-wrap:wrap}
+</style></head><body><main>
+<a class="top" href="/">&larr; Bpss TikToks</a>
+<h1>{{ titulo }}</h1>
+{{ cuerpo|safe }}
+<nav class="f"><a href="/">Inicio</a><a href="/ayuda">Ayuda</a><a href="/privacidad">Privacidad</a><a href="/terminos">Terminos</a></nav>
+</main></body></html>"""
+
+_BPSS_PAGINAS = {
+    "/ayuda": ("Ayuda y preguntas frecuentes",
+               "Como descargar videos, audio MP3 y fotos de TikTok y crear fotos animadas con Bpss TikToks.",
+               """<h2>Como descargar un video, un MP3 o fotos</h2>
+<p>Abre TikTok, toca <b>Compartir</b> y copia el enlace. En Bpss TikToks pega el enlace en la pantalla <b>Descargar</b> y pulsa el boton. Veras una barra de progreso real y al terminar podras guardar el video, el audio MP3 o las fotos de una publicacion.</p>
+<h2>Como crear una foto animada</h2>
+<p>En la pantalla <b>Animada</b> pega un enlace de TikTok o elige un video de tu galeria. Mueve el recuadro para escoger el tramo de 2 a 3 segundos, elige la portada y pulsa crear. Obtienes una foto en movimiento (Motion Photo) y un MP4 listo para subir.</p>
+<h2>Es gratis?</h2><p>Si. No necesitas cuenta ni registro.</p>
+<h2>Mis archivos se guardan en el servidor?</h2><p>Solo de forma temporal mientras se procesan; se borran solos pocos minutos despues. El historial de &laquo;Mis descargas&raquo; se guarda unicamente en tu telefono.</p>
+<h2>Por que falla un enlace?</h2><p>Revisa que el enlace sea publico y de TikTok. Algunas publicaciones privadas o restringidas no se pueden descargar. Si el servidor estaba dormido, espera unos segundos y vuelve a intentarlo.</p>
+<h2>Uso responsable</h2><p>Descarga solo contenido tuyo o que tengas permiso de usar. Respeta los derechos de autor y las normas de TikTok. Bpss TikToks no esta afiliado a TikTok ni a ByteDance.</p>"""),
+    "/privacidad": ("Politica de privacidad",
+                    "Que datos usa Bpss TikToks: no pide cuenta, los archivos son temporales y el historial queda en tu telefono.",
+                    """<p>Bpss TikToks es una herramienta gratuita. Esta pagina explica, en palabras simples, que ocurre con tus datos.</p>
+<h2>Lo que NO hacemos</h2><p>No pedimos cuenta, correo ni contrasena. No vendemos datos. No usamos publicidad de terceros ni rastreadores de seguimiento.</p>
+<h2>Lo que se procesa</h2><p>El enlace que pegas o el archivo que eliges se envian al servidor solo para generar tu descarga o tu foto animada. Los archivos temporales se eliminan automaticamente a los pocos minutos.</p>
+<h2>Lo que queda en tu telefono</h2><p>El historial de &laquo;Mis descargas&raquo; se guarda en el almacenamiento de tu navegador o de la app, no en nuestro servidor. Puedes borrarlo con el boton de limpiar historial.</p>
+<h2>Registros tecnicos</h2><p>El proveedor de alojamiento (Render) puede guardar registros tecnicos estandar, como la direccion IP y la hora, por seguridad. Nosotros usamos la direccion IP en memoria, de forma temporal, solo para limitar abusos.</p>
+<h2>Servicios externos</h2><p>Los videos y fotos se obtienen desde los servidores publicos de TikTok. Su uso se rige por las politicas de TikTok.</p>
+<h2>Cambios</h2><p>Si esta politica cambia, se actualizara en esta misma pagina.</p>"""),
+    "/terminos": ("Terminos de uso",
+                  "Condiciones de uso de Bpss TikToks: uso personal, respeto a los derechos de autor y sin garantias.",
+                  """<h2>Uso permitido</h2><p>Puedes usar Bpss TikToks para guardar contenido propio o contenido que tengas permiso de usar. Eres responsable de respetar los derechos de autor, la privacidad de otras personas y las normas de TikTok.</p>
+<h2>Uso no permitido</h2><p>No uses el servicio para vulnerar derechos de terceros, para automatizar descargas masivas ni para sobrecargar el servidor.</p>
+<h2>Sin garantias</h2><p>El servicio se ofrece tal cual, sin garantias de disponibilidad. Puede dejar de funcionar si TikTok cambia sus sistemas.</p>
+<h2>Sin afiliacion</h2><p>Bpss TikToks es independiente y no esta afiliado, patrocinado ni respaldado por TikTok ni ByteDance. TikTok es marca de sus propietarios.</p>
+<h2>Retiro de contenido</h2><p>Los videos no se alojan en este sitio. Si crees que se usa contenido tuyo sin permiso, contacta al propietario del sitio.</p>"""),
+}
+
+
+def _bpss_make_page(ruta):
+    titulo, desc, cuerpo = _BPSS_PAGINAS[ruta]
+
+    def _view():
+        resp = Response(_rts(_BPSS_PAGE, titulo=titulo, desc=desc, ruta=ruta, cuerpo=cuerpo), mimetype="text/html")
+        resp.headers["Cache-Control"] = "public, max-age=3600"
+        return resp
+    _view.__name__ = "bpss_pagina_" + ruta.strip("/")
+    return _view
+
+
+for _ruta in _BPSS_PAGINAS:
+    app.add_url_rule(_ruta, view_func=_bpss_make_page(_ruta), methods=["GET"])
+# === SEO_V1 (fin) ===
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))

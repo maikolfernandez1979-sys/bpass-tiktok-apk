@@ -10,6 +10,18 @@
   <link rel="shortcut icon" type="image/png" href="/static/logo-bp.png?v=3" />
   <link rel="apple-touch-icon" href="/static/logo-bp.png?v=3" />
   <link rel="canonical" href="https://bpss-tiktoks.onrender.com/">
+  <!-- SEO_V1 -->
+  {% if gsv %}<meta name="google-site-verification" content="{{ gsv }}" />{% endif %}
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Bpss TikToks" />
+  <meta property="og:title" content="Bpss TikToks - Descargador de videos, audio y fotos de TikTok" />
+  <meta property="og:description" content="Descarga videos, MP3 y fotos de TikTok y crea fotos animadas. Gratis y sin registro." />
+  <meta property="og:url" content="https://bpss-tiktoks.onrender.com/" />
+  <meta property="og:image" content="https://bpss-tiktoks.onrender.com/static/logo-bp.png" />
+  <meta property="og:locale" content="es_ES" />
+  <meta name="twitter:card" content="summary" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Bpss TikToks","url":"https://bpss-tiktoks.onrender.com/","applicationCategory":"MultimediaApplication","operatingSystem":"Web, Android","inLanguage":"es","description":"Descarga videos, audio MP3 y fotos de TikTok y crea fotos animadas.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
   <style>
     /* BPSS_REDISENO_V1 */
     /* ===== BPSS - tema oscuro estilo Spotify + Liquid Glass ===== */
@@ -440,9 +452,18 @@
 .is-error .bpss-prog-bar { background: #ef4444 !important; box-shadow: none !important; }
 .bpss-prog-sub .p-step { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bpss-prog-sub .p-eta { flex: 0 0 auto; }
+
+/* === SEO_V1 === */
+.seo-info { margin: 22px 0 8px; padding: 16px; border-radius: 16px; background: var(--card, #141b2d); border: 1px solid var(--border, rgba(255,255,255,.08)); color: var(--muted, #9aa4b8); font-size: 14px; line-height: 1.6; }
+.seo-info h2 { font-size: 16px; margin: 0 0 8px; color: #fff; }
+.seo-info h3 { font-size: 14px; margin: 14px 0 4px; color: #cbd5e1; }
+.seo-info ol { margin: 4px 0 8px 18px; padding: 0; }
+.seo-info a { color: #8db8ff; }
+.seo-small { font-size: 12px; opacity: .85; }
+.seo-links { margin: 8px 0 0; }
 </style>
 <!-- BPSS_NO_POPUP_START -->
-<script>
+<script nonce="{{ csp_nonce }}">
 (() => {
   const origOpen = window.open.bind(window);
   window.open = function(url, target, features) {
@@ -502,7 +523,7 @@
 </script>
 <!-- BPSS_NO_POPUP_END -->
 <!-- BPSS_APP_HIDE_START -->
-<script>
+<script nonce="{{ csp_nonce }}">
 (() => {
   const params = new URLSearchParams(window.location.search);
   if (params.get("app") === "1") {
@@ -572,6 +593,20 @@
 
       <section id="resultBox" class="result-box" aria-live="polite"></section>
 
+      <!-- SEO_V1 -->
+      <section class="seo-info" aria-label="Informacion">
+        <h2>Descargador de videos, MP3 y fotos de TikTok</h2>
+        <p>Bpss TikToks te deja guardar videos, audio MP3 y fotos de publicaciones de TikTok pegando el enlace. Tambien crea fotos animadas (Motion Photo) con el tramo y la portada que elijas. Es gratis y no necesitas cuenta.</p>
+        <h3>Como se usa</h3>
+        <ol>
+          <li>Copia el enlace del video desde TikTok (Compartir &rarr; Copiar enlace).</li>
+          <li>Pegalo arriba y pulsa <b>Descargar</b>.</li>
+          <li>Guarda el video, el MP3 o las fotos cuando termine la barra de progreso.</li>
+        </ol>
+        <p class="seo-small">Descarga solo contenido tuyo o con permiso. No afiliado a TikTok.</p>
+        <p class="seo-links"><a href="/ayuda">Ayuda</a> &middot; <a href="/privacidad">Privacidad</a> &middot; <a href="/terminos">Terminos</a></p>
+      </section>
+
       <a id="apkDownloadBtn" class="apk-link" href="/descargar-apk" download="BPASS - TIKTOK.apk">Descargar BPASS - TIKTOK APK</a>
     </section>
 
@@ -636,7 +671,7 @@
     </button>
   </nav>
 
-  <script>
+  <script nonce="{{ csp_nonce }}">
   (function () {
     function isRunningInApp() {
       var params = new URLSearchParams(window.location.search);
@@ -1814,7 +1849,7 @@
   </script>
 
 <!-- BPSS_REDISENO_V1_JS -->
-<script>
+<script nonce="{{ csp_nonce }}">
 (function () {
   // marca "descargado" en los botones de descarga al tocarlos
   document.addEventListener("click", function (ev) {
@@ -1826,7 +1861,7 @@
 </script>
 
 <!-- BPSS_ORDEN_V1_JS -->
-<script>
+<script nonce="{{ csp_nonce }}">
 (function () {
   // boton Pegar/Borrar de la seccion "Foto animada" (mismo comportamiento que el de Descargar)
   var inp = document.getElementById("motionUrlInput");
