@@ -144,20 +144,26 @@ def extract_embedded_mp4(jpg_bytes):
     return None
 
 
+# ESTABILIDAD_V1: ffmpeg con prioridad baja (si el sistema tiene 'nice')
+def _con_nice(cmd):
+    exe = shutil.which("nice") if os.name == "posix" else None
+    return ([exe, "-n", "10"] + list(cmd)) if exe else list(cmd)
+
+
 def _run(cmd, timeout, on_progress=None, total=None):
     """Ejecuta ffmpeg. Con 'on_progress' y 'total' (segundos de salida) informa el avance REAL
     (segundos ya procesados / segundos totales, de 0.0 a 1.0) leyendo '-progress' de ffmpeg."""
     with _FFMPEG_LOCK:
         if on_progress and total and float(total) > 0:
             return _run_con_progreso(cmd, timeout, on_progress, float(total))
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        proc = subprocess.run(_con_nice(cmd), capture_output=True, text=True, timeout=timeout)
     if proc.returncode != 0:
         tail = (proc.stderr or proc.stdout or "error ffmpeg").strip().splitlines()
         raise RuntimeError(tail[-1] if tail else "error ffmpeg")
 
 
 def _run_con_progreso(cmd, timeout, on_progress, total):
-    cmd2 = [cmd[0], "-progress", "pipe:1", "-nostats"] + list(cmd[1:])
+    cmd2 = _con_nice([cmd[0], "-progress", "pipe:1", "-nostats"] + list(cmd[1:]))
     proc = subprocess.Popen(cmd2, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
     state = {"killed": False}
 
@@ -224,6 +230,7 @@ def make_short_mp4(ffmpeg_bin, src, dst, seconds=3, max_width=None, start=0, on_
     # Pensado para TikTok: H.264 High, yuv420p, AAC estereo a 48 kHz y bitrate
     # acotado (25 Mbps) para que los bucles largos no pasen del limite de peso.
     cmd += [
+        "-threads", "1",
         "-i", src,
         "-t", str(seconds),
         "-vf", vf,
@@ -239,6 +246,7 @@ def make_short_mp4(ffmpeg_bin, src, dst, seconds=3, max_width=None, start=0, on_
         "-ac", "2",
         "-ar", "48000",
         "-movflags", "+faststart",
+        "-threads", "1",
         dst,
     ]
     _run(cmd, 180, on_progress, float(seconds))

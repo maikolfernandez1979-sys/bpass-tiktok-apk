@@ -899,7 +899,8 @@
             })
             .catch(function (e) {
               if (e && e.fatal) { reject(e); return; }
-              if (++fails >= 6) { reject(new Error("Se perdio la conexion con el servidor.")); return; }
+              /* ESTABILIDAD_V1 */
+              if (++fails >= 45) { reject(new Error("Se perdio la conexion con el servidor. Si bloqueaste la pantalla o cambiaste de app, vuelve a intentarlo.")); return; }
               setTimeout(tick, 1000);
             });
         })();
