@@ -845,7 +845,8 @@ def api_download():
                 "noplaylist": True,
                 "socket_timeout": 15,
                 "retries": 2,
-                "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+                "format": "bestvideo+bestaudio/best",
+                "format_sort": ["res", "fps", "vcodec:h264", "br"],  # COMPAT_REVISION_V1: mejor calidad disponible
                 "merge_output_format": "mp4",
                 "outtmpl": out_tmpl,
             })
@@ -1106,7 +1107,7 @@ def _motion_file_core(raw_path, audio_path, filename, start, seconds, loop_mode,
             _p0 = _pc = None
         prog(5, "Recortando el tramo en alta calidad")
         make_short_mp4(ffmpeg_bin, src, short_mp4, seconds=seconds, start=start,
-                       first_pts=_p0, media_start=float((_vinfo or {}).get("start") or 0.0),
+                       first_pts=_p0, media_start=float((_vinfo or {}).get("start") or 0.0), vinfo=_vinfo,
                        on_progress=lambda f: prog(5 + 62 * f, "Recortando el tramo en alta calidad"))
         if not os.path.isfile(short_mp4) or os.path.getsize(short_mp4) < 1024:
             return {"ok": False, "error": "El inicio elegido queda fuera del video. Mueve el control hacia la izquierda."}, 400

@@ -51,6 +51,8 @@ def _xmp_packet(video_size, cover_us=0):
   </rdf:Description>
  </rdf:RDF>
 </x:xmpmeta>"""
+    # COMPAT_REVISION_V1: envoltorio estandar xpacket (lo esperan algunos lectores de XMP)
+    xmp = '<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?>\n' + xmp + '\n<?xpacket end="w"?>'
     return xmp.encode("utf-8")
 
 
@@ -234,7 +236,7 @@ def _run_con_progreso(cmd, timeout, on_progress, total):
 
 
 def make_short_mp4(ffmpeg_bin, src, dst, seconds=3, max_width=None, start=0, on_progress=None,
-                   first_pts=None, media_start=0.0):
+                   first_pts=None, media_start=0.0, vinfo=None):
     """Corta un tramo (desde 'start', de 'seconds' de duracion) a MP4 H.264/AAC.
 
     Sin 'max_width' conserva la resolucion original (solo ajusta a medidas pares,
@@ -252,29 +254,40 @@ def make_short_mp4(ffmpeg_bin, src, dst, seconds=3, max_width=None, start=0, on_
         vf = "scale=trunc(iw/2)*2:trunc(ih/2)*2"
     if first_pts is not None:
         vf += ",setpts=PTS-STARTPTS"   # el primer fotograma queda en el segundo 0 exacto
-    # Pensado para TikTok: H.264 High, yuv420p, AAC estereo a 48 kHz y bitrate
-    # acotado (25 Mbps) para que los bucles largos no pasen del limite de peso.
-    cmd += [
-        "-threads", "1",
-        "-i", src,
-        "-t", str(seconds),
-        "-vf", vf,
-        "-c:v", "libx264",
-        "-profile:v", "high",
-        "-preset", "veryfast",
-        "-crf", "14",
-        "-maxrate", "25M",
-        "-bufsize", "50M",
-        "-pix_fmt", "yuv420p",
-        "-c:a", "aac",
-        "-b:a", "192k",
-        "-ac", "2",
-        "-ar", "48000",
-        "-movflags", "+faststart",
-        "-threads", "1",
-        dst,
-    ]
-    _run(cmd, 180, on_progress, float(seconds))
+    # COMPAT_REVISION_V1: HDR -> SDR (si el video es HDR) y etiquetas de color claras
+    tone = _hdr_tonemap_vf(ffmpeg_bin, vinfo)
+    vf_plain = vf
+
+    def _armar(filtro, etiquetas):
+        # Pensado para TikTok: H.264 High, yuv420p, AAC estereo a 48 kHz y bitrate
+        # acotado (25 Mbps) para que los bucles largos no pasen del limite de peso.
+        return cmd + [
+            "-threads", "1",
+            "-i", src,
+            "-t", str(seconds),
+            "-vf", filtro,
+            "-c:v", "libx264",
+            "-profile:v", "high",
+            "-preset", "veryfast",
+            "-crf", "14",
+            "-maxrate", "25M",
+            "-bufsize", "50M",
+            "-pix_fmt", "yuv420p",
+            "-c:a", "aac",
+            "-b:a", "192k",
+            "-ac", "2",
+            "-ar", "48000",
+            "-movflags", "+faststart",
+            "-threads", "1",
+        ] + list(etiquetas) + [dst]
+
+    if tone:
+        try:
+            _run(_armar(tone + "," + vf_plain, _sdr_color_tags(vinfo, True)), 300, on_progress, float(seconds))
+            return
+        except Exception:
+            pass   # si el HDR->SDR falla, sigue con el metodo simple
+    _run(_armar(vf_plain, _sdr_color_tags(vinfo, False)), 180, on_progress, float(seconds))
 
 
 def make_loop_mp4(ffmpeg_bin, short_mp4, dst, total_seconds, audio_path=None, on_progress=None):
@@ -327,7 +340,7 @@ def probe_video(ffmpeg_bin, path):
     proc = subprocess.run([ffmpeg_bin, "-hide_banner", "-i", path],
                           capture_output=True, text=True, timeout=60)
     err = proc.stderr or ""
-    info = {"start": 0.0, "fps": 30.0, "w": 0, "h": 0, "matrix": None, "rot": 0.0}
+    info = {"start": 0.0, "fps": 30.0, "w": 0, "h": 0, "matrix": None, "rot": 0.0, "hdr": None}
     m = re.search(r"start:\s*(-?\d+(?:\.\d+)?)", err)
     if m:
         info["start"] = float(m.group(1))
@@ -350,6 +363,10 @@ def probe_video(ffmpeg_bin, path):
         t = re.search(r"(bt709|smpte170m|bt470bg|bt2020nc|bt2020c|smpte240m)", m.group(0))
         if t:
             info["matrix"] = t.group(1)
+        if "arib-std-b67" in m.group(0):
+            info["hdr"] = "hlg"
+        elif "smpte2084" in m.group(0):
+            info["hdr"] = "pq"
     m = re.search(r"rotation of (-?\d+(?:\.\d+)?) degrees", err)
     if m:
         info["rot"] = float(m.group(1))
@@ -399,9 +416,13 @@ def exact_frame_pts(ffmpeg_bin, src, t_abs, info=None):
     return exact_frame_pair(ffmpeg_bin, src, t_abs, t_abs, info)[0]
 
 
-def _jpeg_color_vf(info):
+def _jpeg_color_vf(info, ffmpeg_bin=None):
     """Filtro para que los colores de la foto (JPEG, que siempre se lee como BT.601) queden
     iguales a los del video. Devuelve None cuando no hace falta cambiar nada."""
+    if info.get("hdr") and ffmpeg_bin:
+        tone = _hdr_tonemap_vf(ffmpeg_bin, info)
+        if tone:   # COMPAT_REVISION_V1: la portada de un video HDR tambien pasa a SDR
+            return tone + ",scale=in_color_matrix=bt709:out_color_matrix=bt601:out_range=pc"
     mx = info.get("matrix")
     if mx in ("bt2020nc", "bt2020c", "smpte170m", "bt470bg"):
         return None
@@ -414,9 +435,59 @@ def extract_cover_exact(ffmpeg_bin, src, dst_jpg, pts_abs, info=None):
     """Guarda como JPG (calidad maxima) el fotograma que tiene exactamente la hora 'pts_abs'."""
     info = info or probe_video(ffmpeg_bin, src)
     rel = max(0.0, float(pts_abs) - float(info.get("start") or 0.0) - 0.0004)
-    cmd = [ffmpeg_bin, "-y", "-ss", "%.4f" % rel, "-i", src, "-frames:v", "1"]
-    vf = _jpeg_color_vf(info)
-    if vf:
-        cmd += ["-vf", vf]
-    cmd += ["-q:v", "1", "-pix_fmt", "yuvj420p", dst_jpg]
-    _run(cmd, 60)
+    vf = _jpeg_color_vf(info, ffmpeg_bin)
+
+    def _cmd(filtro):
+        c = [ffmpeg_bin, "-y", "-ss", "%.4f" % rel, "-i", src, "-frames:v", "1"]
+        if filtro:
+            c += ["-vf", filtro]
+        return c + ["-q:v", "1", "-pix_fmt", "yuvj420p", dst_jpg]
+    try:
+        _run(_cmd(vf), 90)
+    except Exception:
+        if not (info.get("hdr") and vf):
+            raise
+        _run(_cmd(None), 60)   # COMPAT_REVISION_V1: si falla el HDR->SDR, saca la portada sin ese paso
+
+
+# === COMPAT_REVISION_V1 ===
+# Compatibilidad: videos HDR (iPhone, HLG/HDR10) se pasan a SDR BT.709 para que los colores no
+# salgan lavados en otras apps, y el video lleva etiquetas de color claras (BT.709 en HD, BT.601 en SD).
+_FILTROS_CACHE = {}
+
+
+def _tiene_filtros(ffmpeg_bin, *nombres):
+    """True si este ffmpeg trae todos esos filtros (se consulta una sola vez)."""
+    if ffmpeg_bin not in _FILTROS_CACHE:
+        try:
+            proc = subprocess.run([ffmpeg_bin, "-hide_banner", "-filters"],
+                                  capture_output=True, text=True, timeout=30)
+            _FILTROS_CACHE[ffmpeg_bin] = proc.stdout or ""
+        except Exception:
+            _FILTROS_CACHE[ffmpeg_bin] = ""
+    txt = _FILTROS_CACHE[ffmpeg_bin]
+    return all((" %s " % n) in txt for n in nombres)
+
+
+_TONEMAP_VF = ("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,"
+               "tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
+
+
+def _hdr_tonemap_vf(ffmpeg_bin, info):
+    """Cadena de filtros HDR -> SDR, o None si el video no es HDR o este ffmpeg no puede hacerlo."""
+    if not info or not info.get("hdr"):
+        return None
+    if not _tiene_filtros(ffmpeg_bin, "zscale", "tonemap"):
+        return None
+    return _TONEMAP_VF
+
+
+def _sdr_color_tags(info, tonemapped=False):
+    """Etiquetas de color para el MP4 de salida (solo cuando el origen no las trae o se paso HDR->SDR)."""
+    if tonemapped:
+        mx = "bt709"
+    elif info and info.get("matrix") is None and not (info or {}).get("hdr"):
+        mx = "bt709" if int(info.get("h") or 0) >= 720 else "smpte170m"
+    else:
+        return []
+    return ["-colorspace", mx, "-color_primaries", mx, "-color_trc", mx]

@@ -1492,9 +1492,15 @@
           var qInfo = document.createElement("div");
           qInfo.className = "q-info";
           card.appendChild(qInfo);
+          /* COMPAT_REVISION_V1: si este navegador no puede mostrar el video (HEVC/HDR), lo avisa */
+          var sinVista = function () {
+            qInfo.textContent = "Este navegador no puede mostrar la vista previa de este video (formato HEVC/HDR). Puedes crear la foto desde el segundo 0, o usar la app / otro navegador para elegir tramo y portada.";
+            qInfo.className = "q-info is-low";
+          };
+          video.addEventListener("error", sinVista);
           video.addEventListener("loadedmetadata", function () {
             var qw = video.videoWidth || 0, qh = video.videoHeight || 0;
-            if (!qw || !qh) return;
+            if (!qw || !qh) { sinVista(); return; }
             var low = Math.min(qw, qh) < 720;
             qInfo.textContent = "Video de origen: " + qw + " x " + qh + (low ? " - resolucion baja: la foto no puede quedar mas nitida que el origen" : " - buena resolucion");
             qInfo.className = "q-info" + (low ? " is-low" : "");
