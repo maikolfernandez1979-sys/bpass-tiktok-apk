@@ -535,6 +535,19 @@
 .info-text h3 { font-size: 14px; margin: 16px 0 6px; color: var(--text); }
 .info-text ol { margin: 4px 0 10px 18px; padding: 0; }
 .info-text a { color: var(--accent); }
+
+/* === PORTADA_GRANDE_V1 === */
+.cover-row { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
+.cover-row .cover-thumb {
+  width: auto; height: auto; max-width: 100%; max-height: 62vh; align-self: center;
+  border-radius: 14px; object-fit: contain; box-shadow: 0 10px 30px rgba(0,0,0,.45);
+}
+.cover-row .cover-lb { font-size: 13px; text-align: center; }
+.cover-row .cover-ctl input[type=range] { height: 28px; }
+
+/* === PORTADA_EXACTA_V1 === */
+.q-info { font-size: 12px; color: var(--muted); margin: 6px 2px 0; }
+.q-info.is-low { color: #fbbf24; }
 </style>
 <!-- BPSS_NO_POPUP_START -->
 <script nonce="{{ csp_nonce }}">
@@ -1475,6 +1488,17 @@
           video.style.maxHeight = "320px";
           video.style.borderRadius = "10px";
           card.appendChild(video);
+          /* PORTADA_EXACTA_V1: muestra la resolucion real del video de origen */
+          var qInfo = document.createElement("div");
+          qInfo.className = "q-info";
+          card.appendChild(qInfo);
+          video.addEventListener("loadedmetadata", function () {
+            var qw = video.videoWidth || 0, qh = video.videoHeight || 0;
+            if (!qw || !qh) return;
+            var low = Math.min(qw, qh) < 720;
+            qInfo.textContent = "Video de origen: " + qw + " x " + qh + (low ? " - resolucion baja: la foto no puede quedar mas nitida que el origen" : " - buena resolucion");
+            qInfo.className = "q-info" + (low ? " is-low" : "");
+          });
 
           // --- selector de tramo tipo WhatsApp: ventana fija que se arrastra ---
           slider = document.createElement("input");
@@ -1580,9 +1604,13 @@
               v2.muted = true; v2.preload = "auto"; v2.setAttribute("playsinline", "");
               v2.src = video.src;
               var cans = [];
+              /* PORTADA_EXACTA_V1: miniaturas nitidas (tamano real en pantalla x densidad de pixeles) */
+              var dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+              var cwCss = Math.max(24, Math.round((track.clientWidth || 300) / n));
+              var chCss = track.clientHeight || 60;
               for (var i = 0; i < n; i++) {
                 var c = document.createElement("canvas");
-                c.width = 64; c.height = 96;
+                c.width = Math.round(cwCss * dpr); c.height = Math.round(chCss * dpr);
                 frames.appendChild(c); cans.push(c);
               }
               var idx = 0;
@@ -1595,6 +1623,7 @@
                   var c = cans[idx], g = c.getContext("2d");
                   var vw = v2.videoWidth || 1, vh = v2.videoHeight || 1;
                   var sc = Math.max(c.width / vw, c.height / vh);
+                  g.imageSmoothingQuality = "high";
                   g.drawImage(v2, (c.width - vw * sc) / 2, (c.height - vh * sc) / 2, vw * sc, vh * sc);
                 } catch (e4) {}
                 idx++; next();
@@ -1637,12 +1666,17 @@
             try {
               var g = coverCan.getContext("2d");
               var vw = vc.videoWidth || 1, vh = vc.videoHeight || 1;
-              var sc = Math.max(coverCan.width / vw, coverCan.height / vh);
-              g.drawImage(vc, (coverCan.width - vw * sc) / 2, (coverCan.height - vh * sc) / 2, vw * sc, vh * sc);
+              /* PORTADA_GRANDE_V1: dibuja el fotograma con su proporcion real y buena resolucion */
+              var cw = Math.min(900, vw), ch = Math.max(1, Math.round(vh * cw / vw));
+              if (coverCan.width !== cw || coverCan.height !== ch) { coverCan.width = cw; coverCan.height = ch; }
+              g.imageSmoothingQuality = "high";
+              g.drawImage(vc, 0, 0, cw, ch);
             } catch (e10) {}
           };
           var seekCover = function (t) {
             if (vcBusy) { vcWant = t; return; }
+            /* PORTADA_EXACTA_V1: si ya esta en ese instante no habra 'seeked': dibuja directo (antes la portada quedaba vacia al abrir) */
+            if (Math.abs((vc.currentTime || 0) - t) < 0.0005 && vc.readyState >= 2) { drawCover(); return; }
             vcBusy = true;
             try { vc.currentTime = t; } catch (e11) { vcBusy = false; }
           };
@@ -1657,7 +1691,7 @@
             if (coverOff > maxOff) coverOff = maxOff;
             coverSl.max = String(maxOff);
             coverSl.value = String(coverOff);
-            coverLb.textContent = "Portada: " + fmt(coverOff) + " dentro del tramo (0 a " + fmt(maxOff) + ")";
+            coverLb.textContent = "Portada: " + fmt(coverOff) + " dentro del tramo (0 a " + fmt(maxOff) + ") - se guarda este fotograma exacto";
             pin.style.left = (Math.min(1, coverOff / Math.max(0.1, secVal)) * 100) + "%";
             seekCover(Math.max(0, (startVal || 0) + coverOff));
           };
@@ -1805,7 +1839,7 @@
               gProg.end(true);
               var info = document.createElement("div");
               info.style.margin = "8px 0";
-              info.textContent = "Listo: dura " + d.seconds_total + " s";
+              info.textContent = "Listo: dura " + d.seconds_total + " s" + (typeof d.cover_s === "number" ? " - portada fijada en " + d.cover_s.toFixed(3) + " s" + (d.cover_exact ? " (fotograma exacto)" : "") : "");
               out.appendChild(info);
               [
                 [d.motion_url, d.motion_name, "Descargar foto animada (Motion Photo)"],

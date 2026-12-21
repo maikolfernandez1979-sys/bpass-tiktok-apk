@@ -75,6 +75,24 @@ def _strip_existing_xmp(jpg):
     return bytes(out)
 
 
+def _xmp_insert_pos(jpg):
+    """Donde va el bloque XMP: despues de JFIF (APP0) y Exif (APP1), como lo escriben las camaras.
+    (PORTADA_EXACTA_V1: algunas apps no leen el XMP si va antes de JFIF.)"""
+    i = 2
+    n = len(jpg)
+    while i + 4 <= n and jpg[i] == 0xFF:
+        marker = jpg[i + 1]
+        seglen = int.from_bytes(jpg[i + 2:i + 4], "big")
+        if seglen < 2:
+            break
+        is_jfif = marker == 0xE0
+        is_exif = marker == 0xE1 and jpg[i + 4:i + 10] == b"Exif\x00\x00"
+        if not (is_jfif or is_exif):
+            break
+        i += 2 + seglen
+    return i
+
+
 def _jpg_part(jpg_bytes, video_size, cover_us=0):
     """Devuelve la parte JPG de la Motion Photo (con el XMP ya insertado)."""
     if not jpg_bytes or jpg_bytes[:2] != b"\xff\xd8":
@@ -84,7 +102,8 @@ def _jpg_part(jpg_bytes, video_size, cover_us=0):
     seg_len = len(payload) + 2
     if seg_len > 0xFFFF:
         raise ValueError("El bloque XMP es demasiado grande")
-    return jpg_clean[:2] + b"\xff\xe1" + seg_len.to_bytes(2, "big") + payload + jpg_clean[2:]
+    pos = _xmp_insert_pos(jpg_clean)
+    return jpg_clean[:pos] + b"\xff\xe1" + seg_len.to_bytes(2, "big") + payload + jpg_clean[pos:]
 
 
 def build_motion_photo(jpg_bytes, mp4_bytes):
@@ -214,19 +233,25 @@ def _run_con_progreso(cmd, timeout, on_progress, total):
         pass
 
 
-def make_short_mp4(ffmpeg_bin, src, dst, seconds=3, max_width=None, start=0, on_progress=None):
+def make_short_mp4(ffmpeg_bin, src, dst, seconds=3, max_width=None, start=0, on_progress=None,
+                   first_pts=None, media_start=0.0):
     """Corta un tramo (desde 'start', de 'seconds' de duracion) a MP4 H.264/AAC.
 
     Sin 'max_width' conserva la resolucion original (solo ajusta a medidas pares,
     que exige H.264). Calidad alta (crf 18).
     """
     cmd = [ffmpeg_bin, "-y"]
-    if start and float(start) > 0:
+    if first_pts is not None:
+        # PORTADA_EXACTA_V1: empieza justo en el fotograma que se ve en el inicio del tramo
+        cmd += ["-ss", "%.4f" % max(0.0, float(first_pts) - float(media_start) - 0.0004)]
+    elif start and float(start) > 0:
         cmd += ["-ss", str(float(start))]
     if max_width:
         vf = f"scale='min({int(max_width)},iw)':-2"
     else:
         vf = "scale=trunc(iw/2)*2:trunc(ih/2)*2"
+    if first_pts is not None:
+        vf += ",setpts=PTS-STARTPTS"   # el primer fotograma queda en el segundo 0 exacto
     # Pensado para TikTok: H.264 High, yuv420p, AAC estereo a 48 kHz y bitrate
     # acotado (25 Mbps) para que los bucles largos no pasen del limite de peso.
     cmd += [
@@ -285,3 +310,113 @@ def media_duration(ffmpeg_bin, path):
 def extract_cover_jpg(ffmpeg_bin, video, dst_jpg, at=0.0):
     """Saca el primer fotograma del video como JPG (la parte 'foto')."""
     _run([ffmpeg_bin, "-y", "-ss", "%.3f" % max(0.0, float(at or 0)), "-i", video, "-frames:v", "1", "-q:v", "1", dst_jpg], 60)
+
+
+# === PORTADA_EXACTA_V1 ===
+# Fotogramas exactos: la portada es EL MISMO fotograma que muestra la vista previa del
+# navegador (el ultimo fotograma cuya hora es menor o igual a la hora elegida) y el clip
+# empieza en el fotograma que se ve en el inicio del tramo. Asi nada se corre ni un cuadro.
+def _run_cap(cmd, timeout):
+    """Ejecuta ffmpeg (de a uno, con prioridad baja) y devuelve el resultado con su texto de salida."""
+    with _FFMPEG_LOCK:
+        return subprocess.run(_con_nice(cmd), capture_output=True, text=True, timeout=timeout)
+
+
+def probe_video(ffmpeg_bin, path):
+    """Lee con ffmpeg: inicio del archivo, fps, medidas y matriz de color del video."""
+    proc = subprocess.run([ffmpeg_bin, "-hide_banner", "-i", path],
+                          capture_output=True, text=True, timeout=60)
+    err = proc.stderr or ""
+    info = {"start": 0.0, "fps": 30.0, "w": 0, "h": 0, "matrix": None, "rot": 0.0}
+    m = re.search(r"start:\s*(-?\d+(?:\.\d+)?)", err)
+    if m:
+        info["start"] = float(m.group(1))
+    vline = ""
+    for ln in err.splitlines():
+        if "Stream #" in ln and "Video:" in ln:
+            vline = ln
+            break
+    m = re.search(r",\s*(\d{2,5})x(\d{2,5})[\s,\[]", vline)
+    if m:
+        info["w"], info["h"] = int(m.group(1)), int(m.group(2))
+    m = re.search(r"(\d+(?:\.\d+)?)\s*fps", vline) or re.search(r"(\d+(?:\.\d+)?)\s*tbr", vline)
+    if m:
+        try:
+            info["fps"] = max(1.0, float(m.group(1)))
+        except ValueError:
+            pass
+    m = re.search(r"\((?:tv|pc|limited|full)[^)]*\)", vline)
+    if m:
+        t = re.search(r"(bt709|smpte170m|bt470bg|bt2020nc|bt2020c|smpte240m)", m.group(0))
+        if t:
+            info["matrix"] = t.group(1)
+    m = re.search(r"rotation of (-?\d+(?:\.\d+)?) degrees", err)
+    if m:
+        info["rot"] = float(m.group(1))
+    return info
+
+
+def exact_frame_pair(ffmpeg_bin, src, t0_abs, t1_abs, info=None):
+    """Como exact_frame_pts, pero para dos horas a la vez (inicio del tramo y portada) leyendo la
+    MISMA ventana de fotogramas: asi la diferencia entre ambas es exacta (no se pierde ni un microsegundo)."""
+    info = info or probe_video(ffmpeg_bin, src)
+    st = float(info.get("start") or 0.0)
+    t0_abs, t1_abs = float(t0_abs), float(t1_abs)
+    lo, hi = min(t0_abs, t1_abs), max(t0_abs, t1_abs)
+    rel_lo = max(0.0, lo - st)
+    s0 = max(0.0, rel_lo - 2.0)
+    span = (max(0.0, hi - st) - s0) + 1.0
+    proc = _run_cap([ffmpeg_bin, "-hide_banner", "-nostats", "-threads", "1",
+                     "-ss", "%.4f" % s0, "-i", src, "-t", "%.4f" % span,
+                     "-an", "-vf", "showinfo", "-f", "null", "-"], 120)
+    err = proc.stderr or ""
+    rows = re.findall(r"\spts:\s*(-?\d+)\s+pts_time:(\S+)", err)
+    tb = re.search(r"config in time_base:\s*(\d+)/(\d+)", err)
+    if rows and tb and int(tb.group(2)) > 0:
+        # con el entero y la base de tiempo no se pierden decimales (pts_time viene redondeado)
+        num, den = int(tb.group(1)), int(tb.group(2))
+        times = [int(p) * num / float(den) + s0 + st for p, _t in rows]
+    else:
+        times = []
+        for _p, t in rows:
+            try:
+                times.append(float(t) + s0 + st)
+            except ValueError:
+                pass
+    if not times:
+        raise RuntimeError("no se pudieron leer los fotogramas")
+
+    def pick(t):
+        ok = [p for p in times if p <= t + 2e-6]
+        return max(ok) if ok else min(times)
+    return pick(t0_abs), pick(t1_abs)
+
+
+def exact_frame_pts(ffmpeg_bin, src, t_abs, info=None):
+    """Hora exacta (s, en la linea de tiempo del archivo, la misma que usa el navegador) del
+    fotograma que se ve en 't_abs': el ultimo cuyo tiempo es <= t_abs (o el primero si t_abs
+    cae antes del primer fotograma)."""
+    return exact_frame_pair(ffmpeg_bin, src, t_abs, t_abs, info)[0]
+
+
+def _jpeg_color_vf(info):
+    """Filtro para que los colores de la foto (JPEG, que siempre se lee como BT.601) queden
+    iguales a los del video. Devuelve None cuando no hace falta cambiar nada."""
+    mx = info.get("matrix")
+    if mx in ("bt2020nc", "bt2020c", "smpte170m", "bt470bg"):
+        return None
+    if mx is None and int(info.get("h") or 0) < 720:
+        return None  # video chico sin etiqueta: los navegadores lo tratan como BT.601
+    return "scale=in_color_matrix=bt709:out_color_matrix=bt601:out_range=pc"
+
+
+def extract_cover_exact(ffmpeg_bin, src, dst_jpg, pts_abs, info=None):
+    """Guarda como JPG (calidad maxima) el fotograma que tiene exactamente la hora 'pts_abs'."""
+    info = info or probe_video(ffmpeg_bin, src)
+    rel = max(0.0, float(pts_abs) - float(info.get("start") or 0.0) - 0.0004)
+    cmd = [ffmpeg_bin, "-y", "-ss", "%.4f" % rel, "-i", src, "-frames:v", "1"]
+    vf = _jpeg_color_vf(info)
+    if vf:
+        cmd += ["-vf", vf]
+    cmd += ["-q:v", "1", "-pix_fmt", "yuvj420p", dst_jpg]
+    _run(cmd, 60)

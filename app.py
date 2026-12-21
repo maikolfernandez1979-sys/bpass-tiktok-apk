@@ -1032,6 +1032,7 @@ def _motion_file_core(raw_path, audio_path, filename, start, seconds, loop_mode,
     from motion_photo import (
         make_short_mp4, extract_cover_jpg, extract_embedded_mp4,
         make_loop_mp4, media_duration, write_motion_photo,
+        probe_video, exact_frame_pair, extract_cover_exact,
     )
 
     MAX_LOOP = 120.0  # segundos maximos del bucle
@@ -1090,8 +1091,22 @@ def _motion_file_core(raw_path, audio_path, filename, start, seconds, loop_mode,
         title = safe_slug(os.path.splitext(filename or "")[0], "bpss_foto_animada")
         short_mp4 = os.path.join(work_dir, "short.mp4")
         cover_jpg = os.path.join(work_dir, "cover.jpg")
+        # PORTADA_EXACTA_V1: fotogramas exactos (mismo criterio que la vista previa del navegador)
+        _p0 = _pc = _vinfo = None
+        try:
+            _cov_req = max(0.0, min(float(seconds) - 0.1, float(cover_raw or 0)))
+        except Exception:
+            _cov_req = 0.0
+        try:
+            prog(4, "Buscando el fotograma exacto")
+            _vinfo = probe_video(ffmpeg_bin, src)
+            _p0, _pc = exact_frame_pair(ffmpeg_bin, src, start, start + _cov_req, _vinfo)
+        except Exception:
+            log.exception("No se pudo fijar el fotograma exacto; se usa el metodo normal")
+            _p0 = _pc = None
         prog(5, "Recortando el tramo en alta calidad")
         make_short_mp4(ffmpeg_bin, src, short_mp4, seconds=seconds, start=start,
+                       first_pts=_p0, media_start=float((_vinfo or {}).get("start") or 0.0),
                        on_progress=lambda f: prog(5 + 62 * f, "Recortando el tramo en alta calidad"))
         if not os.path.isfile(short_mp4) or os.path.getsize(short_mp4) < 1024:
             return {"ok": False, "error": "El inicio elegido queda fuera del video. Mueve el control hacia la izquierda."}, 400
@@ -1119,13 +1134,24 @@ def _motion_file_core(raw_path, audio_path, filename, start, seconds, loop_mode,
             _cover_at = max(0.0, min(float(seconds) - 0.1, float(cover_raw or 0)))
         except Exception:
             _cover_at = 0.0
-        prog(92, "Sacando la portada")
-        try:
-            extract_cover_jpg(ffmpeg_bin, src, cover_jpg, at=start + _cover_at)
-            if not os.path.isfile(cover_jpg) or os.path.getsize(cover_jpg) < 500:
-                raise RuntimeError("portada vacia")
-        except Exception:
-            extract_cover_jpg(ffmpeg_bin, short_mp4, cover_jpg, at=_cover_at)
+        _cover_us = int(_cover_at * 1000000)
+        _cover_exacta = False
+        prog(92, "Sacando la portada exacta")
+        if _pc is not None and _p0 is not None:
+            try:
+                extract_cover_exact(ffmpeg_bin, src, cover_jpg, _pc, _vinfo)
+                if os.path.isfile(cover_jpg) and os.path.getsize(cover_jpg) >= 500:
+                    _cover_exacta = True
+                    _cover_us = max(0, int(round((_pc - _p0) * 1000000)))
+            except Exception:
+                log.exception("Fallo la portada exacta; se usa el metodo normal")
+        if not _cover_exacta:
+            try:
+                extract_cover_jpg(ffmpeg_bin, src, cover_jpg, at=start + _cover_at)
+                if not os.path.isfile(cover_jpg) or os.path.getsize(cover_jpg) < 500:
+                    raise RuntimeError("portada vacia")
+            except Exception:
+                extract_cover_jpg(ffmpeg_bin, short_mp4, cover_jpg, at=_cover_at)
         with open(cover_jpg, "rb") as f_jpg:
             jpg_bytes = f_jpg.read()
 
@@ -1138,7 +1164,7 @@ def _motion_file_core(raw_path, audio_path, filename, start, seconds, loop_mode,
         mp4_dir = os.path.join(TMP_WORK_DIR, mp4_job)
         os.makedirs(motion_dir, exist_ok=True)
         os.makedirs(mp4_dir, exist_ok=True)
-        write_motion_photo(jpg_bytes, final_mp4, os.path.join(motion_dir, motion_name), cover_us=int(_cover_at * 1000000))
+        write_motion_photo(jpg_bytes, final_mp4, os.path.join(motion_dir, motion_name), cover_us=_cover_us)
         shutil.copy2(final_mp4, os.path.join(mp4_dir, mp4_name))
 
         return {
@@ -1146,6 +1172,8 @@ def _motion_file_core(raw_path, audio_path, filename, start, seconds, loop_mode,
             "kind": "motion",
             "title": title,
             "seconds_total": round(total, 1),
+            "cover_s": round(_cover_us / 1000000.0, 3),
+            "cover_exact": bool(_cover_exacta),
             "motion_name": motion_name,
             "motion_url": f"/api/file/{motion_job}/{motion_name}",
             "mp4_name": mp4_name,
@@ -1520,7 +1548,7 @@ def _bpss_headers(resp):
     h.setdefault("X-Content-Type-Options", "nosniff")
     h.setdefault("X-Frame-Options", "DENY")
     h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), interest-cohort=()")
+    h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()")
     h.setdefault("Cross-Origin-Opener-Policy", "same-origin")
     h.setdefault("Cross-Origin-Resource-Policy", "same-origin")
     h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
